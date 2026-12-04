@@ -21,10 +21,15 @@ mapsigs:
 - {name: CLAHSHE, anchor: cla_b, add: 1}
 - {name: CLAHSHE2, anchor: cla_b, add: 2}
 - {name: CLALDP, anchor: cla_b, add: 29}
+- {name: CLALDPE, anchor: cla_b, add: 30}
 - {name: CLALSH, anchor: cla_b, add: 36}
+- {name: CLASLPE, anchor: cla_b, add: 79}
+- {name: CLASLS, anchor: cla_b, add: 80}
 - {name: CLASLV, anchor: cla_b, add: 81}
 - {name: CLASLVE, anchor: cla_b, add: 82}
+- {name: CLATANKL, anchor: cla_b, add: 88}
 - {name: CLATES, anchor: cla_b, add: 89}
+- {name: CLATEVE, anchor: cla_b, add: 93}
 # CDSLVE: AA 0xE0AA8 body twin (not in cwkon/cla pack)
 - {name: cdslve_b, pattern: 9C0105050105, table: true, add: 1}
 - {name: CDSLVE, anchor: cdslve_b, add: 0}

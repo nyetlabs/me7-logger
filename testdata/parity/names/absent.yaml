@@ -23,9 +23,14 @@ absent:
     - CDHSV # CWGC not located; no trusted defs
     - CDTANKL # CWGC not located; no trusted defs
     - CLALDP # CWGC not located; no trusted defs
+    - CLALDPE # CWGC not located; no trusted defs
     - CLASLV # CWGC not located; no trusted defs
     - CLASLVE # CWGC not located; no trusted defs
+    - CLASLPE # CWGC not located; no trusted defs
+    - CLASLS # CWGC not located; no trusted defs
     - CLATES # CWGC not located; no trusted defs
+    - CLATANKL # CWGC not located; no trusted defs
+    - CLATEVE # CWGC not located; no trusted defs
     - CDSLVE # CWGC not located; no trusted defs
   # Not in the 8D0907551M-0002 DAMOS export, nor in G, H, or L.
   22m:
