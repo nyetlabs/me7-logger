@@ -46,8 +46,10 @@ const (
 	BaudByte56000 = 0x63
 
 	p2 = 50 * time.Millisecond
-	p3 = 55 * time.Millisecond
-	p4 = 5 * time.Millisecond
+	// NefMoto raises P2 to 1s after send for long replies (e.g. 0x1A).
+	p2Long = time.Second
+	p3     = 55 * time.Millisecond
+	p4     = 5 * time.Millisecond
 	// NefMoto P4TesterInterByteTimeMinMsWhenConnecting — required after fast wake.
 	p4Connect = 17 * time.Millisecond
 	w1        = 450 * time.Millisecond
@@ -464,7 +466,7 @@ func ReadLocal(dst []byte, lid byte) int {
 func (s *Session) ReadECUIdentification(option byte) ([]byte, error) {
 	s.tx[0] = sidReadIdent
 	s.tx[1] = option
-	pay, err := s.exchange(2)
+	pay, err := s.exchangeWindow(2, p2Long)
 	if err != nil {
 		return nil, err
 	}
@@ -480,7 +482,11 @@ func (s *Session) ReadECUIdentification(option byte) ([]byte, error) {
 // exchange sends payload bytes already in s.tx[:n] and returns the response
 // payload as a subslice of s.rx. The subslice is valid until the next exchange.
 func (s *Session) exchange(n int) ([]byte, error) {
-	pay, err := s.exchangeRaw(n)
+	return s.exchangeWindow(n, p2)
+}
+
+func (s *Session) exchangeWindow(n int, window time.Duration) ([]byte, error) {
+	pay, err := s.exchangeRawWindow(n, window)
 	if err != nil {
 		return nil, err
 	}
@@ -492,24 +498,25 @@ func (s *Session) exchange(n int) ([]byte, error) {
 
 // exchangeRaw is exchange without turning a negative response into an error.
 func (s *Session) exchangeRaw(n int) ([]byte, error) {
+	return s.exchangeRawWindow(n, p2)
+}
+
+// exchangeRawWindow is exchangeRaw with a custom P2 receive window.
+func (s *Session) exchangeRawWindow(n int, window time.Duration) ([]byte, error) {
 	fn, err := Encode(s.rx[:], s.Tgt, s.Src, s.tx[:n])
 	if err != nil {
 		return nil, err
 	}
-	// Encode wrote the frame into s.rx. Move it to s.tx without allocating.
 	copy(s.tx[:fn], s.rx[:fn])
 	if err := s.writeWithEcho(s.tx[:fn]); err != nil {
 		return nil, err
 	}
-	rn, err := s.readFrame(p2)
+	rn, err := s.readFrame(window)
 	if err != nil {
 		return nil, err
 	}
 	_, _, pay, err := Decode(s.rx[:rn])
-	if err != nil {
-		return nil, err
-	}
-	return pay, nil
+	return pay, err
 }
 
 func (s *Session) writeWithEcho(frame []byte) error {

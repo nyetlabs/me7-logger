@@ -3,20 +3,20 @@ package connect
 import "testing"
 
 func TestChooseGroups(t *testing.T) {
-	// Group A: 0x11 is KWP2000, 0x01 is KW1281.
-	a := []Entry{
+	// kwp11: 0x11 is KWP2000, 0x01 is KW1281.
+	kwp11 := []Entry{
 		{Address: 0x11, Key1: 0xEF, Key2: 0x8F, Complement: 0xEE},
 		{Address: 0x33, Key1: 0x08, Key2: 0x08},
 		{Address: 0x01, Key1: 0x01, Key2: 0x8A, KW1281: true},
 	}
 	p := Policy{Key1: 0xEF, Key2: 0x8F, Prefer: 0x11, Fallback: 0x01, Fast: []byte{0x01, 0x10}}
-	got, ok := Choose(a, p)
+	got, ok := Choose(kwp11, p)
 	if !ok || got != "SLOW-0x11" {
 		t.Fatalf("%s %v", got, ok)
 	}
-	// Group E: 0x01 is KWP2000, no 0x11.
-	e := []Entry{{Address: 0x01, Key1: 0xEF, Key2: 0x8F, Complement: 0xFE}}
-	got, ok = Choose(e, p)
+	// kwp01: 0x01 is KWP2000, no 0x11.
+	kwp01 := []Entry{{Address: 0x01, Key1: 0xEF, Key2: 0x8F, Complement: 0xFE}}
+	got, ok = Choose(kwp01, p)
 	if !ok || got != "SLOW-0x01" {
 		t.Fatalf("%s %v", got, ok)
 	}
@@ -29,11 +29,11 @@ func TestChooseGroups(t *testing.T) {
 	if _, ok := FastTarget(0x33, p.Fast); ok {
 		t.Fatal("0x33 is not a physical target")
 	}
-	if !DoubleSlowCapable(a, p) {
-		t.Fatal("group A should be double-slow capable")
+	if !DoubleSlowCapable(kwp11, p) {
+		t.Fatal("kwp11 should be double-slow capable")
 	}
-	if DoubleSlowCapable(e, p) {
-		t.Fatal("group E (KWP at 0x01, no KW1281) is not double-slow capable")
+	if DoubleSlowCapable(kwp01, p) {
+		t.Fatal("kwp01 (KWP at 0x01, no KW1281) is not double-slow capable")
 	}
 }
 
