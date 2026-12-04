@@ -529,8 +529,7 @@ func TestScaleFlag(t *testing.T) {
 	}
 }
 
-// 23g K/Q: STV10LDSW body is after LDRQ1ST; the add gap is not a packed X
-// (plans/info/stv10ldsw-23g.md).
+// 23g K/Q: STV10LDSW body is after LDRQ1ST; the add gap is not a packed X.
 func TestSTV10LDSW23gOrdinal(t *testing.T) {
 	for _, stem := range []string{"8D0907551K-0001.bin", "8D0907551Q-0001.bin"} {
 		path := filepath.Join("..", "..", "ecu-corpus", "images", "8D0907551", stem)

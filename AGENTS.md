@@ -2,7 +2,7 @@
 
 Coding agents must follow this file. Humans use it as the commit and style
 guide. Canonical product behavior is the code plus [DEVELOPER.md](DEVELOPER.md).
-Always-on agent detail lives under `.cursor/rules/`.
+Always-on agent detail lives under local (gitignored) cursor rules.
 
 ## Git safety
 
@@ -43,18 +43,17 @@ Never run `git commit`, `push`, `tag`, `checkout`, `stash`, `reset`, or
   Connect comments. Ghidra process: [docs/ghidra/](docs/ghidra/). Product
   Session/Connect behavior: [DEVELOPER.md](DEVELOPER.md) / [QUICKSTART.md](QUICKSTART.md).
 - Durable product docs go in `docs/` and the root guides (`README`,
-  `QUICKSTART`, `DEVELOPER`, `AGENTS`). Image-specific Ghidra audits and open
-  protocol notes stay in `plans/`. Ephemeral layout scores stay in local
-  `plans/rules/` and `.cursor/rules/<family>.mdc`.
+  `QUICKSTART`, `DEVELOPER`, `AGENTS`). Keep image-specific audits, open
+  protocol notes, and ephemeral layout scores out of committed docs (local
+  agent notes only).
 - Never tell users to use `testdata/` as images or `.ecu` files. That tree is
   internal parity only ([testdata/README.md](testdata/README.md)). Users run
   `me7info` on their own ORI bin.
 - Tone: do not flatter; hedge when unsure.
-- Do not edit `~/.cursor/rules/` unless the user asked.
+- Do not edit global cursor rules unless the user asked.
 
 ## Where to look next
 
-- `.cursor/rules/` (alwaysApply and family rules)
 - [DEVELOPER.md](DEVELOPER.md)
 - [docs/ghidra/](docs/ghidra/)
 - [QUICKSTART.md](QUICKSTART.md)

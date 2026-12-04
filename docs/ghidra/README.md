@@ -23,7 +23,5 @@ User-facing Session/Connect: [QUICKSTART.md](../../QUICKSTART.md),
 [DEVELOPER.md](../../DEVELOPER.md) Logging. Process: [workflow.md](workflow.md).
 Method: [method.md](method.md). Agent guide: [AGENTS.md](../../AGENTS.md).
 
-Image-specific Ghidra audits and open protocol notes stay in
-[plans/](../../plans/) (e.g. `plans/logger/`). Do not grow a second product
-guide here. Checkout paths for the toolkit live in local agent rules / `plans/`.
-Ephemeral layout scores stay in `plans/rules/` and family cursor rules.
+Do not grow a second product guide here. Image-specific audits and ephemeral
+layout scores stay out of this tree (local agent notes only).

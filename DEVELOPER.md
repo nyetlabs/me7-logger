@@ -97,8 +97,7 @@ Maps / axes sizing:
 
 Baud, request size, and `SamplesPerSecond`: [README.md](README.md) /
 [QUICKSTART.md](QUICKSTART.md). User Connect/Session how-to:
-[QUICKSTART.md](QUICKSTART.md). Capture-level K-line notes:
-[plans/logger/nefmoto-connect-handoff.md](plans/logger/nefmoto-connect-handoff.md).
+[QUICKSTART.md](QUICKSTART.md).
 
 Framing in `log/kwp`:
 
