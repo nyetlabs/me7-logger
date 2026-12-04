@@ -35,6 +35,7 @@ does not ship the handler; a build that does is GPLv3.
 --safe keeps stock 0x23 at 10400 (no handler, no baud switch).
 -b overrides LogSpeed (10400 or 56000). --session overrides .ecu Session.
 Connect comes from generate / the .ecu; there is no --connect flag.
+-1/--one stops after one sample; -c/--count N stops after N samples.
 `
 
 func main() {
@@ -64,7 +65,8 @@ func run(args []string) error {
 	baud := fs.IntP("baud", "b", 0, "`<baud>` override (10400 or 56000); default is .ecu LogSpeed")
 	out := fs.StringP("output", "o", "", "csv output `<file>`, appended to; `-` for stdout (default logs/<cfg>_<date>_<time>.csv)")
 	tag := fs.String("tag", "", "suffix on the default log filename before `.csv`")
-	one := fs.BoolP("one", "1", false, "read one sample and stop")
+	one := fs.BoolP("one", "1", false, "read one sample and stop (same as --count 1)")
+	count := fs.IntP("count", "c", 0, "read `<n>` samples and stop (0 = until Ctrl-C)")
 	scale := fs.String("5120", "auto", "mbar scaling `<mode>`: auto reads located PUMN, PUMX, and PUE; on doubles; off leaves factors")
 	clock := fs.Int("clock", 0, "CPU clock `<MHz>`: 20, 24, 32, or 40; 0 uses config/units.yaml")
 	user := fs.StringP("user", "u", config.Path("ME7_USER", "user"), "`<dir>` of user needles, measurements, and conversions")
@@ -100,6 +102,17 @@ func run(args []string) error {
 	if *port == "" {
 		return fmt.Errorf("wants -p, --port <serial port>")
 	}
+	sampleCount := *count
+	if *one {
+		if sampleCount == 0 {
+			sampleCount = 1
+		} else if sampleCount != 1 {
+			return fmt.Errorf("--one and --count %d disagree", sampleCount)
+		}
+	}
+	if sampleCount < 0 {
+		return fmt.Errorf("--count wants >= 0")
+	}
 	img, err := os.ReadFile(fs.Arg(0))
 	if err != nil {
 		return err
@@ -134,7 +147,7 @@ func run(args []string) error {
 		Image: img, ImageName: filepath.Base(fs.Arg(0)),
 		CorePath: *core, NamesPath: *names, MeasPath: *meas,
 		MapPath: *mapPath, AliasPath: *alias,
-		Cfg: cfg, MyECU: myECU, SPS: *sps, Baud: *baud, One: *one,
+		Cfg: cfg, MyECU: myECU, SPS: *sps, Baud: *baud, Count: sampleCount, One: *one,
 		Clock: *clock, Scale: *scale, UserDir: userDir, NoEcho: *noEcho, Session: sessionKind,
 		Safe: *safe, Handler: *handler,
 	}, func() (kwp.Port, error) {

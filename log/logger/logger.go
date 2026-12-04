@@ -36,10 +36,12 @@ type Options struct {
 	MyECU     string
 	SPS       int
 	Baud      int
-	One       bool
-	Clock     int
-	Scale     string
-	NoEcho    bool // see kwp.Session.NoEcho
+	// Count stops after this many samples. 0 means until cancel. One sets Count to 1.
+	Count  int
+	One    bool
+	Clock  int
+	Scale  string
+	NoEcho bool // see kwp.Session.NoEcho
 	// Session overrides File.Session when nonzero (--session). Zero keeps the
 	// .ecu value from generate (also zero means stock 0x81).
 	Session byte
@@ -198,7 +200,11 @@ func Run(ctx context.Context, opt Options, dial func() (kwp.Port, error), w io.W
 		if _, err := w.Write(row); err != nil {
 			return err
 		}
-		if opt.One {
+		n := opt.Count
+		if opt.One && n == 0 {
+			n = 1
+		}
+		if n > 0 && i+1 >= n {
 			return nil
 		}
 		next := start.Add(time.Duration(i+1) * period)
@@ -264,7 +270,8 @@ func connectSession(sess *kwp.Session, f *ecu.File) error {
 		if f.Fast != 0 {
 			target = f.Fast
 		}
-		if err := sess.FastInit(target); err != nil {
+		// NefMoto-style scan (0x10 then preferred); FastInit alone is one target.
+		if err := sess.FastConnect(target); err != nil {
 			return err
 		}
 		sess.Pace()

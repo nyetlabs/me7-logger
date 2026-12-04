@@ -21,16 +21,18 @@ const (
 	// SessionDefault is the stock diagnostic session, used unless Session.Kind
 	// overrides it. Programming (0x85) and development (0x86) are not
 	// requested by default.
-	SessionDefault = 0x81
-	sidReadMemory  = 0x23
-	sidReadMemPos  = 0x63
-	sidWriteMemory = 0x3D
-	sidWriteMemPos = 0x7D
-	sidHandler     = 0xBE
-	sidHandlerPos  = 0xFE
-	sidDefineLocal = 0x2C
-	sidReadLocal   = 0x21
-	sidNeg         = 0x7F
+	SessionDefault  = 0x81
+	sidReadMemory   = 0x23
+	sidReadMemPos   = 0x63
+	sidWriteMemory  = 0x3D
+	sidWriteMemPos  = 0x7D
+	sidHandler      = 0xBE
+	sidHandlerPos   = 0xFE
+	sidDefineLocal  = 0x2C
+	sidReadLocal    = 0x21
+	sidReadIdent    = 0x1A
+	sidReadIdentPos = 0x5A
+	sidNeg          = 0x7F
 
 	// DefineByAddress is ISO 14230-3 definitionMode for a memory address.
 	DefineByAddress = 0x02
@@ -43,13 +45,15 @@ const (
 	// BaudByte56000 is the ISO 14230 baud parameter for 56000.
 	BaudByte56000 = 0x63
 
-	p2      = 50 * time.Millisecond
-	p3      = 55 * time.Millisecond
-	p4      = 5 * time.Millisecond
-	w1      = 450 * time.Millisecond
-	w4      = 25 * time.Millisecond
-	w5      = 300 * time.Millisecond
-	bitTime = 200 * time.Millisecond
+	p2 = 50 * time.Millisecond
+	p3 = 55 * time.Millisecond
+	p4 = 5 * time.Millisecond
+	// NefMoto P4TesterInterByteTimeMinMsWhenConnecting — required after fast wake.
+	p4Connect = 17 * time.Millisecond
+	w1        = 450 * time.Millisecond
+	w4        = 25 * time.Millisecond
+	w5        = 300 * time.Millisecond
+	bitTime   = 200 * time.Millisecond
 
 	initBaud = 10400
 )
@@ -148,12 +152,10 @@ func SendSlowAddress(p Port, addr byte, sleep func(time.Duration)) error {
 // SlowInit performs 5-baud init and the keyword exchange at 10400 baud.
 // The address complement is returned. 0xEE means the session came in on 0x11.
 func (s *Session) SlowInit(addr byte) (byte, byte, byte, error) {
-	if err := s.Port.SetBaud(initBaud); err != nil {
-		return 0, 0, 0, err
-	}
 	if err := SendSlowAddress(s.Port, addr, s.sleep); err != nil {
 		return 0, 0, 0, err
 	}
+	// Reconfigure UART after Break bit-bang; no-op when already at initBaud.
 	if err := s.Port.SetBaud(initBaud); err != nil {
 		return 0, 0, 0, err
 	}
@@ -178,6 +180,10 @@ func (s *Session) SlowInit(addr byte) (byte, byte, byte, error) {
 	if err := s.writeWithEcho([]byte{inv}); err != nil {
 		return 0, 0, 0, err
 	}
+	// KW1281: first block length follows ~KB2 (no address complement).
+	if kb1 == kw1281Key1 && kb2 == kw1281Key2 {
+		return kb1, kb2, 0, nil
+	}
 	comp, err := s.readByte(100 * time.Millisecond)
 	if err != nil {
 		return 0, 0, 0, err
@@ -185,18 +191,88 @@ func (s *Session) SlowInit(addr byte) (byte, byte, byte, error) {
 	return kb1, kb2, comp, nil
 }
 
-// FastInit sends the 25 ms wake-up and StartCommunication to target.
+// Fast idle gap matches NefMoto Connect_FastInit_FTDI_UsingBreak (VW 2.6 s).
+const fastInitIdle = 2600 * time.Millisecond
+
+// FastInitTargets is the physical-address scan order NefMoto uses on ME7.
+var FastInitTargets = []byte{0x10, 0x01, 0x11}
+
+// FastInit sends a 25 ms / 25 ms wake and physically addressed StartCommunication
+// to target (after the NefMoto 2.6 s idle). Prefer FastConnect to scan 0x10/0x01/0x11.
 func (s *Session) FastInit(target byte) error {
+	s.sleep(fastInitIdle)
+	return s.fastInitOnce(target)
+}
+
+// FastConnect scans FastInitTargets (NefMoto order), idle wake each attempt.
+// Preferred (.ecu Fast) is tried second after 0x10 when not already first.
+func (s *Session) FastConnect(preferred byte) error {
+	order := []byte{0x10}
+	seen := map[byte]bool{0x10: true}
+	if preferred != 0 && !seen[preferred] {
+		order = append(order, preferred)
+		seen[preferred] = true
+	}
+	for _, t := range FastInitTargets {
+		if !seen[t] {
+			order = append(order, t)
+			seen[t] = true
+		}
+	}
+	var last error
+	for _, t := range order {
+		s.sleep(fastInitIdle)
+		if err := s.fastInitOnce(t); err == nil {
+			return nil
+		} else {
+			last = err
+		}
+	}
+	return last
+}
+
+func (s *Session) fastInitOnce(target byte) error {
 	s.Src = Tester
 	s.Tgt = target
-	if err := s.Port.Break(25 * time.Millisecond); err != nil {
-		return err
-	}
-	s.sleep(25 * time.Millisecond)
 	if err := s.Port.SetBaud(initBaud); err != nil {
 		return err
 	}
-	return s.startComm()
+	s.drainAddressEcho()
+	const pulse = 25 * time.Millisecond
+	if err := s.Port.Break(pulse); err != nil {
+		return err
+	}
+	s.spin(pulse)
+	s.tx[0] = sidStartComm
+	fn, err := EncodePhysical(s.rx[:], target, Tester, s.tx[:1])
+	if err != nil {
+		return err
+	}
+	copy(s.tx[:fn], s.rx[:fn])
+	if err := s.writeGap(s.tx[:fn], p4Connect, true); err != nil {
+		return err
+	}
+	if err := s.verifyEcho(s.tx[:fn], 1); err != nil {
+		return err
+	}
+	rn, err := s.readFrame(1000 * time.Millisecond)
+	if err != nil {
+		return err
+	}
+	_, _, pay, err := Decode(s.rx[:rn])
+	if err != nil {
+		return err
+	}
+	if len(pay) < 1 || pay[0] != sidStartComm+0x40 {
+		return fmt.Errorf("kwp: start communication response % X", pay)
+	}
+	return nil
+}
+
+func (s *Session) spin(d time.Duration) {
+	t0 := s.now()
+	for s.now().Sub(t0) < d {
+	}
 }
 
 // StartSlow finishes a slow init with StartCommunication and the default session.
@@ -222,7 +298,7 @@ func (s *Session) startComm() error {
 		return err
 	}
 	if len(pay) < 1 || pay[0] != sidStartComm+0x40 {
-		return fmt.Errorf("kwp: start communication response")
+		return fmt.Errorf("kwp: start communication response % X", pay)
 	}
 	return nil
 }
@@ -384,6 +460,23 @@ func ReadLocal(dst []byte, lid byte) int {
 	return 2
 }
 
+// ReadECUIdentification is KWP 0x1A. Data is the bytes after the echoed option.
+func (s *Session) ReadECUIdentification(option byte) ([]byte, error) {
+	s.tx[0] = sidReadIdent
+	s.tx[1] = option
+	pay, err := s.exchange(2)
+	if err != nil {
+		return nil, err
+	}
+	if len(pay) < 2 || pay[0] != sidReadIdentPos {
+		return nil, fmt.Errorf("kwp: read ECU identification response % X", pay)
+	}
+	if pay[1] == option {
+		return pay[2:], nil
+	}
+	return pay[1:], nil
+}
+
 // exchange sends payload bytes already in s.tx[:n] and returns the response
 // payload as a subslice of s.rx. The subslice is valid until the next exchange.
 func (s *Session) exchange(n int) ([]byte, error) {
@@ -420,15 +513,22 @@ func (s *Session) exchangeRaw(n int) ([]byte, error) {
 }
 
 func (s *Session) writeWithEcho(frame []byte) error {
+	return s.writeWithEchoSkip(frame, 0)
+}
+
+// writeWithEchoSkip writes frame and verifies the half-duplex echo, discarding
+// up to skip leading RX bytes first (FTDI wake edge noise).
+func (s *Session) writeWithEchoSkip(frame []byte, skip int) error {
 	if err := s.writeSpaced(frame); err != nil {
 		return err
 	}
-	return s.verifyEcho(frame)
+	return s.verifyEcho(frame, skip)
 }
 
 // verifyEcho reads the half-duplex echo of frame into s.rx (free here) and
-// checks it matches. No-op when NoEcho is set.
-func (s *Session) verifyEcho(sent []byte) error {
+// checks it matches. No-op when NoEcho is set. skip discards that many
+// leading RX bytes before the echo (NefMoto fast-init precedingBytesToIgnore).
+func (s *Session) verifyEcho(sent []byte, skip int) error {
 	if s.NoEcho {
 		return nil
 	}
@@ -449,6 +549,13 @@ func (s *Session) verifyEcho(sent []byte) error {
 			if !s.now().Before(deadline) {
 				return fmt.Errorf("%w waiting for echo of %d byte(s), got %d; if the adapter does not echo, disable echo handling (--no-echo)", ErrTimeout, n, got)
 			}
+			continue
+		}
+		// Discard up to skip leading noise bytes that are not the frame start.
+		for skip > 0 && got > 0 && s.rx[0] != sent[0] {
+			copy(s.rx[:got-1], s.rx[1:got])
+			got--
+			skip--
 		}
 	}
 	if !bytes.Equal(s.rx[:n], sent) {
@@ -458,18 +565,27 @@ func (s *Session) verifyEcho(sent []byte) error {
 }
 
 func (s *Session) writeSpaced(frame []byte) error {
-	if len(frame) == 0 {
-		return nil
-	}
 	if s.Tight {
 		_, err := s.Port.Write(frame)
 		return err
+	}
+	return s.writeGap(frame, p4, false)
+}
+
+// writeGap writes frame one byte at a time with gap between bytes (sleep or spin).
+func (s *Session) writeGap(frame []byte, gap time.Duration, spin bool) error {
+	if len(frame) == 0 {
+		return nil
 	}
 	if _, err := s.Port.Write(frame[:1]); err != nil {
 		return err
 	}
 	for i := 1; i < len(frame); i++ {
-		s.sleep(p4)
+		if spin {
+			s.spin(gap)
+		} else {
+			s.sleep(gap)
+		}
 		if _, err := s.Port.Write(frame[i : i+1]); err != nil {
 			return err
 		}
@@ -477,8 +593,16 @@ func (s *Session) writeSpaced(frame []byte) error {
 	return nil
 }
 
+// inputResetter is optional on Port (real serial); fakes need not implement it.
+type inputResetter interface {
+	ResetInputBuffer() error
+}
+
 // drainAddressEcho discards bytes already in the read buffer (5-baud address echo).
 func (s *Session) drainAddressEcho() {
+	if r, ok := s.Port.(inputResetter); ok {
+		_ = r.ResetInputBuffer()
+	}
 	var b [64]byte
 	const quiet = 5 * time.Millisecond
 	for {
@@ -574,8 +698,8 @@ func frameSize(b []byte) (int, bool) {
 }
 
 // Encode writes a headerless KWP frame (length, SID, data, checksum) into dst.
-// tgt and src are unused (API compatibility); ME7 exchanges observed so far
-// do not use ISO 14230 physical addressing.
+// tgt and src are unused (API compatibility); slow-init ME7 exchanges use
+// headerless framing. Fast wake StartCommunication uses EncodePhysical.
 func Encode(dst []byte, tgt, src byte, payload []byte) (int, error) {
 	if len(payload) > 255 {
 		return 0, fmt.Errorf("kwp: payload %d", len(payload))
@@ -593,6 +717,36 @@ func Encode(dst []byte, tgt, src byte, payload []byte) (int, error) {
 	} else {
 		dst[0] = 0x00
 		dst[1] = byte(len(payload))
+	}
+	copy(dst[header:], payload)
+	dst[n] = checksum(dst[:n])
+	return n + 1, nil
+}
+
+// EncodePhysical writes an ISO 14230 physically addressed frame:
+// format 0x80|len (or 0x80 + length byte when len is 0 or >63), tgt, src,
+// payload, checksum. Example StartCommunication to 0x01: 81 01 F1 81 F4.
+func EncodePhysical(dst []byte, tgt, src byte, payload []byte) (int, error) {
+	if len(payload) > 255 {
+		return 0, fmt.Errorf("kwp: payload %d", len(payload))
+	}
+	header := 3
+	if len(payload) == 0 || len(payload) > 63 {
+		header = 4
+	}
+	n := header + len(payload)
+	if len(dst) < n+1 {
+		return 0, fmt.Errorf("kwp: dst short")
+	}
+	if header == 3 {
+		dst[0] = 0x80 | byte(len(payload))
+		dst[1] = tgt
+		dst[2] = src
+	} else {
+		dst[0] = 0x80
+		dst[1] = tgt
+		dst[2] = src
+		dst[3] = byte(len(payload))
 	}
 	copy(dst[header:], payload)
 	dst[n] = checksum(dst[:n])

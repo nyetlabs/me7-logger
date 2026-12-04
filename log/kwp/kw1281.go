@@ -16,7 +16,7 @@ const (
 	kw1281TitleID  = 0xF6
 	kw1281TitleACK = 0x09
 	kw1281TitleEOC = 0x06
-	kw1281BlockACK = 0x03
+	kw1281BlockEnd = 0x03
 
 	// DefaultDoubleDelay is ME7Logger's default (12 * 100 ms = 1.2 s).
 	DefaultDoubleDelay = 12
@@ -69,30 +69,78 @@ func (s *Session) slowKeys(addr, k1, k2, wantComp byte, label string) error {
 }
 
 func (s *Session) kw1281Handoff() error {
-	got := false
+	_, err := s.kw1281IdentBlocks()
+	return err
+}
+
+// ReadKW1281Ident opens KW1281 at 0x01, returns ASCII F6 blocks, then ACK+EOC.
+// The bus needs a few seconds idle before a later prefer SLOW-0x11.
+func (s *Session) ReadKW1281Ident() ([]string, error) {
+	s.Src = Tester
+	s.Tgt = kw1281Addr
+	if err := s.slowKeys(kw1281Addr, kw1281Key1, kw1281Key2, 0, "KW1281"); err != nil {
+		return nil, err
+	}
+	return s.kw1281IdentBlocks()
+}
+
+func (s *Session) kw1281IdentBlocks() ([]string, error) {
+	// M set_kwp71_bits: four F6 blocks (SGIDB1..3 + coding). b0 is set only
+	// while preparing the fourth. Each F6 needs a tester ACK (0x09) before the
+	// next; ACK of the fourth (b0 set, nmot==0) sets b1; EOC (0x06) with b1
+	// sets b2 for SLOW-0x00 remap.
+	var lines []string
+	var lastAckCtr byte
+	gotF6 := false
+	ecuEnd := false
+	var ecuCtr byte
 	for {
-		title, err := s.kw1281ReadBlock()
+		ctr, title, data, err := s.kw1281ReadBlock()
 		if err != nil {
-			if got && errors.Is(err, ErrTimeout) {
+			if gotF6 && errors.Is(err, ErrTimeout) {
 				break
 			}
-			return fmt.Errorf("kwp: KW1281 ident: %w", err)
+			return nil, fmt.Errorf("kwp: KW1281 ident: %w", err)
 		}
-		got = true
 		if title != kw1281TitleID {
+			ecuEnd = true
+			ecuCtr = ctr
 			break
 		}
+		gotF6 = true
+		if n := len(data); n > 0 {
+			for n > 0 && (data[n-1] == 0 || data[n-1] == ' ') {
+				n--
+			}
+			if n > 0 {
+				lines = append(lines, string(data[:n]))
+			}
+		}
+		lastAckCtr = ctr + 1
+		if err := s.kw1281SendBlock(lastAckCtr, kw1281TitleACK); err != nil {
+			return nil, fmt.Errorf("kwp: KW1281 ACK: %w", err)
+		}
 	}
-	if !got {
-		return fmt.Errorf("kwp: KW1281 ident: no blocks")
+	if !gotF6 {
+		return nil, fmt.Errorf("kwp: KW1281 ident: no blocks")
 	}
-	if err := s.kw1281SendBlock(1, kw1281TitleACK); err != nil {
-		return fmt.Errorf("kwp: KW1281 ACK: %w", err)
+	if !ecuEnd {
+		// After the fourth ACK the ECU may still send title 0x09; use it for EOC.
+		ctr, title, _, err := s.kw1281ReadBlock()
+		if err == nil {
+			ecuEnd = true
+			ecuCtr = ctr
+			_ = title
+		}
 	}
-	if err := s.kw1281SendBlock(2, kw1281TitleEOC); err != nil {
-		return fmt.Errorf("kwp: KW1281 EOC: %w", err)
+	eocCtr := lastAckCtr + 1
+	if ecuEnd {
+		eocCtr = ecuCtr + 1
 	}
-	return nil
+	if err := s.kw1281SendBlock(eocCtr, kw1281TitleEOC); err != nil {
+		return nil, fmt.Errorf("kwp: KW1281 EOC: %w", err)
+	}
+	return lines, nil
 }
 
 func (s *Session) kw1281In() (byte, error) {
@@ -117,51 +165,59 @@ func (s *Session) kw1281Out(b byte) error {
 	return nil
 }
 
-func (s *Session) kw1281ReadBlock() (title byte, err error) {
-	ln, err := s.kw1281In()
-	if err != nil {
-		return 0, err
-	}
-	if ln < 3 {
-		return 0, fmt.Errorf("KW1281 block length %d", ln)
-	}
-	buf := make([]byte, ln)
-	for i := 0; i < int(ln)-1; i++ {
-		if buf[i], err = s.kw1281In(); err != nil {
-			return 0, err
-		}
-	}
-	last, err := s.readByte(w1)
-	if err != nil {
-		return 0, err
-	}
-	if err := s.writeWithEcho([]byte{kw1281BlockACK}); err != nil {
-		return 0, err
-	}
-	var sum byte = ln
-	for _, c := range buf[:ln-1] {
-		sum += c
-	}
-	if sum != last {
-		return 0, fmt.Errorf("KW1281 checksum")
-	}
-	return buf[1], nil
+// kw1281OutEnd writes the block-end byte without expecting a complement.
+func (s *Session) kw1281OutEnd(b byte) error {
+	return s.writeWithEcho([]byte{b})
 }
 
-func (s *Session) kw1281SendBlock(counter, title byte) error {
-	const n = 3 // counter + title + checksum
-	sum := byte(n) + counter + title
-	for _, b := range []byte{n, counter, title, sum} {
-		if err := s.kw1281Out(b); err != nil {
-			return err
+// kw1281ReadBlock reads one KW1281 block. Length counts counter, title, data,
+// and the trailing 0x03 end byte (not a checksum). Complement ACKs are sent for
+// every byte except the end.
+func (s *Session) kw1281ReadBlock() (counter, title byte, data []byte, err error) {
+	ln, err := s.kw1281In()
+	if err != nil {
+		return 0, 0, nil, err
+	}
+	if ln < 3 {
+		return 0, 0, nil, fmt.Errorf("KW1281 block length %d", ln)
+	}
+	if counter, err = s.kw1281In(); err != nil {
+		return 0, 0, nil, err
+	}
+	if title, err = s.kw1281In(); err != nil {
+		return 0, 0, nil, err
+	}
+	n := int(ln) - 3
+	if n > 0 {
+		data = make([]byte, n)
+		for i := 0; i < n; i++ {
+			if data[i], err = s.kw1281In(); err != nil {
+				return 0, 0, nil, err
+			}
 		}
 	}
-	ack, err := s.readByte(w1)
+	end, err := s.readByte(w1)
 	if err != nil {
+		return 0, 0, nil, err
+	}
+	if end != kw1281BlockEnd {
+		return 0, 0, nil, fmt.Errorf("KW1281 block end 0x%02X", end)
+	}
+	return counter, title, data, nil
+}
+
+// kw1281SendBlock sends a no-data KW1281 block (ACK or EOC). Length is 3
+// (counter + title + end); the end byte is 0x03 with no complement expected.
+func (s *Session) kw1281SendBlock(counter, title byte) error {
+	const n = 3
+	if err := s.kw1281Out(n); err != nil {
 		return err
 	}
-	if ack != kw1281BlockACK {
-		return fmt.Errorf("KW1281 block end 0x%02X", ack)
+	if err := s.kw1281Out(counter); err != nil {
+		return err
 	}
-	return nil
+	if err := s.kw1281Out(title); err != nil {
+		return err
+	}
+	return s.kw1281OutEnd(kw1281BlockEnd)
 }

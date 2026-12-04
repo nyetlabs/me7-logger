@@ -84,5 +84,6 @@ nmot
 rl
 ```
 
-`-1` logs one sample and stops. Add rows in `config/user/measurements.yaml` and
-`config/user/maps.yaml`; the comments there list the fields.
+`-1` / `--one` logs one sample and stops. `-c` / `--count N` logs N samples and
+stops. Add rows in `config/user/measurements.yaml` and `config/user/maps.yaml`;
+the comments there list the fields.

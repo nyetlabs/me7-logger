@@ -147,6 +147,123 @@ func TestSlowInitDrainsStaleNoiseAndEcho(t *testing.T) {
 	}
 }
 
+// skipBaud mirrors osPort: identical SetBaud is a no-op (macOS EINVAL).
+type skipBaud struct {
+	kwptest.Script
+	baud int
+	real int
+}
+
+func (p *skipBaud) SetBaud(baud int) error {
+	if baud == p.baud {
+		return nil
+	}
+	p.baud = baud
+	p.real++
+	return nil
+}
+
+func TestSlowInitSkipsRedundantSetBaud(t *testing.T) {
+	reads := [][]byte{
+		nil,    // soft drain quiet
+		{0x55}, // sync
+		{0xEF}, {0x8F}, {0x70}, {0xEE},
+		nil, {0x55}, {0xEF}, {0x8F}, {0x70}, {0xEE},
+	}
+	p := &skipBaud{
+		Script: kwptest.Script{Timeout: ErrTimeout, Reads: reads},
+		baud:   initBaud, // already at initBaud after Open
+	}
+	s := &Session{Port: p, Sleep: func(time.Duration) {}}
+	for i := 0; i < 2; i++ {
+		if _, _, _, err := s.SlowInit(0x11); err != nil {
+			t.Fatalf("init %d: %v", i, err)
+		}
+	}
+	if p.real != 0 {
+		t.Fatalf("real SetBaud calls %d, want 0 (skip same rate)", p.real)
+	}
+}
+
+func TestSlowInitOneSetBaudPerCall(t *testing.T) {
+	sp := &baudScript{
+		Script: kwptest.Script{Timeout: ErrTimeout, Reads: [][]byte{
+			nil, {0x55}, {0xEF}, {0x8F}, {0x70}, {0xEE},
+		}},
+	}
+	s := &Session{Port: sp, Sleep: func(time.Duration) {}}
+	if _, _, _, err := s.SlowInit(0x11); err != nil {
+		t.Fatal(err)
+	}
+	if len(sp.Bauds) != 1 || sp.Bauds[0] != initBaud {
+		t.Fatalf("Bauds %v, want one %d", sp.Bauds, initBaud)
+	}
+}
+
+type baudScript struct {
+	kwptest.Script
+	Bauds []int
+}
+
+func (p *baudScript) SetBaud(baud int) error {
+	p.Bauds = append(p.Bauds, baud)
+	return nil
+}
+
+// flushPort clears junk on ResetInputBuffer so soft drain never sees it.
+type flushPort struct {
+	kwptest.Nop
+	junk    []byte
+	reads   [][]byte
+	ri      int
+	flushed bool
+}
+
+func (p *flushPort) ResetInputBuffer() error {
+	p.junk = nil
+	p.flushed = true
+	return nil
+}
+
+func (p *flushPort) SetBaud(int) error { return nil }
+
+func (p *flushPort) Read(b []byte) (int, error) {
+	if len(p.junk) > 0 {
+		n := copy(b, p.junk)
+		p.junk = p.junk[n:]
+		return n, nil
+	}
+	if p.ri >= len(p.reads) {
+		return 0, ErrTimeout
+	}
+	chunk := p.reads[p.ri]
+	p.ri++
+	if chunk == nil {
+		return 0, ErrTimeout
+	}
+	return copy(b, chunk), nil
+}
+
+func (p *flushPort) Write(b []byte) (int, error) { return len(b), nil }
+
+func TestSlowInitHardFlush(t *testing.T) {
+	p := &flushPort{
+		junk:  []byte{0x00, 0x00, 0x00},
+		reads: [][]byte{nil, {0x55}, {0xEF}, {0x8F}, {0x70}, {0xEE}},
+	}
+	s := &Session{Port: p, Sleep: func(time.Duration) {}}
+	kb1, kb2, comp, err := s.SlowInit(0x11)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !p.flushed {
+		t.Fatal("ResetInputBuffer not called")
+	}
+	if kb1 != 0xEF || kb2 != 0x8F || comp != 0xEE {
+		t.Fatalf("got kb1=%02X kb2=%02X comp=%02X", kb1, kb2, comp)
+	}
+}
+
 func TestDefineLocalFrame(t *testing.T) {
 	var dst [8]byte
 	n := DefineByMemoryAddress(dst[:], 0xF0, 0x380100, 2)

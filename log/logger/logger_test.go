@@ -269,13 +269,6 @@ func TestResolveBaud(t *testing.T) {
 	}
 }
 
-func TestBenchSpikeSkippedWithoutHardware(t *testing.T) {
-	if os.Getenv("ME7_BENCH") == "" {
-		t.Skip("bench spike needs ME7_BENCH=1 and a K-line port on an M box using SLOW-0x11")
-	}
-	t.Fatal("ME7_BENCH is set; run the log command against the car and record sample rate and jitter")
-}
-
 func TestLateness(t *testing.T) {
 	start := time.Unix(0, 0)
 	period := 100 * time.Millisecond

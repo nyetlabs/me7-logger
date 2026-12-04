@@ -104,7 +104,11 @@ Framing in `log/kwp`:
 - Headerless `[len, SID, …, checksum]`; extended `00 len` when the payload is
   empty or longer than 63 bytes.
 - Drain the 5-baud address echo before the `0x55` sync; wait ISO 9141-2 W5
-  after slow init.
+  after slow init. Prefer `ResetInputBuffer` when the port supports it, then a
+  short soft read drain.
+- Open at 9600 then switch once to 10400; skip identical `SetBaud`. A second
+  `SetMode` to the same non-standard rate fails with EINVAL on macOS
+  (bugst/go-serial#207).
 - Headerless TX is confirmed for slow-init on `24BCD`-class images, not every
   layout or fast init.
 - TX echo verify / `--no-echo` is host/cable handling — not Connect or `.ecu`.
