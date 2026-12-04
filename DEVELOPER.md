@@ -26,7 +26,7 @@ flowchart LR
   gen -->|xdf.Model| kit[xdfkit model + XDF writer]
   gen --> out[.ecu + tuner .xdf, --full-xdf, --labels]
   kit --> out
-  out --> log[me7logger log] --> csv[CSV]
+  out --> log[me7logger] --> csv[CSV]
   out --> par[me7parity]
   oracle --> par
   def --> par
@@ -113,8 +113,8 @@ Framing in `log/kwp`:
 Session and Connect (developer rules):
 
 - Needle `diag_session_86` locates StartDiagnosticSession `0x81`/`0x85`/`0x86`.
-  When it hits, generate writes `Session=0x86` (used for `0x23`). Absent needle
-  keeps stock `0x81`. `--session` overrides.
+  When it hits, generate writes `Session=0x86` for connect. Absent needle keeps
+  stock `0x81`. `--session` overrides.
 - Multi-hit `slow_init_table` (e.g. layout `25E`): try each row until
   `connect.Assess` / `Choose` succeeds.
 - Ghidra labeled decompilation is authoritative for Connect/Session, not ME7Info
@@ -122,8 +122,8 @@ Session and Connect (developer rules):
 - Generate never emits `Connect=SLOW-0x00`. It may set `DoubleSlowCapable` when
   the slow table has KW1281 at `0x01` and KWP at prefer. Cluster need is
   vehicle-side — force via `--connect` / `.ecu` edit ([QUICKSTART.md](QUICKSTART.md)).
-- Default `log` negotiates LogSpeed (56000 → `0x10 0x86` baud byte `0x63`),
-  installs the external handler (`-handler` / `ME7_HANDLER`), and samples with
+- Default `me7logger` negotiates LogSpeed (56000 → `0x10 0x86` baud byte `0x63`),
+  installs the external handler (`--handler` / `ME7_HANDLER`), and samples with
   `0xBE`. That baud request is separate from stock Session for Connect.
   `--safe` keeps stock `0x23` at 10400 ([QUICKSTART.md](QUICKSTART.md)).
 

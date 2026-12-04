@@ -24,7 +24,7 @@ flowchart LR
   xdf --> tp[TunerPro]
   full --> tp
   ecufile --> cfg["session.cfg<br/>variables, sample rate"]
-  bin --> log["me7logger log"]
+  bin --> log["me7logger"]
   cfg --> log
   cable[K-line cable] --- log
   log --> csv[log.csv]
@@ -34,7 +34,8 @@ flowchart LR
 1. Read the flash image from the ECU with a flash tool. These programs don't read flash.
 2. `me7info generate image.bin` writes `ecus/image.ecu`, plus `image.xdf` beside the image when it locates calibration maps.
 3. List the variables to log in `session.cfg`, pointing at `ecus/image.ecu`.
-4. `me7logger log -p PORT -o log.csv image.bin session.cfg` logs until Ctrl-C.
+4. `me7logger -p PORT --handler HANDLER.bin -o log.csv image.bin session.cfg`
+   logs until Ctrl-C (`--safe` for stock `0x23` at 10400).
 
 If connect fails with the generated `.ecu` (no sync / keywords), see [QUICKSTART.md](QUICKSTART.md) Connect / double slowinit (`SLOW-0x00`); the engine must be stopped for that first connect.
 

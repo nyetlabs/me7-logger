@@ -22,51 +22,38 @@ import (
 // version is set from git describe by the Makefile. Do not edit it here.
 var version = "dev"
 
+var errUsage = errors.New("usage")
+
+const helpDetail = `
+Sample RAM over KWP2000 and write CSV. Does not write flash or EEPROM.
+
+Default path matches ME7Logger: after connect, switch to .ecu LogSpeed
+(usually 56000), install an external RAM handler, and sample with 0xBE.
+--handler <file> or ME7_HANDLER is required for that path. The MIT release
+does not ship the handler; a build that does is GPLv3.
+
+--safe keeps stock 0x23 at 10400 (no handler, no baud switch).
+-b overrides LogSpeed (10400 or 56000). --session overrides .ecu Session.
+Connect comes from generate / the .ecu; there is no --connect flag.
+`
+
 func main() {
-	if len(os.Args) < 2 {
-		usage()
+	err := run(os.Args[1:])
+	if err == nil {
+		return
+	}
+	if errors.Is(err, pflag.ErrHelp) {
+		return
+	}
+	if errors.Is(err, errUsage) {
 		os.Exit(2)
 	}
-	var err error
-	switch os.Args[1] {
-	case "log":
-		err = cmdLog(os.Args[2:])
-	case "-v", "--version":
-		fmt.Println(version)
-	case "-h", "--help", "help":
-		usage()
-	default:
-		usage()
-		os.Exit(2)
-	}
-	if err != nil {
-		if errors.Is(err, pflag.ErrHelp) {
-			return
-		}
-		fmt.Fprintf(os.Stderr, "me7logger: %v\n", err)
-		os.Exit(1)
-	}
+	fmt.Fprintf(os.Stderr, "me7logger: %v\n", err)
+	os.Exit(1)
 }
 
-func usage() {
-	fmt.Fprintf(os.Stderr, `me7logger %s
-
-Usage:
-  me7logger log [flags] <image.bin> <config.cfg>
-  me7logger -v, --version
-  me7logger -h, --help
-
-Commands:
-  log  Sample RAM over KWP2000 and write CSV. Does not write flash
-       or EEPROM. Default matches ME7Logger (RAM handler at LogSpeed);
-       --safe keeps stock 0x23 at 10400.
-
-Run "me7logger log -h" for its flags.
-`, version)
-}
-
-func cmdLog(args []string) error {
-	fs := cli.NewFlagSet("me7logger", "log", "[flags] <image.bin> <config.cfg>", "")
+func run(args []string) error {
+	fs := cli.NewFlagSet("me7logger", "", "[flags] <image.bin> <config.cfg>", helpDetail)
 	core := fs.String("core", config.Path("ME7_CORE", config.NeedlesFile), "needle YAML `<file>`")
 	names := fs.StringP("names", "n", config.Path("ME7_NAMES", config.NamesFile), "ME7 name YAML `<file>`")
 	meas := fs.String("meas", config.Path("ME7_MEAS", config.MeasuresFile), "per-part measurement YAML `<file>`")
@@ -82,8 +69,23 @@ func cmdLog(args []string) error {
 	user := fs.StringP("user", "u", config.Path("ME7_USER", "user"), "`<dir>` of user needles, measurements, and conversions")
 	noEcho := fs.Bool("no-echo", false, "adapter does not echo transmitted bytes back; skip echo handling")
 	session := fs.String("session", "", "diagnostic `<session>` override (e.g. 0x86); empty uses .ecu Session, else stock 0x81")
-	safe := fs.Bool("safe", false, "stock 0x23 sampling at 10400 (no RAM handler)")
+	safe := fs.Bool("safe", false, "stock 0x23 at 10400; skip RAM handler and LogSpeed switch")
 	handler := fs.String("handler", "", "RAM handler `<file>` (or ME7_HANDLER); required unless --safe")
+
+	if len(args) == 0 {
+		fs.Usage()
+		return errUsage
+	}
+	if len(args) == 1 {
+		switch args[0] {
+		case "-v", "--version":
+			fmt.Println(version)
+			return nil
+		case "help":
+			fs.Usage()
+			return nil
+		}
+	}
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -92,10 +94,10 @@ func cmdLog(args []string) error {
 		return err
 	}
 	if fs.NArg() != 2 {
-		return fmt.Errorf("log wants a flash image and a cfg file")
+		return fmt.Errorf("wants a flash image and a cfg file")
 	}
 	if *port == "" {
-		return fmt.Errorf("log wants -p, --port <serial port>")
+		return fmt.Errorf("wants -p, --port <serial port>")
 	}
 	img, err := os.ReadFile(fs.Arg(0))
 	if err != nil {
@@ -121,7 +123,7 @@ func cmdLog(args []string) error {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
-	userDir, err := resolveUser(fs, *user)
+	userDir, err := config.ResolveUserDir(*user, os.Getenv("ME7_USER") != "" || fs.Changed("user"))
 	if err != nil {
 		return err
 	}
@@ -136,10 +138,6 @@ func cmdLog(args []string) error {
 	}, func() (kwp.Port, error) {
 		return kwp.Open(name)
 	}, w)
-}
-
-func resolveUser(fs *pflag.FlagSet, dir string) (string, error) {
-	return config.ResolveUserDir(dir, os.Getenv("ME7_USER") != "" || fs.Changed("user"))
 }
 
 // parseSession parses --session. Empty means use .ecu / stock (reported as 0).

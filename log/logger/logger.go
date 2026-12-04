@@ -77,7 +77,7 @@ func Run(ctx context.Context, opt Options, dial func() (kwp.Port, error), w io.W
 		handlerPath = os.Getenv("ME7_HANDLER")
 	}
 	if !opt.Safe && handlerPath == "" {
-		return fmt.Errorf("handler path required (-handler or ME7_HANDLER); use --safe for stock 0x23 at 10400")
+		return fmt.Errorf("handler path required (--handler or ME7_HANDLER); use --safe for stock 0x23 at 10400")
 	}
 	var handlerCode []byte
 	if !opt.Safe {
