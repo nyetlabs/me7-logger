@@ -4,11 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"os/signal"
 	"path/filepath"
 	"strconv"
+	"time"
 
 	"github.com/spf13/pflag"
 
@@ -62,7 +62,8 @@ func run(args []string) error {
 	port := fs.StringP("port", "p", "", "serial `<port>`, for example /dev/tty.usbserial or COM3 (required)")
 	sps := fs.IntP("sps", "s", 0, "`<samples>` per second, overrides the cfg")
 	baud := fs.IntP("baud", "b", 0, "`<baud>` override (10400 or 56000); default is .ecu LogSpeed")
-	out := fs.StringP("output", "o", "", "csv output `<file>`, appended to (default stdout)")
+	out := fs.StringP("output", "o", "", "csv output `<file>`, appended to; `-` for stdout (default logs/<cfg>_<date>_<time>.csv)")
+	tag := fs.String("tag", "", "suffix on the default log filename before `.csv`")
 	one := fs.BoolP("one", "1", false, "read one sample and stop")
 	scale := fs.String("5120", "auto", "mbar scaling `<mode>`: auto reads located PUMN, PUMX, and PUE; on doubles; off leaves factors")
 	clock := fs.Int("clock", 0, "CPU clock `<MHz>`: 20, 24, 32, or 40; 0 uses config/units.yaml")
@@ -112,14 +113,15 @@ func run(args []string) error {
 	if myECU != "" && !filepath.IsAbs(myECU) {
 		myECU = filepath.Join(filepath.Dir(cfgPath), myECU)
 	}
-	var w io.Writer = os.Stdout
-	if *out != "" && *out != "-" {
-		f, err := os.OpenFile(*out, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
-		if err != nil {
-			return err
-		}
-		defer f.Close()
-		w = f
+	w, closer, outPath, err := openCSV(*out, cfgPath, *tag, defaultLogDir, time.Now())
+	if err != nil {
+		return err
+	}
+	if closer != nil {
+		defer closer()
+	}
+	if outPath != "" {
+		fmt.Fprintf(os.Stderr, "logging to %s\n", outPath)
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()

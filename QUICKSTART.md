@@ -10,7 +10,8 @@ me7info generate image.bin    # writes ecus/image.ecu, and image.xdf beside the 
 me7info generate --full-xdf image-full.xdf image.bin
 me7info place ref.json ref.bin dst.bin   # model on stdout, counts on stderr
 me7logger -p /dev/tty.usbserial --handler /path/to/fastlogging_ramhandler.bin \
-  -o log.csv image.bin session.cfg
+  image.bin session.cfg
+# logs/session_<date>_<time>.csv; --tag suffix; -o overrides (append); -o - stdout
 ```
 
 Always run `me7info generate` on a known-good ORI bin of your own ECU. Do not

@@ -20,3 +20,4 @@
 /go.work.sum
 /config/user/*.yaml
 /config/user/*.yml
+/logs/
