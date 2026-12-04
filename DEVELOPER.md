@@ -62,31 +62,83 @@ Flags use pflag (`internal/cli`): a long name takes two hyphens (`--user`), its 
 
 `config/categories.json` is the corpus `categories.json` (xdfkit `docs/corpus.md`), copied by `make corpus-bump`; a test fails when they differ. It files each XDF map under a category. The tuner XDF holds only its names plus the maps at their axis addresses; `--full-xdf` holds every named map, with the rest under `Other`. `--model` writes that full model as JSON for the corpus (`publish/README.md`). The model checksum is the ME7Sum slot for the image family. ME71 is ME7.1. A family with no row leaves it unset. Corpus `--submit` sets the same field from the bin (`docs/parity.md`).
 
-Cell width is the mapsig `bits`, else `config/storage.yaml`: the majority width, sign, and shape of that name in the corpus DAMOS and A2L defs. Names that share a cell are one row, and a row with parts replaces it for those part numbers (`go test ./config -update`). `unsized` means those defs disagree on shape. A table the locator did not fully size takes that shape unless a count it read disagrees. Which axis is x comes only from the lookup call (`xat`, `yat`, `yord`, the caller's column header, or the header order), never from the counts. An axis not read is `ordinal` when the table says so, else `unknown`.
+Maps / axes sizing:
 
-A constant at a table axis address becomes a 1d axis-point curve with that axis's count and data, so xdfkit links the axis to it. That happens only when every axis there has the same shape, the image values strictly increase, and no other map starts inside the curve. Otherwise it stays a constant. `probe --maps` prints each conflict as `xdf: KEY at 0xADDR: ...`, for an axis point left as a constant, an alignment drop or move, and a shape taken from the image record. The line names the mapsig pattern that stored the map.
+- Cell width: mapsig `bits`, else majority width/sign/shape from corpus DAMOS/A2L
+  (`config/storage.yaml`). Shared cells are one row; a row with parts replaces it
+  for those part numbers (`go test ./config -update`). `unsized` = defs disagree
+  on shape.
+- A table the locator did not fully size takes that shape unless a read count
+  disagrees. Which axis is x comes only from the lookup call (`xat`, `yat`,
+  `yord`, caller column header, or header order), never from the counts. An
+  unread axis is `ordinal` when the table says so, else `unknown`.
+- A constant at a table axis address becomes a 1d axis-point curve (same count
+  and data) only when every axis there has the same shape, values strictly
+  increase, and no other map starts inside the curve; otherwise it stays a
+  constant.
+- `probe --maps` prints conflicts as `xdf: KEY at 0xADDR: ...` (axis left as
+  constant, alignment drop/move, shape from image record), naming the mapsig
+  pattern that stored the map.
 
 ### Axes on an interpolator call
 
-The body is R12, or R13 page plus R12 low bits. The column header is the first of: an R13 immediate; R15 page with R14 low bits; a RAM load of R14 or R13; the header immediate stored through R12 before `MOV [ram], R4`. A second header loaded near the call is the row; conflicting or missing rows stay unset for `ytable` to fill. A caller may name an axis-point table with `ytable` (and `rows`) when that header store is unset; the table is a `table: true` mapsig whose address is the pattern hit. A `CALLS` into segment 0 outside the flash image uses the row's own `interp`. ME7.2 map calls into segment 1 are `map_interp_rom` in `config/needles.yaml`: the callee is not in the flash image, and the call frame is the same R12 and page form.
+- Body: R12, or R13 page plus R12 low bits.
+- Column header (first of): R13 immediate; R15 page with R14 low bits; RAM load
+  of R14 or R13; header immediate stored through R12 before `MOV [ram], R4`.
+- A second header near the call is the row; conflicting or missing rows stay
+  unset for `ytable`.
+- Caller may name an axis-point table with `ytable` / `rows` when that store is
+  unset (`table: true` mapsig at the pattern hit).
+- `CALLS` into segment 0 outside flash uses the row's own `interp`.
+- ME7.2 segment-1 map calls: `map_interp_rom` in `config/needles.yaml` (same
+  R12/page frame; callee not in flash).
 
 ## Logging
 
-Baud, request size, and `SamplesPerSecond`: [README.md](README.md) / [QUICKSTART.md](QUICKSTART.md).
+Baud, request size, and `SamplesPerSecond`: [README.md](README.md) /
+[QUICKSTART.md](QUICKSTART.md). User Connect/Session how-to:
+[QUICKSTART.md](QUICKSTART.md). Capture-level K-line notes:
+[plans/logger/nefmoto-connect-handoff.md](plans/logger/nefmoto-connect-handoff.md).
 
-K-line framing and init in `log/kwp` were checked against a ME7Logger 1.20 capture on a corpus `24BCD` (ME7.1 1.8T) box with `Connect=SLOW-0x11`: headerless `[len, SID, …, checksum]` with extended `00 len` when the payload is empty or longer than 63 bytes; drain the 5-baud address echo before the `0x55` sync; wait ISO 9141-2 W5 before the first request after slow init. Headerless TX is confirmed for that layout/slow-init shape, not yet for every layout block or for fast init. TX echo verify (and `--no-echo` for adapters that do not loop) is host/cable handling for any half-duplex K-line session — not Connect or `.ecu`.
+Framing in `log/kwp`:
 
-Diagnostic `Session` is an ECU property: `me7info` locates the StartDiagnosticSession `0x81`/`0x85`/`0x86` dispatcher (`diag_session_86` in `config/needles.yaml`) and writes `Session=0x86` into `.ecu` when present (ME7Logger uses that for `$23` on `24BCD`). Layouts without the needle (for example some `07K` forms) leave Session unset / stock `0x81`. `me7logger --session` overrides the file. Connect multi-hit `slow_init_table` rows (layout `25E`) are tried until `connect.Assess` / `Choose` succeeds; Ghidra labeled decompilation is authoritative for Connect/Session, not ME7Info oracle `.ecu` comments ([docs/ghidra/](docs/ghidra/)).
+- Headerless `[len, SID, …, checksum]`; extended `00 len` when the payload is
+  empty or longer than 63 bytes.
+- Drain the 5-baud address echo before the `0x55` sync; wait ISO 9141-2 W5
+  after slow init.
+- Headerless TX is confirmed for slow-init on `24BCD`-class images, not every
+  layout or fast init.
+- TX echo verify / `--no-echo` is host/cable handling — not Connect or `.ecu`.
 
-Generate never emits `Connect=SLOW-0x00`; it may set `DoubleSlowCapable` when the slow table has KW1281 at `0x01` and KWP at prefer (capability only). Cluster need is vehicle-side — force via `--connect` / `.ecu` edit; logger fallbacks are in [QUICKSTART.md](QUICKSTART.md) Connect. A future higher-rate path that negotiates 56000 baud still needs its own parameterized `$10 $86` with a baud byte; that is separate from the stock Session used for `$23`.
+Session and Connect (developer rules):
+
+- Needle `diag_session_86` locates StartDiagnosticSession `0x81`/`0x85`/`0x86`.
+  When it hits, generate writes `Session=0x86` (used for `0x23`). Absent needle
+  keeps stock `0x81`. `--session` overrides.
+- Multi-hit `slow_init_table` (e.g. layout `25E`): try each row until
+  `connect.Assess` / `Choose` succeeds.
+- Ghidra labeled decompilation is authoritative for Connect/Session, not ME7Info
+  oracle `.ecu` comments ([docs/ghidra/](docs/ghidra/)).
+- Generate never emits `Connect=SLOW-0x00`. It may set `DoubleSlowCapable` when
+  the slow table has KW1281 at `0x01` and KWP at prefer. Cluster need is
+  vehicle-side — force via `--connect` / `.ecu` edit ([QUICKSTART.md](QUICKSTART.md)).
+- A future higher-rate path that negotiates 56000 baud needs its own
+  parameterized `0x10 0x86` with a baud byte; that is separate from stock Session
+  for `0x23`.
 
 ## Parity
 
-Images are in the private [ecu-corpus](https://github.com/nyetlabs/ecu-corpus) submodule (`make corpus`); oracles are in `testdata/parity`, whose files document themselves. `testdata/` is internal parity use only and is deprecated for users; they must run `me7info` on their own ORI bin (see [QUICKSTART.md](QUICKSTART.md)). `XDFKIT_CORPUS` points elsewhere; `XDFKIT_REQUIRE_CORPUS=1` fails on a missing corpus.
-
-`me7parity --data testdata/parity` prints the report from shipped config only. `make test` fails only when an image is below 100% against its legacy `testdata/parity/ecu/me7info/<image>.ecu`; every other score is coverage.
-
-Each image's definition is its corpus model JSON. Fix definitions in the corpus, not here. `provenance.origin` `damos`/`a2l` is the reference, and a different address is a miss. `handmade` or unset is an oracle only: disagreements still hit and are listed under `handmade xdf disagrees`. `detected` is read and left out of both sections. Hits, tiers, and confidence are in `docs/parity.md`.
+- Images: private [ecu-corpus](https://github.com/nyetlabs/ecu-corpus) submodule
+  (`make corpus`). Oracles: `testdata/parity` (self-documented; internal only).
+- Users run `me7info` on their own ORI ([QUICKSTART.md](QUICKSTART.md)).
+- `XDFKIT_CORPUS` points elsewhere; `XDFKIT_REQUIRE_CORPUS=1` fails if missing.
+- `me7parity --data testdata/parity` scores from shipped config.
+- `make test` fails only when an image is under 100% against its legacy
+  `testdata/parity/ecu/me7info/<image>.ecu`; other scores are coverage.
+- Definitions live in corpus JSON. Fix them there. `provenance.origin`
+  `damos`/`a2l` is the reference (address miss = miss). `handmade` / unset is
+  oracle-only; disagreements still hit under `handmade xdf disagrees`.
+  `detected` is read and left out of both. Details: [docs/parity.md](docs/parity.md).
 
 ## Documentation
 
@@ -96,7 +148,7 @@ Each image's definition is its corpus model JSON. Fix definitions in the corpus,
 | [docs/parity.md](docs/parity.md) | `me7parity` report, corpus, and onboard marks |
 | [docs/tuner-stages.md](docs/tuner-stages.md) | Tuner tier meanings (D–S) |
 | [docs/layout-blocks.md](docs/layout-blocks.md) | Code-layout blocks and finder priority |
-| [docs/ghidra/](docs/ghidra/) | Ghidra-backed analysis workflow and settled findings |
+| [docs/ghidra/](docs/ghidra/) | Ghidra-backed analysis workflow (process/method) |
 | [publish/README.md](publish/README.md) | Definition zip stage and upload |
 | [QUICKSTART.md](QUICKSTART.md) | Commands, `session.cfg`, user overrides |
 

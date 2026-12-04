@@ -77,7 +77,7 @@ sequenceDiagram
   E-->>L: keywords, at 10400 baud
   L->>E: StartCommunication, diagnostic session
   loop each sample
-    L->>E: $23 ReadMemoryByAddress (up to 254 bytes)
+    L->>E: 0x23 ReadMemoryByAddress (up to 254 bytes)
     E-->>L: RAM bytes
     L->>L: convert with ecus/image.ecu, append a CSV row
   end

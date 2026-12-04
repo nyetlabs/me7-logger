@@ -40,8 +40,11 @@ Never run `git commit`, `push`, `tag`, `checkout`, `stash`, `reset`, or
 ## Project habits agents miss
 
 - Prefer Ghidra labeled decompilation over binutils and over ME7Info oracle
-  Connect comments. Process and settled findings: [docs/ghidra/](docs/ghidra/).
-- Durable findings go in `docs/`. Ephemeral layout scores stay in local
+  Connect comments. Ghidra process: [docs/ghidra/](docs/ghidra/). Product
+  Session/Connect behavior: [DEVELOPER.md](DEVELOPER.md) / [QUICKSTART.md](QUICKSTART.md).
+- Durable product docs go in `docs/` and the root guides (`README`,
+  `QUICKSTART`, `DEVELOPER`, `AGENTS`). Image-specific Ghidra audits and open
+  protocol notes stay in `plans/`. Ephemeral layout scores stay in local
   `plans/rules/` and `.cursor/rules/<family>.mdc`.
 - Never tell users to use `testdata/` as images or `.ecu` files. That tree is
   internal parity only ([testdata/README.md](testdata/README.md)). Users run

@@ -1,18 +1,31 @@
 # Layout blocks
 
-A block is the set of images that hit the same variants of the needles in `config/needles.yaml`. A near match stays in the block. The layout id is the Bosch software number from `ident.Find`.
+A block is the set of images that hit the same `config/needles.yaml` variants.
+A near match stays in the block. The layout id is the Bosch software number from
+`ident.Find`.
 
-- `config/layouts.yaml` — images grouped by block (SW number or EPK). The comment on each id is the ECU part number.
-- `config/layouts-priority.yaml` — block order for finders (authoritative; not duplicated here)
-- `config/mapsig-shards.yaml` — which `config/mapsigs.d/` shards run after `common.yaml` for each block
+- `config/layouts.yaml` — images by block (SW number or EPK); comment on each id
+  is the ECU part number
+- `config/layouts-priority.yaml` — finder block order (authoritative)
+- `config/mapsig-shards.yaml` — `mapsigs.d/` shards after `common.yaml`
 
-`me7parity onboard` assigns a new image to the scored image with the longest shared name prefix. Name tiers: [tuner-stages.md](tuner-stages.md). Engine codes are from `publish/vehicles.yaml` where a row exists.
+`me7parity onboard` assigns a new image to the scored image with the longest
+shared name prefix. Tiers: [tuner-stages.md](tuner-stages.md). Engine codes:
+`publish/vehicles.yaml` when a row exists.
 
-Generate loads `common.yaml` plus the block's shards via `config.SelectMapSigs`, and records the layout id, block, and shard filenames on `Result`. Blocks that share the old mid-40-24bcd finders load `family.yaml` before their layout-specific shards. An unknown layout id loads every shard (`common` first). ME7.2, ME7.4.4, and ME7.8 match `config/romsys.yaml` and load that family's skeleton shard (`me72`, `me744`, `me78`) instead of the VAG set. Interpolation still locates maps.
+Generate loads `common.yaml` plus the block's shards via `config.SelectMapSigs`,
+and records layout id, block, and shard filenames on `Result`.
+
+- Blocks that share the old mid-40-24bcd finders load `family.yaml` before
+  layout-specific shards.
+- Unknown layout id: every shard (`common` first).
+- ME7.2 / ME7.4.4 / ME7.8: `config/romsys.yaml` → family skeleton shard
+  (`me72`, `me744`, `me78`) instead of the VAG set. Interpolation still locates maps.
 
 ## Blocks
 
-Letter suffixes are listed only when they matter for the group. The same base can sit in more than one block.
+Letter suffixes are listed only when they matter for the group. The same base
+can sit in more than one block.
 
 | Block | Engine | Images |
 | --- | --- | --- |
@@ -35,4 +48,7 @@ Letter suffixes are listed only when they matter for the group. The same base ca
 | 24M | 3.2 / 07K | 07K906032B — full-flash; shard `24m` (emissions CD/CLA + CWMSRCAN) |
 | S11038 | 3.2 / 07K | 07K906032 (AA, BQ) — external EPROM; shard `s11038` |
 
-Membership is whatever `layouts.yaml` lists; this table is a readable view of the current set. The EPK project string does not separate blocks. The dataset token in `datasets.yaml` is calibration contents, not code layout. Letter suffixes without a `=` have no engine code in `vehicles.yaml` yet. `22m` loads `family` then `22m` (emissions pack anchors).
+Membership is whatever `layouts.yaml` lists; this table is a readable view.
+EPK does not separate blocks. The `datasets.yaml` token is calibration contents,
+not code layout. Letter suffixes without `=` have no engine code in
+`vehicles.yaml` yet. `22m` loads `family` then `22m` (emissions pack anchors).
