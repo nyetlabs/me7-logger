@@ -9,7 +9,8 @@ me7info probe image.bin       # one line per needle; --maps counts XDF maps
 me7info generate image.bin    # writes ecus/image.ecu, and image.xdf beside the image if maps are found
 me7info generate --full-xdf image-full.xdf image.bin
 me7info place ref.json ref.bin dst.bin   # model on stdout, counts on stderr
-me7logger log -p /dev/tty.usbserial -o log.csv image.bin session.cfg
+me7logger log -p /dev/tty.usbserial -handler /path/to/fastlogging_ramhandler.bin \
+  -o log.csv image.bin session.cfg
 ```
 
 Always run `me7info generate` on a known-good ORI bin of your own ECU. Do not
@@ -19,11 +20,20 @@ Half-duplex adapters echo TX onto RX; that echo is verified by default. Use
 `--no-echo` when the adapter does not loop (for example separate K and L).
 That is cable/host handling, not an `.ecu` field.
 
+## Logging rate
+
+Default `log` matches ME7Logger: install an external RAM handler and sample at
+`.ecu` `LogSpeed` (usually 56000). Pass `-handler <file>` or set `ME7_HANDLER`.
+The MIT release does not ship the handler; a build that does is GPLv3.
+
+- `-b` overrides `LogSpeed` (10400 or 56000 for now).
+- `--safe` skips the handler and stays on stock `0x23` at 10400.
+
 ## Session
 
 - Generate writes `Session` under `[Communication]` when the image has a
   development-session arm (common on `24BCD`-class layouts).
-- `me7logger` uses that for StartDiagnosticSession so `0x23` RAM reads work.
+- `me7logger` uses that for StartDiagnosticSession.
 - Stock shapes omit the line and stay on `0x81`.
 - `--session` overrides the `.ecu` value (ECU protocol, unlike `--no-echo`).
 

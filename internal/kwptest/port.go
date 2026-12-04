@@ -19,19 +19,40 @@ func (Nop) Close() error                       { return nil }
 
 // Mem is a half-duplex K-line: each Write is echoed byte-for-byte, then Reply.
 // Timeout must be the caller's sentinel (kwp.ErrTimeout).
+// When Replies is set, each new request frame (Write after the prior echo and
+// reply are drained) advances to the next reply.
 type Mem struct {
 	Nop
 	Reply   []byte
+	Replies [][]byte
 	Timeout error
+	Bauds   []int
 	buf     [280]byte
 	echoN   int
 	echoOff int
 	off     int
+	replyi  int
 	// CorruptEcho flips one echoed byte (for mismatch tests).
 	CorruptEcho bool
 }
 
+func (p *Mem) SetBaud(baud int) error {
+	p.Bauds = append(p.Bauds, baud)
+	return nil
+}
+
 func (p *Mem) Write(b []byte) (int, error) {
+	if p.echoOff >= p.echoN && p.off >= len(p.Reply) && len(p.Replies) > 0 {
+		if p.replyi < len(p.Replies) {
+			p.Reply = p.Replies[p.replyi]
+			p.replyi++
+		} else {
+			p.Reply = nil
+		}
+		p.off = 0
+		p.echoN = 0
+		p.echoOff = 0
+	}
 	n := copy(p.buf[p.echoN:], b)
 	if p.CorruptEcho && n > 0 {
 		p.buf[p.echoN+n-1] ^= 0xFF
@@ -60,6 +81,10 @@ func (p *Mem) Reset() {
 	p.off = 0
 	p.echoN = 0
 	p.echoOff = 0
+	p.replyi = 0
+	if len(p.Replies) > 0 {
+		p.Reply = nil
+	}
 }
 
 // Quiet is Mem without echo: Write only resets the reply cursor.

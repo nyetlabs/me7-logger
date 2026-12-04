@@ -57,8 +57,9 @@ Usage:
   me7logger -h, --help
 
 Commands:
-  log  Sample RAM over stock KWP2000 and write CSV. Does not write
-       flash or EEPROM. Logging stays at 10400 baud, the init baud.
+  log  Sample RAM over KWP2000 and write CSV. Does not write flash
+       or EEPROM. Default matches ME7Logger (RAM handler at LogSpeed);
+       --safe keeps stock 0x23 at 10400.
 
 Run "me7logger log -h" for its flags.
 `, version)
@@ -73,7 +74,7 @@ func cmdLog(args []string) error {
 	alias := fs.StringP("alias", "a", config.Path("ME7_ALIAS", config.AliasFile), "alias `<file>`")
 	port := fs.StringP("port", "p", "", "serial `<port>`, for example /dev/tty.usbserial or COM3 (required)")
 	sps := fs.IntP("sps", "s", 0, "`<samples>` per second, overrides the cfg")
-	baud := fs.IntP("baud", "b", 0, "`<baud>` override; only 10400 is implemented")
+	baud := fs.IntP("baud", "b", 0, "`<baud>` override (10400 or 56000); default is .ecu LogSpeed")
 	out := fs.StringP("output", "o", "", "csv output `<file>`, appended to (default stdout)")
 	one := fs.BoolP("one", "1", false, "read one sample and stop")
 	scale := fs.String("5120", "auto", "mbar scaling `<mode>`: auto reads located PUMN, PUMX, and PUE; on doubles; off leaves factors")
@@ -81,6 +82,8 @@ func cmdLog(args []string) error {
 	user := fs.StringP("user", "u", config.Path("ME7_USER", "user"), "`<dir>` of user needles, measurements, and conversions")
 	noEcho := fs.Bool("no-echo", false, "adapter does not echo transmitted bytes back; skip echo handling")
 	session := fs.String("session", "", "diagnostic `<session>` override (e.g. 0x86); empty uses .ecu Session, else stock 0x81")
+	safe := fs.Bool("safe", false, "stock 0x23 sampling at 10400 (no RAM handler)")
+	handler := fs.String("handler", "", "RAM handler `<file>` (or ME7_HANDLER); required unless --safe")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -129,6 +132,7 @@ func cmdLog(args []string) error {
 		MapPath: *mapPath, AliasPath: *alias,
 		Cfg: cfg, MyECU: myECU, SPS: *sps, Baud: *baud, One: *one,
 		Clock: *clock, Scale: *scale, UserDir: userDir, NoEcho: *noEcho, Session: sessionKind,
+		Safe: *safe, Handler: *handler,
 	}, func() (kwp.Port, error) {
 		return kwp.Open(name)
 	}, w)

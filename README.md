@@ -69,21 +69,9 @@ flowchart TD
 
 ## How `me7logger` reads RAM
 
-```mermaid
-sequenceDiagram
-  participant L as me7logger
-  participant E as ECU
-  L->>E: 5-baud or fast init (address from image.bin)
-  E-->>L: keywords, at 10400 baud
-  L->>E: StartCommunication, diagnostic session
-  loop each sample
-    L->>E: 0x23 ReadMemoryByAddress (up to 254 bytes)
-    E-->>L: RAM bytes
-    L->>L: convert with ecus/image.ecu, append a CSV row
-  end
-```
+Default path matches ME7Logger (handler + LogSpeed / `0xBE`); `--safe` is stock
+`0x23` at 10400. Flags and handler licensing: [QUICKSTART.md](QUICKSTART.md).
 
-- Logging stays at 10400 baud. Each request reads up to 254 contiguous bytes, so variables spread across RAM lower the sample rate.
 - `SamplesPerSecond` in `session.cfg` is 1 to 50, default 10; `-s` overrides it.
 - `-1` reads one sample and stops, as a connection check.
 

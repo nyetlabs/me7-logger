@@ -2,6 +2,7 @@ package kwp
 
 import (
 	"bytes"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -85,12 +86,12 @@ func (p *bitPort) Break(time.Duration) error {
 
 func replyFrame(t *testing.T, pay []byte) []byte {
 	t.Helper()
-	var frame [16]byte
-	n, err := Encode(frame[:], Tester, 0x11, pay)
+	dst := make([]byte, len(pay)+4)
+	n, err := Encode(dst, Tester, 0x11, pay)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return append([]byte(nil), frame[:n]...)
+	return append([]byte(nil), dst[:n]...)
 }
 
 func TestReadMemoryNoAlloc(t *testing.T) {
@@ -213,5 +214,121 @@ func TestReadMemoryNoEchoAdapter(t *testing.T) {
 		ReadMemory(0x380100, 2, dst)
 	if err == nil || !strings.Contains(err.Error(), "--no-echo") {
 		t.Fatalf("want echo error mentioning --no-echo, got %v", err)
+	}
+}
+
+func TestWriteMemoryFrame(t *testing.T) {
+	p := &recPort{Mem: kwptest.Mem{
+		Reply:   replyFrame(t, []byte{sidWriteMemPos}),
+		Timeout: ErrTimeout,
+	}}
+	s := &Session{Port: p, Tgt: 0x11, Src: Tester, Sleep: func(time.Duration) {}}
+	data := []byte{0xAA, 0xBB, 0xCC}
+	if err := s.WriteMemory(0x387B00, data); err != nil {
+		t.Fatal(err)
+	}
+	var want [16]byte
+	wn, _ := Encode(want[:], 0x11, Tester, []byte{sidWriteMemory, 0x38, 0x7B, 0x00, 3, 0xAA, 0xBB, 0xCC})
+	if !bytes.Equal(p.wrote, want[:wn]) {
+		t.Fatalf("wrote % X, want % X", p.wrote, want[:wn])
+	}
+}
+
+func TestProbeHandlerNRC(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		nrc  byte
+		want error
+	}{
+		{"installed", 0x13, nil},
+		{"missing", 0x11, ErrHandlerMissing},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p := &kwptest.Mem{
+				Reply:   replyFrame(t, []byte{sidNeg, sidHandler, tc.nrc}),
+				Timeout: ErrTimeout,
+			}
+			s := &Session{Port: p, Tgt: 0x11, Src: Tester, Sleep: func(time.Duration) {}}
+			err := s.ProbeHandler()
+			if tc.want == nil {
+				if err != nil {
+					t.Fatal(err)
+				}
+				return
+			}
+			if err == nil || !errors.Is(err, tc.want) {
+				t.Fatalf("got %v want %v", err, tc.want)
+			}
+		})
+	}
+}
+
+func TestHandlerReadNoAlloc(t *testing.T) {
+	p := &kwptest.Mem{Reply: replyFrame(t, []byte{sidHandlerPos, 0x34, 0x12}), Timeout: ErrTimeout}
+	s := &Session{Port: p, Tgt: 0x11, Src: Tester, Sleep: func(time.Duration) {}}
+	dst := make([]byte, 2)
+	var got uint16
+	allocs := testing.AllocsPerRun(50, func() {
+		p.Reset()
+		if err := s.HandlerRead(0x7C00, 2, dst); err != nil {
+			t.Fatalf("read: %v", err)
+		}
+		got = Word(dst, 0, 2)
+	})
+	if allocs != 0 {
+		t.Fatalf("allocs %v", allocs)
+	}
+	if got != 0x1234 {
+		t.Fatalf("word %x", got)
+	}
+}
+
+func TestStartSessionBaud(t *testing.T) {
+	t.Run("accept", func(t *testing.T) {
+		p := &recPort{Mem: kwptest.Mem{
+			Reply:   replyFrame(t, []byte{sidStartSession + 0x40, 0x86, BaudByte56000}),
+			Timeout: ErrTimeout,
+		}}
+		s := &Session{Port: p, Tgt: 0x11, Src: Tester, Sleep: func(time.Duration) {}}
+		if err := s.StartSessionBaud(0x86, BaudByte56000); err != nil {
+			t.Fatal(err)
+		}
+		var want [16]byte
+		wn, _ := Encode(want[:], 0x11, Tester, []byte{sidStartSession, 0x86, BaudByte56000})
+		if !bytes.Equal(p.wrote, want[:wn]) {
+			t.Fatalf("wrote % X, want % X", p.wrote, want[:wn])
+		}
+	})
+	t.Run("refuse", func(t *testing.T) {
+		p := &kwptest.Mem{
+			Reply:   replyFrame(t, []byte{sidNeg, sidStartSession, 0x12}),
+			Timeout: ErrTimeout,
+		}
+		s := &Session{Port: p, Tgt: 0x11, Src: Tester, Sleep: func(time.Duration) {}}
+		err := s.StartSessionBaud(0x86, BaudByte56000)
+		if !errors.Is(err, ErrBaudRefused) {
+			t.Fatalf("got %v", err)
+		}
+		if len(p.Bauds) != 0 {
+			t.Fatalf("bauds %v", p.Bauds)
+		}
+	})
+}
+
+func TestTightWriteBurst(t *testing.T) {
+	p := &recPort{Mem: kwptest.Mem{
+		Reply:   replyFrame(t, []byte{sidReadMemPos, 0x00}),
+		Timeout: ErrTimeout,
+	}}
+	s := &Session{Port: p, Tgt: 0x11, Src: Tester, Tight: true, Sleep: func(d time.Duration) {
+		t.Fatalf("P4 sleep %v with Tight", d)
+	}}
+	if err := s.ReadMemory(0x380100, 1, make([]byte, 1)); err != nil {
+		t.Fatal(err)
+	}
+	var want [16]byte
+	wn, _ := Encode(want[:], 0x11, Tester, []byte{sidReadMemory, 0x38, 0x01, 0x00, 1})
+	if !bytes.Equal(p.wrote, want[:wn]) {
+		t.Fatalf("wrote % X want % X", p.wrote, want[:wn])
 	}
 }

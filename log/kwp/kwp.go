@@ -1,7 +1,7 @@
-// Package kwp is a clean-room ISO 14230 / KWP2000 client for stock services.
-// It reads RAM. It does not implement security access or programming
-// download, and does not request a development session on its own; a caller
-// can opt into one via Session.Kind when stock 0x81 rejects ReadMemoryByAddress.
+// Package kwp is a clean-room ISO 14230 / KWP2000 client for stock services
+// plus the ME7 RAM-handler path (0x3D / 0xBE). It does not implement security
+// access or programming download. A caller can opt into a development session
+// via Session.Kind when stock 0x81 rejects ReadMemoryByAddress.
 package kwp
 
 import (
@@ -24,12 +24,24 @@ const (
 	SessionDefault = 0x81
 	sidReadMemory  = 0x23
 	sidReadMemPos  = 0x63
+	sidWriteMemory = 0x3D
+	sidWriteMemPos = 0x7D
+	sidHandler     = 0xBE
+	sidHandlerPos  = 0xFE
 	sidDefineLocal = 0x2C
 	sidReadLocal   = 0x21
 	sidNeg         = 0x7F
 
 	// DefineByAddress is ISO 14230-3 definitionMode for a memory address.
 	DefineByAddress = 0x02
+
+	// MaxWriteMemory is the max data bytes in one 0x3D request.
+	MaxWriteMemory = 251
+	// MaxHandlerData is the max data bytes in one 0xBE response.
+	MaxHandlerData = 254
+
+	// BaudByte56000 is the ISO 14230 baud parameter for 56000.
+	BaudByte56000 = 0x63
 
 	p2      = 50 * time.Millisecond
 	p3      = 55 * time.Millisecond
@@ -44,6 +56,12 @@ const (
 
 // ErrTimeout is a read that produced no byte inside the KWP window.
 var ErrTimeout = errors.New("kwp: timeout")
+
+// ErrBaudRefused means StartSessionBaud got a negative response.
+var ErrBaudRefused = errors.New("kwp: baud switch refused")
+
+// ErrHandlerMissing means ProbeHandler saw SNS (7F BE 11).
+var ErrHandlerMissing = errors.New("kwp: handler not installed")
 
 // Port is the OS serial line. Break holds space for the duration, then returns
 // the line to mark. Implementations must not be required for tests.
@@ -70,8 +88,10 @@ type Session struct {
 	Kind byte
 	// NoEcho skips TX echo verify (adapters that do not loop bytes back).
 	NoEcho bool
-	tx     [280]byte
-	rx     [280]byte
+	// Tight skips inter-byte P4 spacing (after a successful high-baud switch).
+	Tight bool
+	tx    [280]byte
+	rx    [280]byte
 	// Sleep replaces time.Sleep. Tests pass a no-op.
 	Sleep func(time.Duration)
 	// Now replaces time.Now for the read deadline.
@@ -228,6 +248,25 @@ func (s *Session) startSession(kind byte) error {
 	return nil
 }
 
+// StartSessionBaud requests diagnostic session kind with an ISO 14230 baud byte.
+// On a negative response it returns ErrBaudRefused; the port baud is unchanged.
+func (s *Session) StartSessionBaud(kind, baudByte byte) error {
+	s.tx[0] = sidStartSession
+	s.tx[1] = kind
+	s.tx[2] = baudByte
+	pay, err := s.exchangeRaw(3)
+	if err != nil {
+		return err
+	}
+	if len(pay) >= 3 && pay[0] == sidNeg {
+		return ErrBaudRefused
+	}
+	if len(pay) < 1 || pay[0] != sidStartSession+0x40 {
+		return fmt.Errorf("kwp: start session baud response")
+	}
+	return nil
+}
+
 // ReadMemory reads n bytes at addr into dst. dst's length must be at least n.
 // The success path does not allocate.
 func (s *Session) ReadMemory(addr uint32, n int, dst []byte) error {
@@ -238,9 +277,7 @@ func (s *Session) ReadMemory(addr uint32, n int, dst []byte) error {
 		return fmt.Errorf("kwp: dst short")
 	}
 	s.tx[0] = sidReadMemory
-	s.tx[1] = byte(addr >> 16)
-	s.tx[2] = byte(addr >> 8)
-	s.tx[3] = byte(addr)
+	putAddr(s.tx[1:], addr)
 	s.tx[4] = byte(n)
 	pay, err := s.exchange(5)
 	if err != nil {
@@ -248,6 +285,80 @@ func (s *Session) ReadMemory(addr uint32, n int, dst []byte) error {
 	}
 	if len(pay) < 1+n || pay[0] != sidReadMemPos {
 		return fmt.Errorf("kwp: read memory response")
+	}
+	copy(dst[:n], pay[1:1+n])
+	return nil
+}
+
+// WriteMemory writes data at addr with 0x3D. Chunks longer writes at MaxWriteMemory.
+func (s *Session) WriteMemory(addr uint32, data []byte) error {
+	for len(data) > 0 {
+		n := len(data)
+		if n > MaxWriteMemory {
+			n = MaxWriteMemory
+		}
+		s.tx[0] = sidWriteMemory
+		putAddr(s.tx[1:], addr)
+		s.tx[4] = byte(n)
+		copy(s.tx[5:5+n], data[:n])
+		pay, err := s.exchange(5 + n)
+		if err != nil {
+			return err
+		}
+		if len(pay) < 1 || pay[0] != sidWriteMemPos {
+			return fmt.Errorf("kwp: write memory response")
+		}
+		addr += uint32(n)
+		data = data[n:]
+		if len(data) > 0 {
+			s.Pace()
+		}
+	}
+	return nil
+}
+
+func putAddr(dst []byte, addr uint32) {
+	dst[0] = byte(addr >> 16)
+	dst[1] = byte(addr >> 8)
+	dst[2] = byte(addr)
+}
+
+// ProbeHandler sends empty 0xBE. 7F BE 13 means the handler ran; 7F BE 11 means SNS.
+func (s *Session) ProbeHandler() error {
+	s.tx[0] = sidHandler
+	pay, err := s.exchangeRaw(1)
+	if err != nil {
+		return err
+	}
+	if len(pay) >= 3 && pay[0] == sidNeg && pay[1] == sidHandler {
+		switch pay[2] {
+		case 0x13:
+			return nil
+		case 0x11:
+			return ErrHandlerMissing
+		}
+	}
+	return fmt.Errorf("kwp: handler probe response % X", pay)
+}
+
+// HandlerRead samples via 0xBE with a big-endian near pointer into segment 0x38.
+// n is the expected data byte count. The success path does not allocate.
+func (s *Session) HandlerRead(near uint16, n int, dst []byte) error {
+	if n <= 0 || n > MaxHandlerData {
+		return fmt.Errorf("kwp: handler read length %d", n)
+	}
+	if len(dst) < n {
+		return fmt.Errorf("kwp: dst short")
+	}
+	s.tx[0] = sidHandler
+	s.tx[1] = byte(near >> 8)
+	s.tx[2] = byte(near)
+	pay, err := s.exchange(3)
+	if err != nil {
+		return err
+	}
+	if len(pay) < 1+n || pay[0] != sidHandlerPos {
+		return fmt.Errorf("kwp: handler read response")
 	}
 	copy(dst[:n], pay[1:1+n])
 	return nil
@@ -276,6 +387,18 @@ func ReadLocal(dst []byte, lid byte) int {
 // exchange sends payload bytes already in s.tx[:n] and returns the response
 // payload as a subslice of s.rx. The subslice is valid until the next exchange.
 func (s *Session) exchange(n int) ([]byte, error) {
+	pay, err := s.exchangeRaw(n)
+	if err != nil {
+		return nil, err
+	}
+	if len(pay) >= 3 && pay[0] == sidNeg {
+		return nil, fmt.Errorf("kwp: negative response to 0x%02X code 0x%02X", pay[1], pay[2])
+	}
+	return pay, nil
+}
+
+// exchangeRaw is exchange without turning a negative response into an error.
+func (s *Session) exchangeRaw(n int) ([]byte, error) {
 	fn, err := Encode(s.rx[:], s.Tgt, s.Src, s.tx[:n])
 	if err != nil {
 		return nil, err
@@ -292,9 +415,6 @@ func (s *Session) exchange(n int) ([]byte, error) {
 	_, _, pay, err := Decode(s.rx[:rn])
 	if err != nil {
 		return nil, err
-	}
-	if len(pay) >= 3 && pay[0] == sidNeg {
-		return nil, fmt.Errorf("kwp: negative response to 0x%02X code 0x%02X", pay[1], pay[2])
 	}
 	return pay, nil
 }
@@ -340,6 +460,10 @@ func (s *Session) verifyEcho(sent []byte) error {
 func (s *Session) writeSpaced(frame []byte) error {
 	if len(frame) == 0 {
 		return nil
+	}
+	if s.Tight {
+		_, err := s.Port.Write(frame)
+		return err
 	}
 	if _, err := s.Port.Write(frame[:1]); err != nil {
 		return err

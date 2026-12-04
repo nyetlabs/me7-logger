@@ -122,9 +122,10 @@ Session and Connect (developer rules):
 - Generate never emits `Connect=SLOW-0x00`. It may set `DoubleSlowCapable` when
   the slow table has KW1281 at `0x01` and KWP at prefer. Cluster need is
   vehicle-side — force via `--connect` / `.ecu` edit ([QUICKSTART.md](QUICKSTART.md)).
-- A future higher-rate path that negotiates 56000 baud needs its own
-  parameterized `0x10 0x86` with a baud byte; that is separate from stock Session
-  for `0x23`.
+- Default `log` negotiates LogSpeed (56000 → `0x10 0x86` baud byte `0x63`),
+  installs the external handler (`-handler` / `ME7_HANDLER`), and samples with
+  `0xBE`. That baud request is separate from stock Session for Connect.
+  `--safe` keeps stock `0x23` at 10400 ([QUICKSTART.md](QUICKSTART.md)).
 
 ## Parity
 
