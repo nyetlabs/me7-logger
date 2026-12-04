@@ -143,7 +143,7 @@ func Generate(opt Options) (*Result, error) {
 			}
 		}
 		if n.Name == names.Connect.SessionNeedle && len(labels) > 0 && names.Connect.Session != 0 {
-			// Development-session arm present: ME7Logger uses 0x86 for $23 RAM read.
+			// Development-session arm present: ME7Logger uses 0x86 for 0x23 RAM read.
 			res.File.Session = names.Connect.Session
 		}
 		for _, label := range labels {
