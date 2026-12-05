@@ -140,6 +140,90 @@ func benchPreferSample(t *testing.T, require bool, port string, f *ecu.File, nam
 	t.Logf("prefer/--safe on %s (%s):\n%s", port, name, text)
 }
 
+func TestBenchRatePreferSafe(t *testing.T) {
+	require := benchRequired(t)
+	port := benchPortOnly(t, require)
+	f, name := benchGenerate(t, require, port)
+	benchRate(t, require, port, f, name, true, 5, 40)
+}
+
+func TestBenchRateFast(t *testing.T) {
+	require := benchRequired(t)
+	port := benchPortOnly(t, require)
+	f, name := benchGenerate(t, require, port)
+	benchRate(t, require, port, f, name, false, 20, 40)
+}
+
+func benchRate(t *testing.T, require bool, port string, f *ecu.File, name string, safe bool, sps, n int) {
+	t.Helper()
+	p, s := benchConnect(t, require, port, f, name)
+	defer p.Close()
+	blocks, cols := benchPlan(t, f)
+	take := func(vals []float64, scratch []byte) error { return sample(s, blocks, vals, scratch) }
+	baud := 10400
+	mode := "HM0"
+	if !safe {
+		var err error
+		baud, err = resolveBaud(false, 0, f.LogSpeed)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if baud == 56000 {
+			ok, err := raise56000(s, p)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !ok {
+				baud = 10400
+			}
+		}
+		inst, err := installHandler(s, Options{})
+		if err != nil {
+			t.Fatalf("install: %v", err)
+		}
+		defer func() { _ = inst.restore(s) }()
+		reqs, _, err := planFast(blocks)
+		if err != nil {
+			t.Fatal(err)
+		}
+		s.Pace()
+		if err := writeFastArrays(s, reqs); err != nil {
+			t.Fatalf("fast arrays: %v", err)
+		}
+		take = func(vals []float64, scratch []byte) error { return sampleFast(s, reqs, vals, scratch) }
+		mode = "HM0-fast"
+	} else if f.SoftContinue {
+		err := take(make([]float64, len(cols)), make([]byte, 254))
+		if nrc := kwp.AsNegResponse(err); nrc != nil && nrc.SID == 0x23 && nrc.NRC == 0x11 {
+			t.Logf("SoftContinue $23 SNS; skip rate")
+			return
+		}
+		if err != nil {
+			benchFail(t, require, "sample: %v", err)
+			return
+		}
+	}
+	period := time.Second / time.Duration(sps)
+	vals := make([]float64, len(cols))
+	scratch := make([]byte, 254)
+	stamps := make([]time.Time, 0, n)
+	start := time.Now()
+	for i := 0; i < n; i++ {
+		next := start.Add(time.Duration(i) * period)
+		for time.Now().Before(next) {
+		}
+		if err := take(vals, scratch); err != nil {
+			t.Fatalf("sample %d: %v", i, err)
+		}
+		stamps = append(stamps, time.Now())
+	}
+	elapsed := stamps[len(stamps)-1].Sub(stamps[0])
+	achieved := float64(len(stamps)-1) / elapsed.Seconds()
+	late := Lateness(stamps, period)
+	t.Logf("rate %s %s mode=%s baud=%d want=%d sps n=%d achieved=%.2f max_late=%v",
+		port, name, mode, baud, sps, n, achieved, late)
+}
+
 func benchFastSample(t *testing.T, require bool, port string, f *ecu.File, name string) {
 	t.Helper()
 	p, s := benchConnect(t, require, port, f, name)
