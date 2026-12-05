@@ -279,6 +279,8 @@ func (s *Session) SlowInit(addr byte) (byte, byte, byte, error) {
 // Fast idle gap matches NefMoto Connect_FastInit_FTDI_UsingBreak (VW 2.6 s).
 const fastInitIdle = 2600 * time.Millisecond
 
+const fastInitLeadTries = 3 // lead target wakes before the rest of the scan
+
 // FastInitTargets is the physical-address scan order NefMoto uses on ME7.
 var FastInitTargets = []byte{0x10, 0x01, 0x11}
 
@@ -289,8 +291,8 @@ func (s *Session) FastInit(target byte) error {
 	return s.fastInitOnce(target)
 }
 
-// FastConnect scans FastInitTargets (NefMoto order), idle wake each attempt.
-// Preferred (.ecu Fast) is tried second after 0x10 when not already first.
+// FastConnect scans FastInitTargets (NefMoto order). The lead target is tried
+// fastInitLeadTries times first; preferred follows, and every failure is kept.
 func (s *Session) FastConnect(preferred byte) error {
 	order := []byte{0x10}
 	seen := map[byte]bool{0x10: true}
@@ -304,16 +306,19 @@ func (s *Session) FastConnect(preferred byte) error {
 			seen[t] = true
 		}
 	}
-	var last error
+	for n := 1; n < fastInitLeadTries; n++ {
+		order = append([]byte{order[0]}, order...)
+	}
+	var errs []error
 	for _, t := range order {
 		s.sleep(fastInitIdle)
-		if err := s.fastInitOnce(t); err == nil {
-			return nil
-		} else {
-			last = err
+		if err := s.fastInitOnce(t); err != nil {
+			errs = append(errs, fmt.Errorf("fast init 0x%02X: %w", t, err))
+			continue
 		}
+		return nil
 	}
-	return last
+	return errors.Join(errs...)
 }
 
 func (s *Session) fastInitOnce(target byte) error {

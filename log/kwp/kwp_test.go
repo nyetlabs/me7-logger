@@ -660,3 +660,65 @@ func TestUnlockDevelopmentMock(t *testing.T) {
 		t.Fatalf("key write missing in % X want % X", p.wrote, want[:wn])
 	}
 }
+
+// scanPort echoes 5-byte StartCommunication frames. fail10 bad 0x10 echoes
+// come first; a later 0x10 is answered when answer10 is set. Other targets mismatch.
+type scanPort struct {
+	kwptest.Nop
+	fail10   int
+	answer10 bool
+	acc, rx  []byte
+	tgts     []byte
+}
+
+func (p *scanPort) Write(b []byte) (int, error) {
+	p.acc = append(p.acc, b...)
+	for len(p.acc) >= 5 {
+		f := append([]byte(nil), p.acc[:5]...)
+		p.acc = p.acc[5:]
+		p.tgts = append(p.tgts, f[1])
+		bad := f[1] != 0x10 || p.fail10 > 0
+		if f[1] == 0x10 && p.fail10 > 0 {
+			p.fail10--
+		}
+		if bad {
+			f[1] ^= 0xFF
+		} else if p.answer10 {
+			f = append(f, 0x81, 0xF1, 0x10, 0xC1, 0x43)
+		}
+		p.rx = append(p.rx, f...)
+	}
+	return len(b), nil
+}
+
+func (p *scanPort) Read(b []byte) (int, error) {
+	if len(p.rx) == 0 {
+		return 0, ErrTimeout
+	}
+	n := copy(b, p.rx)
+	p.rx = p.rx[n:]
+	return n, nil
+}
+
+func TestFastConnectLead(t *testing.T) {
+	var tick int64
+	now := func() time.Time { tick++; return time.Unix(0, tick*int64(time.Millisecond)) }
+	for _, tc := range []struct {
+		fail int
+		ok   bool
+		want []byte
+	}{
+		{2, true, []byte{0x10, 0x10, 0x10}},
+		{fastInitLeadTries, false, []byte{0x10, 0x10, 0x10, 0x01, 0x11}},
+	} {
+		p := &scanPort{fail10: tc.fail, answer10: tc.ok}
+		s := &Session{Port: p, Sleep: func(time.Duration) {}, Now: now}
+		err := s.FastConnect(0x10)
+		if tc.ok != (err == nil) || (tc.ok && s.Tgt != 0x10) || !bytes.Equal(p.tgts, tc.want) {
+			t.Fatalf("fail %d err %v tgt %02X tgts % X", tc.fail, err, s.Tgt, p.tgts)
+		}
+		if err != nil && (!strings.Contains(err.Error(), "fast init 0x10") || !strings.Contains(err.Error(), "fast init 0x11")) {
+			t.Fatal(err)
+		}
+	}
+}
