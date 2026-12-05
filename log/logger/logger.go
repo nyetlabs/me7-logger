@@ -128,6 +128,7 @@ func Run(ctx context.Context, opt Options, dial func() (kwp.Port, error), w io.W
 		}
 		opt.vlog(2, "fast plan: %d block(s) -> %d data byte(s) in %d request(s)",
 			len(blocks), dataBytes, len(reqs))
+		opt.warnFastReqs(len(reqs), dataBytes)
 		if baud == 56000 {
 			opt.vlog(1, "request LogSpeed 56000 (session 0x86 baud 0x%02X)", kwp.BaudByte56000)
 			ok, err := raise56000(sess, port)
@@ -473,6 +474,16 @@ func (opt Options) vlog(level int, format string, args ...any) {
 		return
 	}
 	opt.warn(format, args...)
+}
+
+// warnFastReqs tells the user when one sample needs more than one 0xBE.
+// A second request pays another round trip plus the inter-request gap, so a
+// target near 20 sps will not hold. One request is silent.
+func (opt Options) warnFastReqs(n, dataBytes int) {
+	if n < 2 {
+		return
+	}
+	opt.warn("%d data bytes need %d handler requests; each extra request adds a gap, so the sample will lag", dataBytes, n)
 }
 
 func (opt Options) warn(format string, args ...any) {

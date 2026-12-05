@@ -297,6 +297,20 @@ func TestLogUsesEmbeddedHandler(t *testing.T) {
 	}
 }
 
+func TestWarnFastSplit(t *testing.T) {
+	var buf bytes.Buffer
+	opt := Options{Log: &buf}
+	opt.warnFastReqs(1, 116)
+	if buf.Len() != 0 {
+		t.Fatalf("one request warned: %q", buf.String())
+	}
+	opt.warnFastReqs(2, 260)
+	got := buf.String()
+	if !strings.Contains(got, "260 data bytes") || !strings.Contains(got, "2 handler requests") {
+		t.Fatalf("%q", got)
+	}
+}
+
 func TestPlanFastSplit(t *testing.T) {
 	var blocks []block
 	addr := uint32(0x1000)

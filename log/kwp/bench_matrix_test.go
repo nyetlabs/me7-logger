@@ -3,6 +3,7 @@ package kwp
 import (
 	"os"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -15,6 +16,7 @@ import (
 func TestLiveDoubleSlow(t *testing.T) {
 	s, close := liveSession(t, 5*time.Second)
 	defer close()
+	t.Log("double slow")
 	err := s.StartDoubleSlow(3500 * time.Millisecond)
 	if err == nil {
 		t.Log("SLOW-0x00 remap PASS")
@@ -28,8 +30,10 @@ func TestLiveDoubleSlow(t *testing.T) {
 }
 
 func TestLiveFast(t *testing.T) {
+	skipWrongFast(t, 0x01)
 	s, close := liveSession(t, 3*time.Second)
 	defer close()
+	t.Log("fast connect")
 	if err := s.FastConnect(0x01); err != nil {
 		t.Fatalf("FastConnect: %v", err)
 	}
@@ -45,8 +49,10 @@ func TestLiveFast10Only(t *testing.T) { liveFastInitSession(t, 0x10) }
 
 func liveFastInitSession(t *testing.T, tgt byte) {
 	t.Helper()
+	skipWrongFast(t, tgt)
 	s, close := liveSession(t, 4*time.Second)
 	defer close()
+	t.Logf("fast init %02X", tgt)
 	if err := s.FastInit(tgt); err != nil {
 		t.Fatal(err)
 	}
@@ -60,8 +66,10 @@ func liveFastInitSession(t *testing.T, tgt byte) {
 // kwp01: KWP at 0x01 (no KW1281 / no 0x11); FAST physical 0x10 on this class.
 
 func TestLiveKwp01Fast10Ident(t *testing.T) {
+	skipWrongFast(t, 0x10)
 	s, close := liveSession(t, 5*time.Second)
 	defer close()
+	t.Log("fast init 10")
 	if err := s.FastInit(0x10); err != nil {
 		t.Fatal(err)
 	}
@@ -76,9 +84,13 @@ func TestLiveKwp01Fast10Ident(t *testing.T) {
 func TestLiveKwp01Slow01Ident(t *testing.T) {
 	s, close := liveSession(t, 5*time.Second)
 	defer close()
+	t.Log("slow init 01")
 	kb1, kb2, comp, err := s.SlowInit(0x01)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if kw1281Keys(kb1, kb2) {
+		t.Skip("KW1281 keys; KWP slow-init test")
 	}
 	if kb1 != kwpKey1 || kb2 != kwpKey2 || comp != kwpCompAt01 {
 		t.Fatalf("keys %02X %02X comp %02X want EF 8F FE", kb1, kb2, comp)
@@ -98,9 +110,13 @@ func TestLiveKwp01Slow01Ident(t *testing.T) {
 func TestLiveKwp01Slow00Fail(t *testing.T) {
 	s, close := liveSession(t, 5*time.Second)
 	defer close()
+	t.Log("double slow")
 	err := s.StartDoubleSlow(1500 * time.Millisecond)
 	if err == nil {
 		t.Fatal("unexpected SLOW-0x00 success")
+	}
+	if strings.Contains(err.Error(), "KWP keys") {
+		t.Skip("KW1281 box; KWP key miss is the other class")
 	}
 	if !strings.Contains(err.Error(), "KW1281 keys") {
 		t.Fatalf("want KW1281 key miss, got %v", err)
@@ -114,11 +130,15 @@ func TestLiveKwp01Slow00Fail(t *testing.T) {
 func TestLiveSessionNRCProbe(t *testing.T) {
 	s, close := liveSession(t, 5*time.Second)
 	defer close()
+	t.Log("slow init 01")
 	kb1, kb2, comp, err := s.SlowInit(0x01)
 	if err != nil {
 		t.Fatalf("SlowInit 0x01: %v", err)
 	}
 	t.Logf("keys %02X %02X comp %02X", kb1, kb2, comp)
+	if kw1281Keys(kb1, kb2) {
+		t.Skip("KW1281 keys; KWP slow-init test")
+	}
 	s.sleep(w5)
 	if err := s.startComm(); err != nil {
 		t.Fatalf("StartComm: %v", err)
@@ -159,7 +179,11 @@ func TestLiveSessionNRCProbe(t *testing.T) {
 func liveSession(t *testing.T, idle time.Duration) (*Session, func()) {
 	t.Helper()
 	port := livePort(t)
-	time.Sleep(idle)
+	if idle > 0 {
+		t.Logf("idle %s", idle)
+		time.Sleep(idle)
+	}
+	t.Logf("open %s", port)
 	p, err := Open(port)
 	if err != nil {
 		t.Fatal(err)
@@ -170,9 +194,53 @@ func liveSession(t *testing.T, idle time.Duration) (*Session, func()) {
 	}, func() { _ = p.Close() }
 }
 
+func kw1281Keys(kb1, kb2 byte) bool {
+	return kb1 == kw1281Key1 && kb2 == kw1281Key2
+}
+
+func kwpKeys(kb1, kb2 byte) bool {
+	return kb1 == kwpKey1 && kb2 == kwpKey2
+}
+
+var (
+	liveClassOnce sync.Once
+	liveSawKW1281 bool
+	liveSawKWP    bool
+)
+
+// liveFastClass slow-inits once per process. Later FAST tests reuse the result.
+func liveFastClass(t *testing.T) (kw1281, kwpBox bool) {
+	t.Helper()
+	liveClassOnce.Do(func() {
+		s, done := liveSession(t, 5*time.Second)
+		defer done()
+		t.Log("class slow init")
+		kb1, kb2, _, err := s.SlowInit(0x01)
+		if err != nil {
+			t.Logf("class: %v", err)
+			return
+		}
+		liveSawKW1281 = kw1281Keys(kb1, kb2)
+		liveSawKWP = kwpKeys(kb1, kb2)
+		t.Logf("class keys %02X %02X", kb1, kb2)
+	})
+	return liveSawKW1281, liveSawKWP
+}
+
+func skipWrongFast(t *testing.T, tgt byte) {
+	t.Helper()
+	kw1281, kwpBox := liveFastClass(t)
+	if kw1281 && tgt == 0x10 {
+		t.Skip("KW1281 box; FAST 0x10 is the other class")
+	}
+	if kwpBox && tgt == 0x01 {
+		t.Skip("KWP box; FAST 0x01 is the other class")
+	}
+}
+
 func livePort(t *testing.T) string {
 	t.Helper()
-	if os.Getenv("ME7_BENCH") == "" {
+	if os.Getenv("ME7_BENCH") != "1" {
 		t.Skip("set ME7_BENCH=1")
 	}
 	port := os.Getenv("ME7_BENCH_PORT")

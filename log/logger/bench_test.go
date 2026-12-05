@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"runtime"
 	"sort"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -19,35 +20,35 @@ import (
 	"go.nyet.org/me7-logger/log/logcfg"
 )
 
-// Live K-line bench against a plugged-in ME7.
+// Live K-line bench against a plugged-in ME7. make test skips these.
 //
-//	ME7_BENCH unset     — run when a serial device answers
-//	ME7_BENCH=1         — require hardware (fail if missing / no answer)
-//	ME7_BENCH=0         — always skip
+//	ME7_BENCH=1         — run; fail if the cable or ECU does not answer
 //	ME7_BENCH_PORT      — force port (else first FTDI/CH340 cu.*/ttyUSB*)
 //	ME7_BENCH_BIN       — skip PN probe; flash image for generate
 //	ME7_BENCH_NO_ECHO=1 — Session.NoEcho (CH340 adapters that do not loop TX)
+//	ME7_BENCH_LATENCY   — milliseconds. On darwin a number is applied (IOSSDATALAT).
+//	                      Elsewhere it only labels the log; set the driver timer yourself.
 //
 // Always: ORI bin → me7info generate → prefer or fast. No committed .ecu.
 
 func TestBenchPreferSafe(t *testing.T) {
-	require := benchRequired(t)
-	port := benchPortOnly(t, require)
-	f, name := benchGenerate(t, require, port)
-	benchPreferSample(t, require, port, f, name)
+	benchRequired(t)
+	port := benchPortOnly(t)
+	f, name := benchGenerate(t, port)
+	benchPreferSample(t, port, f, name)
 }
 
 func TestBenchFast(t *testing.T) {
-	require := benchRequired(t)
-	port := benchPortOnly(t, require)
-	f, name := benchGenerate(t, require, port)
-	benchFastSample(t, require, port, f, name)
+	benchRequired(t)
+	port := benchPortOnly(t)
+	f, name := benchGenerate(t, port)
+	benchFastSample(t, port, f, name)
 }
 
 // benchGenerate loads a flash image (ME7_BENCH_BIN or KW1281→match) and runs generate.
-func benchGenerate(t *testing.T, require bool, port string) (*ecu.File, string) {
+func benchGenerate(t *testing.T, port string) (*ecu.File, string) {
 	t.Helper()
-	img, name, part, ver := benchImage(t, require, port, benchImageRoots(t))
+	img, name, part, ver := benchImage(t, port, benchImageRoots(t))
 	t.Logf("PartNumber %s SW %s → %s (generate)", part, ver, name)
 	res, err := generate.Generate(generate.Options{Image: img, ImageName: name, Scale: "off"})
 	if err != nil {
@@ -57,13 +58,14 @@ func benchGenerate(t *testing.T, require bool, port string) (*ecu.File, string) 
 }
 
 func TestBenchBaudBounce(t *testing.T) {
-	require := benchRequired(t)
-	port := benchPortOnly(t, require)
+	benchRequired(t)
+	port := benchPortOnly(t)
 	p, err := kwp.Open(port)
 	if err != nil {
-		benchFail(t, require, "open %q: %v", port, err)
+		benchFail(t, "open %q: %v", port, err)
 		return
 	}
+	benchTuneLatency(t, p)
 	defer p.Close()
 	if err := p.SetBaud(56000); err != nil {
 		t.Fatalf("10400->56000: %v", err)
@@ -73,29 +75,45 @@ func TestBenchBaudBounce(t *testing.T) {
 	}
 }
 
+// benchDrop56000 asks the ECU to leave the session, then puts the port back
+// at 10400 so the next KW1281 ident is not talking to a 56000 bus.
+func benchDrop56000(t *testing.T, s *kwp.Session, p kwp.Port) {
+	t.Helper()
+	t.Log("stop comm, baud 10400")
+	_ = s.StopCommunication()
+	_ = p.SetBaud(10400)
+}
+
 // benchSettle waits out the post-session gap so the next init is not a false timeout.
-func benchSettle() { time.Sleep(5 * time.Second) }
+func benchSettle(t *testing.T) {
+	t.Helper()
+	t.Log("settle 5s")
+	time.Sleep(5 * time.Second)
+}
 
 func benchNoEcho() bool { return os.Getenv("ME7_BENCH_NO_ECHO") == "1" }
 
-func benchConnect(t *testing.T, require bool, port string, f *ecu.File, name string) (kwp.Port, *kwp.Session) {
+func benchConnect(t *testing.T, port string, f *ecu.File, name string) (kwp.Port, *kwp.Session) {
 	t.Helper()
 	if f.Connect == "" {
 		t.Fatalf("%s: empty Connect", name)
 	}
-	benchSettle()
+	benchSettle(t)
+	t.Logf("open %s", port)
 	p, err := kwp.Open(port)
 	if err != nil {
-		benchFail(t, require, "open %q: %v", port, err)
+		benchFail(t, "open %q: %v", port, err)
 		t.FailNow()
 	}
+	benchTuneLatency(t, p)
 	s := &kwp.Session{
 		Port: p, Src: kwp.Tester, Kind: sessionKind(f.Session, 0),
 		NoEcho: benchNoEcho(), SoftContinue: f.SoftContinue, Level3Add: f.SecurityAdd,
 	}
+	t.Logf("connect %s", f.Connect)
 	if err := connectSession(s, f); err != nil {
 		_ = p.Close()
-		benchFail(t, require, "connect %s: %v", f.Connect, err)
+		benchFail(t, "connect %s: %v", f.Connect, err)
 		t.FailNow()
 	}
 	return p, s
@@ -113,9 +131,9 @@ func benchPlan(t *testing.T, f *ecu.File) ([]block, []csvlog.Col) {
 	return blocks, cols
 }
 
-func benchPreferSample(t *testing.T, require bool, port string, f *ecu.File, name string) {
+func benchPreferSample(t *testing.T, port string, f *ecu.File, name string) {
 	t.Helper()
-	p, s := benchConnect(t, require, port, f, name)
+	p, s := benchConnect(t, port, f, name)
 	defer p.Close()
 	s.Pace()
 	if data, err := s.ReadECUIdentification(0x9B); err != nil {
@@ -132,7 +150,7 @@ func benchPreferSample(t *testing.T, require bool, port string, f *ecu.File, nam
 			return
 		}
 		if err != nil {
-			benchFail(t, require, "SoftContinue sample: %v", err)
+			benchFail(t, "SoftContinue sample: %v", err)
 			return
 		}
 	}
@@ -141,23 +159,29 @@ func benchPreferSample(t *testing.T, require bool, port string, f *ecu.File, nam
 }
 
 func TestBenchRatePreferSafe(t *testing.T) {
-	require := benchRequired(t)
-	port := benchPortOnly(t, require)
-	f, name := benchGenerate(t, require, port)
-	benchRate(t, require, port, f, name, true, 5, 40)
+	benchRequired(t)
+	port := benchPortOnly(t)
+	f, name := benchGenerate(t, port)
+	benchRate(t, port, f, name, true, 5, 40)
 }
 
 func TestBenchRateFast(t *testing.T) {
-	require := benchRequired(t)
-	port := benchPortOnly(t, require)
-	f, name := benchGenerate(t, require, port)
-	benchRate(t, require, port, f, name, false, 20, 40)
+	benchRequired(t)
+	port := benchPortOnly(t)
+	f, name := benchGenerate(t, port)
+	benchRate(t, port, f, name, false, 20, 40)
 }
 
-func benchRate(t *testing.T, require bool, port string, f *ecu.File, name string, safe bool, sps, n int) {
+func benchRate(t *testing.T, port string, f *ecu.File, name string, safe bool, sps, n int) {
 	t.Helper()
-	p, s := benchConnect(t, require, port, f, name)
+	p, s := benchConnect(t, port, f, name)
+	at56000 := false
 	defer p.Close()
+	defer func() {
+		if at56000 {
+			benchDrop56000(t, s, p)
+		}
+	}()
 	blocks, cols := benchPlan(t, f)
 	take := func(vals []float64, scratch []byte) error { return sample(s, blocks, vals, scratch) }
 	baud := 10400
@@ -175,6 +199,8 @@ func benchRate(t *testing.T, require bool, port string, f *ecu.File, name string
 			}
 			if !ok {
 				baud = 10400
+			} else {
+				at56000 = true
 			}
 		}
 		inst, err := installHandler(s, Options{})
@@ -199,7 +225,7 @@ func benchRate(t *testing.T, require bool, port string, f *ecu.File, name string
 			return
 		}
 		if err != nil {
-			benchFail(t, require, "sample: %v", err)
+			benchFail(t, "sample: %v", err)
 			return
 		}
 	}
@@ -212,6 +238,7 @@ func benchRate(t *testing.T, require bool, port string, f *ecu.File, name string
 		next := start.Add(time.Duration(i) * period)
 		for time.Now().Before(next) {
 		}
+		t.Logf("sample %d/%d", i+1, n)
 		if err := take(vals, scratch); err != nil {
 			t.Fatalf("sample %d: %v", i, err)
 		}
@@ -224,10 +251,16 @@ func benchRate(t *testing.T, require bool, port string, f *ecu.File, name string
 		port, name, mode, baud, sps, n, achieved, late)
 }
 
-func benchFastSample(t *testing.T, require bool, port string, f *ecu.File, name string) {
+func benchFastSample(t *testing.T, port string, f *ecu.File, name string) {
 	t.Helper()
-	p, s := benchConnect(t, require, port, f, name)
+	p, s := benchConnect(t, port, f, name)
+	at56000 := false
 	defer p.Close()
+	defer func() {
+		if at56000 {
+			benchDrop56000(t, s, p)
+		}
+	}()
 	baud, err := resolveBaud(false, 0, f.LogSpeed)
 	if err != nil {
 		t.Fatal(err)
@@ -239,6 +272,8 @@ func benchFastSample(t *testing.T, require bool, port string, f *ecu.File, name 
 		}
 		if !ok {
 			baud = 10400
+		} else {
+			at56000 = true
 		}
 	}
 	inst, err := installHandler(s, Options{})
@@ -261,6 +296,136 @@ func benchFastSample(t *testing.T, require bool, port string, f *ecu.File, name 
 	t.Logf("fast on %s (%s) baud=%d:\n%s", port, name, baud, text)
 }
 
+func TestBenchPhases(t *testing.T) {
+	benchRequired(t)
+	port := benchPortOnly(t)
+	f, name := benchGenerate(t, port)
+	benchPhases(t, port, f, name)
+}
+
+// benchPhases logs an unpaced 0xBE split: write, echo, first response byte, frame.
+// No scheduler wait. benchConnect already applied ME7_BENCH_LATENCY.
+func benchPhases(t *testing.T, port string, f *ecu.File, name string) {
+	t.Helper()
+	p, s := benchConnect(t, port, f, name)
+	at56000 := false
+	defer p.Close()
+	defer func() {
+		if at56000 {
+			benchDrop56000(t, s, p)
+		}
+	}()
+	if runtime.GOOS == "darwin" && os.Getenv("ME7_BENCH_LATENCY") != "" {
+		defer func() { _ = applyBenchLatency(p, 16*time.Millisecond) }()
+	}
+	baud, err := resolveBaud(false, 0, f.LogSpeed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if baud == 56000 {
+		ok, err := raise56000(s, p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !ok {
+			baud = 10400
+		} else {
+			at56000 = true
+		}
+	}
+	inst, err := installHandler(s, Options{})
+	if err != nil {
+		t.Fatalf("install: %v", err)
+	}
+	defer func() { _ = inst.restore(s) }()
+	blocks, cols := benchPlan(t, f)
+	reqs, _, err := planFast(blocks)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(reqs) != 1 {
+		t.Fatalf("phase bench wants one 0xBE, got %d", len(reqs))
+	}
+	s.Pace()
+	if err := writeFastArrays(s, reqs); err != nil {
+		t.Fatalf("fast arrays: %v", err)
+	}
+	timer := benchLatency(port)
+	s.Phases = &kwp.Phases{}
+	vals := make([]float64, len(cols))
+	scratch := make([]byte, 254)
+	const n = 8
+	var sum kwp.Phases
+	for i := 0; i < n; i++ {
+		t.Logf("sample %d/%d", i+1, n)
+		if err := sampleFast(s, reqs, vals, scratch); err != nil {
+			t.Fatalf("sample %d: %v", i, err)
+		}
+		ph := *s.Phases
+		sum.Write += ph.Write
+		sum.Echo += ph.Echo
+		sum.First += ph.First
+		sum.Frame += ph.Frame
+		t.Logf("phase %d write=%s echo=%s first=%s frame=%s total=%s",
+			i, ph.Write, ph.Echo, ph.First, ph.Frame, ph.Write+ph.Echo+ph.First+ph.Frame)
+	}
+	mean := kwp.Phases{
+		Write: sum.Write / n,
+		Echo:  sum.Echo / n,
+		First: sum.First / n,
+		Frame: sum.Frame / n,
+	}
+	total := mean.Write + mean.Echo + mean.First + mean.Frame
+	leg, best := "write", mean.Write
+	if mean.Echo > best {
+		leg, best = "echo", mean.Echo
+	}
+	if mean.First > best {
+		leg, best = "first", mean.First
+	}
+	if mean.Frame > best {
+		leg = "frame"
+	}
+	t.Logf("phase mean %s baud=%d timer=%s leg=%s write=%s echo=%s first=%s frame=%s total=%s",
+		name, baud, timer, leg, mean.Write, mean.Echo, mean.First, mean.Frame, total)
+}
+
+// benchTuneLatency applies a numeric ME7_BENCH_LATENCY on darwin, right after
+// open, so the FTDI register is set before the first echo read. A bad value
+// closes p and fails the test.
+func benchTuneLatency(t *testing.T, p kwp.Port) {
+	t.Helper()
+	if runtime.GOOS != "darwin" {
+		return
+	}
+	v := strings.TrimSpace(os.Getenv("ME7_BENCH_LATENCY"))
+	if v == "" {
+		return
+	}
+	ms, err := strconv.Atoi(v)
+	if err != nil || ms < 1 || ms > 255 {
+		_ = p.Close()
+		t.Fatalf("ME7_BENCH_LATENCY %q wants 1..255", v)
+	}
+	if err := applyBenchLatency(p, time.Duration(ms)*time.Millisecond); err != nil {
+		_ = p.Close()
+		t.Fatal(err)
+	}
+}
+
+// benchLatency is ME7_BENCH_LATENCY, else the Linux usb-serial latency_timer.
+// Darwin has no sysfs knob; an empty result is "unset".
+func benchLatency(port string) string {
+	if v := strings.TrimSpace(os.Getenv("ME7_BENCH_LATENCY")); v != "" {
+		return v + "ms"
+	}
+	b, err := os.ReadFile(filepath.Join("/sys/bus/usb-serial/devices", filepath.Base(port), "latency_timer"))
+	if err != nil {
+		return "unset"
+	}
+	return strings.TrimSpace(string(b)) + "ms"
+}
+
 func benchCSV(t *testing.T, s *kwp.Session, name string, baud int, mode string, f *ecu.File, cols []csvlog.Col, take func([]float64, []byte) error) string {
 	t.Helper()
 	var out bytes.Buffer
@@ -277,6 +442,7 @@ func benchCSV(t *testing.T, s *kwp.Session, name string, baud int, mode string, 
 		if i > 0 {
 			s.Pace()
 		}
+		t.Logf("sample %d/3", i+1)
 		if err := take(vals, scratch); err != nil {
 			t.Fatalf("sample %d: %v", i, err)
 		}
@@ -309,7 +475,7 @@ func existingDirs(t *testing.T, rels ...string) []string {
 	return dirs
 }
 
-func benchImage(t *testing.T, require bool, port string, roots []string) (img []byte, name, part, ver string) {
+func benchImage(t *testing.T, port string, roots []string) (img []byte, name, part, ver string) {
 	t.Helper()
 	if path := os.Getenv("ME7_BENCH_BIN"); path != "" {
 		if !filepath.IsAbs(path) {
@@ -322,10 +488,10 @@ func benchImage(t *testing.T, require bool, port string, roots []string) (img []
 		id := ident.Find(img)
 		return img, filepath.Base(path), strings.TrimSpace(id.PartNumber), id.SWVersion
 	}
-	part, ver = benchKW1281(t, require, port)
+	part, ver = benchKW1281(t, port)
 	path := matchBenchBin(t, roots, part, ver)
 	if path == "" {
-		benchFail(t, require, "no bin for %s-%s under %v", part, ver, roots)
+		benchFail(t, "no bin for %s-%s under %v", part, ver, roots)
 		t.FailNow()
 	}
 	img, err := os.ReadFile(path)
@@ -335,25 +501,28 @@ func benchImage(t *testing.T, require bool, port string, roots []string) (img []
 	return img, filepath.Base(path), part, ver
 }
 
-func benchKW1281(t *testing.T, require bool, port string) (part, ver string) {
+func benchKW1281(t *testing.T, port string) (part, ver string) {
 	t.Helper()
-	benchSettle()
+	benchSettle(t)
+	t.Logf("open %s", port)
 	p, err := kwp.Open(port)
 	if err != nil {
-		benchFail(t, require, "open %q: %v", port, err)
+		benchFail(t, "open %q: %v", port, err)
 		t.FailNow()
 	}
+	benchTuneLatency(t, p)
+	t.Logf("KW1281 ident %s", port)
 	lines, err := (&kwp.Session{
 		Port: p, Src: kwp.Tester, NoEcho: benchNoEcho(),
 	}).ReadKW1281Ident()
 	_ = p.Close()
 	if err != nil {
-		benchFail(t, require, "KW1281 ident on %s: %v", port, err)
+		benchFail(t, "KW1281 ident on %s: %v", port, err)
 		t.FailNow()
 	}
 	part, ver = parseIdentFromKW1281(lines)
 	if part == "" {
-		benchFail(t, require, "no PartNumber in KW1281 F6 %q", lines)
+		benchFail(t, "no PartNumber in KW1281 F6 %q", lines)
 		t.FailNow()
 	}
 	return part, ver
@@ -432,34 +601,29 @@ func matchBenchBin(t *testing.T, roots []string, part, ver string) string {
 	return byIdent[0]
 }
 
-func benchRequired(t *testing.T) bool {
+func benchRequired(t *testing.T) {
 	t.Helper()
-	switch os.Getenv("ME7_BENCH") {
-	case "0", "false", "no":
-		t.Skip("ME7_BENCH=0")
+	if os.Getenv("ME7_BENCH") != "1" {
+		t.Skip("set ME7_BENCH=1")
 	}
-	return os.Getenv("ME7_BENCH") == "1"
 }
 
-func benchPortOnly(t *testing.T, require bool) string {
+func benchPortOnly(t *testing.T) string {
 	t.Helper()
 	port := os.Getenv("ME7_BENCH_PORT")
 	if port == "" {
 		port = kwp.FindUSBSerial()
 	}
 	if port == "" {
-		benchFail(t, require, "no K-line serial device (set ME7_BENCH_PORT or plug in FTDI/CH340)")
+		benchFail(t, "no K-line serial device (set ME7_BENCH_PORT or plug in FTDI/CH340)")
 		t.FailNow()
 	}
 	return port
 }
 
-func benchFail(t *testing.T, require bool, format string, args ...any) {
+func benchFail(t *testing.T, format string, args ...any) {
 	t.Helper()
-	if require {
-		t.Fatalf(format, args...)
-	}
-	t.Skipf(format, args...)
+	t.Fatalf(format, args...)
 }
 
 func repoRoot(t *testing.T) string {

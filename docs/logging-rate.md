@@ -28,7 +28,9 @@ and **how many K-line round trips** those bytes need.
   per block / per handler response).
 - Each block (stock `0x23`) or each handler request (`0xBE`) is one exchange,
   with a short gap between exchanges.
-- Scattered 2-byte words → many small blocks → more exchanges → lower rate.
+- On the handler path, scattered words stay in that one request until the
+  data bytes pass 254. `me7logger` then warns on stderr: a second request
+  will not hold about 20 samples/s. Stock `0x23` uses one exchange per block.
 - A tight cluster of words can be dozens of channels in one or two exchanges.
 
 Rough guide for planning a cfg:

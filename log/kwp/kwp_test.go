@@ -467,6 +467,107 @@ func TestProbeHandlerNRC(t *testing.T) {
 	}
 }
 
+// phasePort echoes the write, then returns the response one byte at a time.
+// first is a sleep before the first response byte. rest is a sleep before each
+// byte after that.
+type phasePort struct {
+	kwptest.Nop
+	frame       []byte
+	first, rest time.Duration
+	echo        []byte
+	eOff, rOff  int
+}
+
+func (p *phasePort) Write(b []byte) (int, error) {
+	// writeGap hands the frame over one byte at a time. Keep every byte.
+	p.echo = append(p.echo, b...)
+	return len(b), nil
+}
+
+func (p *phasePort) Read(b []byte) (int, error) {
+	if len(b) == 0 {
+		return 0, nil
+	}
+	if p.eOff < len(p.echo) {
+		n := copy(b, p.echo[p.eOff:])
+		p.eOff += n
+		return n, nil
+	}
+	if p.rOff >= len(p.frame) {
+		return 0, ErrTimeout
+	}
+	if p.rOff == 0 {
+		if p.first > 0 {
+			time.Sleep(p.first)
+		}
+	} else if p.rest > 0 {
+		time.Sleep(p.rest)
+	}
+	b[0] = p.frame[p.rOff]
+	p.rOff++
+	return 1, nil
+}
+
+func TestExchangePhases(t *testing.T) {
+	frame := replyFrame(t, []byte{sidHandlerPos, 0x34, 0x12})
+	t.Run("turnaround", func(t *testing.T) {
+		p := &phasePort{frame: frame, first: 25 * time.Millisecond}
+		s := &Session{Port: p, Tgt: 0x11, Src: Tester, Phases: &Phases{}, Sleep: func(time.Duration) {}}
+		if err := s.HandlerRead(0x7C00, 2, make([]byte, 2)); err != nil {
+			t.Fatal(err)
+		}
+		ph := s.Phases
+		if ph.Write > 5*time.Millisecond || ph.Echo > 5*time.Millisecond || ph.Frame > 10*time.Millisecond {
+			t.Fatalf("write=%s echo=%s frame=%s", ph.Write, ph.Echo, ph.Frame)
+		}
+		if ph.First < 20*time.Millisecond {
+			t.Fatalf("first %s", ph.First)
+		}
+	})
+	t.Run("body", func(t *testing.T) {
+		p := &phasePort{frame: frame, rest: 8 * time.Millisecond}
+		s := &Session{Port: p, Tgt: 0x11, Src: Tester, Phases: &Phases{}, Sleep: func(time.Duration) {}}
+		if err := s.HandlerRead(0x7C00, 2, make([]byte, 2)); err != nil {
+			t.Fatal(err)
+		}
+		ph := s.Phases
+		if ph.First > 5*time.Millisecond {
+			t.Fatalf("first %s", ph.First)
+		}
+		// 5-byte frame: four bytes after the first, 8 ms each.
+		if ph.Frame < 20*time.Millisecond {
+			t.Fatalf("frame %s", ph.Frame)
+		}
+	})
+	t.Run("noecho", func(t *testing.T) {
+		p := &kwptest.Quiet{Mem: kwptest.Mem{Reply: frame, Timeout: ErrTimeout}}
+		s := &Session{
+			Port: p, Tgt: 0x11, Src: Tester, NoEcho: true,
+			Phases: &Phases{}, Sleep: func(time.Duration) {},
+		}
+		if err := s.HandlerRead(0x7C00, 2, make([]byte, 2)); err != nil {
+			t.Fatal(err)
+		}
+		if s.Phases.Echo > time.Millisecond {
+			t.Fatalf("echo %s", s.Phases.Echo)
+		}
+	})
+	t.Run("alloc", func(t *testing.T) {
+		p := &kwptest.Mem{Reply: frame, Timeout: ErrTimeout}
+		s := &Session{Port: p, Tgt: 0x11, Src: Tester, Phases: &Phases{}, Sleep: func(time.Duration) {}}
+		dst := make([]byte, 2)
+		allocs := testing.AllocsPerRun(50, func() {
+			p.Reset()
+			if err := s.HandlerRead(0x7C00, 2, dst); err != nil {
+				t.Fatalf("read: %v", err)
+			}
+		})
+		if allocs != 0 {
+			t.Fatalf("allocs %v", allocs)
+		}
+	})
+}
+
 func TestHandlerReadNoAlloc(t *testing.T) {
 	p := &kwptest.Mem{Reply: replyFrame(t, []byte{sidHandlerPos, 0x34, 0x12}), Timeout: ErrTimeout}
 	s := &Session{Port: p, Tgt: 0x11, Src: Tester, Sleep: func(time.Duration) {}}

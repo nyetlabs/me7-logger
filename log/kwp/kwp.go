@@ -123,8 +123,10 @@ type Session struct {
 	NoEcho bool
 	// Tight skips inter-byte P4 spacing (after a successful high-baud switch).
 	Tight bool
-	tx    [280]byte
-	rx    [280]byte
+	// Phases, when set, records the split of each exchange. Nil in the sample loop.
+	Phases *Phases
+	tx     [280]byte
+	rx     [280]byte
 	// Sleep replaces time.Sleep. Tests pass a no-op.
 	Sleep func(time.Duration)
 	// Now replaces time.Now for the read deadline.
@@ -154,6 +156,60 @@ func (s *Session) now() time.Time {
 		return s.Now()
 	}
 	return time.Now()
+}
+
+// Phases is one exchange, from the write through the last response byte.
+// Write ends when the port accepts the frame. Echo ends when the half-duplex
+// echo matches, and is near zero with NoEcho. First ends at the first response
+// byte. Frame is the rest of the response. A nil Session.Phases skips this.
+type Phases struct {
+	Write, Echo, First, Frame time.Duration
+	at                        time.Time
+	on, saw                   bool
+}
+
+func (s *Session) armPhases() {
+	if s.Phases == nil {
+		return
+	}
+	*s.Phases = Phases{at: s.now(), on: true}
+}
+
+func (s *Session) disarmPhases() {
+	if s.Phases == nil {
+		return
+	}
+	s.Phases.on = false
+}
+
+const (
+	phaseWrite = iota
+	phaseEcho
+	phaseFirst
+	phaseFrame
+)
+
+func (s *Session) stamp(which int) {
+	if s.Phases == nil || !s.Phases.on {
+		return
+	}
+	if which == phaseFirst && s.Phases.saw {
+		return
+	}
+	now := s.now()
+	d := now.Sub(s.Phases.at)
+	s.Phases.at = now
+	switch which {
+	case phaseWrite:
+		s.Phases.Write = d
+	case phaseEcho:
+		s.Phases.Echo = d
+	case phaseFirst:
+		s.Phases.saw = true
+		s.Phases.First = d
+	case phaseFrame:
+		s.Phases.Frame = d
+	}
 }
 
 // SendSlowAddress bit-bangs a 5-baud address as 8N1 with bit 7 clear.
@@ -318,6 +374,14 @@ func (s *Session) StartSlow(addr byte) (comp byte, err error) {
 	}
 	s.sleep(p3)
 	return comp, s.StartSession()
+}
+
+// StopCommunication leaves the diagnostic session (SID 0x82, the pair of
+// startComm's 0x81). The port baud is unchanged.
+func (s *Session) StopCommunication() error {
+	s.tx[0] = sidStartComm + 1
+	_, err := s.exchange(1)
+	return err
 }
 
 func (s *Session) startComm() error {
@@ -559,6 +623,8 @@ func (s *Session) exchangeRawWindow(n int, window time.Duration) ([]byte, error)
 		return nil, err
 	}
 	copy(s.tx[:fn], s.rx[:fn])
+	s.armPhases()
+	defer s.disarmPhases()
 	if err := s.writeWithEcho(s.tx[:fn]); err != nil {
 		return nil, err
 	}
@@ -580,7 +646,12 @@ func (s *Session) writeWithEchoSkip(frame []byte, skip int) error {
 	if err := s.writeSpaced(frame); err != nil {
 		return err
 	}
-	return s.verifyEcho(frame, skip)
+	s.stamp(phaseWrite)
+	if err := s.verifyEcho(frame, skip); err != nil {
+		return err
+	}
+	s.stamp(phaseEcho)
+	return nil
 }
 
 // verifyEcho reads the half-duplex echo of frame into s.rx (free here) and
@@ -701,6 +772,7 @@ func (s *Session) readFrame(window time.Duration) (int, error) {
 	for {
 		need, ok := frameSize(s.rx[:got])
 		if ok && got >= need {
+			s.stamp(phaseFrame)
 			return need, nil
 		}
 		if !s.now().Before(deadline) {
@@ -712,6 +784,9 @@ func (s *Session) readFrame(window time.Duration) (int, error) {
 		}
 		n, err := s.Port.Read(s.rx[got:])
 		got += n
+		if n > 0 {
+			s.stamp(phaseFirst)
+		}
 		if got >= len(s.rx) {
 			return 0, fmt.Errorf("kwp: frame too long")
 		}

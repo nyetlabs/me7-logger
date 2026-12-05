@@ -10,11 +10,15 @@ import (
 func TestLiveUnlockDevelopment(t *testing.T) {
 	s, close := liveSession(t, 5*time.Second)
 	defer close()
+	t.Log("slow init 01")
 	kb1, kb2, comp, err := s.SlowInit(0x01)
 	if err != nil {
 		t.Fatalf("SlowInit: %v", err)
 	}
 	t.Logf("keys %02X %02X comp %02X", kb1, kb2, comp)
+	if kw1281Keys(kb1, kb2) {
+		t.Skip("KW1281 keys; KWP slow-init test")
+	}
 	s.sleep(w5)
 	if err := s.startComm(); err != nil {
 		t.Fatalf("StartComm: %v", err)

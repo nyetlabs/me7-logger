@@ -10,8 +10,8 @@ import (
 const openBaud = 9600 // standard rate; non-standard open+re-SetMode fails on macOS
 
 // Open opens a K-line serial port. DTR is asserted and RTS is cleared, which
-// is the usual idle state for a dumb KKL cable. FTDI latency-timer control is
-// not used; the virtual COM port is the interface.
+// is the usual idle state for a dumb KKL cable. Open leaves receive
+// latency alone. The bench sets it on darwin with SetLatency (1..255 ms).
 //
 // The port opens at openBaud then switches once to initBaud. A second
 // SetMode to the same non-standard rate fails with EINVAL on macOS

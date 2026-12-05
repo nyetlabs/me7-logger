@@ -1,7 +1,7 @@
 # Build and test me7info, me7logger, and the checkout-only me7parity.
 #
 #   make                  test, then build the binaries
-#   make test             go test ./...; ME7Info parity must be 100% (image tests skip without ecu-corpus/)
+#   make test             go test ./...; ME7_BENCH=1 runs K-line benches one package at a time with -v (image tests skip without ecu-corpus/)
 #   make build            build/me7info, build/me7logger, build/me7parity, and build/config (user/ is kept)
 #   make version          git describe (tags vX.Y.Z and vX.Y.Z-rcN)
 #   make package          dist archives; each OS on itself, Darwin on a Mac
@@ -52,7 +52,7 @@ lint:
 	go run $(STATICCHECK) ./...
 
 test: lint check-pinned
-	go test ./...
+	go test$(if $(filter 1,$(ME7_BENCH)), -v -p 1) ./...
 
 build:
 	go test ./config -update

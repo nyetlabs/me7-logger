@@ -9,6 +9,7 @@ import (
 func TestLiveIdentProbe(t *testing.T) {
 	s, close := liveSession(t, 0)
 	defer close()
+	t.Log("KW1281 ident")
 	lines, err := s.ReadKW1281Ident()
 	if err != nil {
 		t.Fatal(err)
