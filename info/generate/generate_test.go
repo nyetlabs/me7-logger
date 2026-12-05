@@ -68,6 +68,39 @@ func TestConnectNeedles(t *testing.T) {
 	if res.File.Session != 0x86 || res.File.SafeOnly {
 		t.Fatalf("session %02X safeOnly %v", res.File.Session, res.File.SafeOnly)
 	}
+	if res.File.SoftContinue {
+		t.Fatal("connect.hex must not SoftContinue")
+	}
+}
+
+func TestSoftContinueNeedle(t *testing.T) {
+	dir := t.TempDir()
+	core := filepath.Join(dir, "core.yaml")
+	body := "functions:\n" +
+		"  - name: diag_session_86\n    needle_hex: \"47 FA 81 00 2D 07 47 FA 85 00 2D 09 47 FA 86 00 2D 0B\"\n" +
+		"  - name: diag_session_soft\n    needle_hex: \"27 FA 83 00 49 A6\"\n"
+	if err := os.WriteFile(core, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	img := make([]byte, 0x200)
+	copy(img[0:], []byte{0x47, 0xFA, 0x81, 0x00, 0x2D, 0x07, 0x47, 0xFA, 0x85, 0x00, 0x2D, 0x09, 0x47, 0xFA, 0x86, 0x00, 0x2D, 0x0B})
+	copy(img[32:], []byte{0x27, 0xFA, 0x83, 0x00, 0x49, 0xA6})
+	copy(img[0x40:], vagKeyTablePrefix)
+	binary.LittleEndian.PutUint32(img[0x40+0x160:], 0xA05B)
+	res, err := Generate(Options{Image: img, ImageName: "t.bin", CorePath: core, Scale: "off"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.File.Session != 0x86 || !res.File.SoftContinue || res.File.SafeOnly {
+		t.Fatalf("session %02X soft %v safeOnly %v", res.File.Session, res.File.SoftContinue, res.File.SafeOnly)
+	}
+	if res.File.SecurityAdd != 0xA05B {
+		t.Fatalf("SecurityAdd %X", res.File.SecurityAdd)
+	}
+	raw := string(res.File.Bytes())
+	if !strings.Contains(raw, "SoftContinue = yes") || !strings.Contains(raw, "SecurityAdd") {
+		t.Fatal(raw)
+	}
 }
 
 func TestDoubleSlowCapableNoAutoConnect(t *testing.T) {

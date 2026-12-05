@@ -20,6 +20,10 @@ type File struct {
 	Session byte // diagnostic session for StartDiagnosticSession; 0 means stock 0x81
 	// SafeOnly means no Session 0x86 arm; me7logger defaults to stock 0x23.
 	SafeOnly bool
+	// SoftContinue means SID 0x10 may NRC; me7logger unlocks then retries 0x86.
+	SoftContinue bool
+	// SecurityAdd is seed+add for KWP 0x27 level 3 (SoftContinue unlock). 0 = omit.
+	SecurityAdd uint32
 	// DoubleSlow is firmware capability (KW1281@0x01 + KWP prefer). Not Connect=SLOW-0x00.
 	DoubleSlow bool
 	// DoubleDelay is 1-100 in units of 100 ms for SLOW-0x00; 0 means default 12 at runtime.
@@ -99,6 +103,12 @@ func applyKV(f *File, key, val, comment string) {
 		f.DoubleSlow = val == "1" || strings.EqualFold(val, "yes")
 	case "SafeOnly":
 		f.SafeOnly = val == "1" || strings.EqualFold(val, "yes")
+	case "SoftContinue":
+		f.SoftContinue = val == "1" || strings.EqualFold(val, "yes")
+	case "SecurityAdd":
+		if v, err := strconv.ParseUint(strings.TrimPrefix(strings.ToLower(val), "0x"), 16, 32); err == nil {
+			f.SecurityAdd = uint32(v)
+		}
 	case "LogSpeed":
 		if n, err := strconv.Atoi(val); err == nil {
 			f.LogSpeed = n
@@ -230,6 +240,12 @@ func (f *File) Bytes() []byte {
 		fmt.Fprintf(&b, "Session      = 0x%02X\n", f.Session)
 	} else if f.SafeOnly {
 		b.WriteString("SafeOnly     = yes       ; no Session 0x86; me7logger defaults to stock 0x23\n")
+	}
+	if f.SoftContinue {
+		b.WriteString("SoftContinue = yes       ; Session NRC: retry 0x81 then proceed\n")
+	}
+	if f.SecurityAdd != 0 {
+		fmt.Fprintf(&b, "SecurityAdd  = 0x%X     ; seed+add for SecurityAccess level 3\n", f.SecurityAdd)
 	}
 	if f.DoubleSlow {
 		b.WriteString("DoubleSlowCapable = yes  ; use Connect=SLOW-0x00 if cluster blocks prefer\n")

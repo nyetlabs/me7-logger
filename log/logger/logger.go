@@ -88,12 +88,20 @@ func Run(ctx context.Context, opt Options, dial func() (kwp.Port, error), w io.W
 		return err
 	}
 	defer port.Close()
-	sess := &kwp.Session{Port: port, Src: kwp.Tester, NoEcho: opt.NoEcho, Kind: sessionKind(f.Session, opt.Session)}
+	sess := &kwp.Session{
+		Port: port, Src: kwp.Tester, NoEcho: opt.NoEcho,
+		Kind: sessionKind(f.Session, opt.Session), SoftContinue: f.SoftContinue,
+		Level3Add: f.SecurityAdd,
+	}
 	opt.vlog(1, "connecting")
 	if err := connectSession(sess, f); err != nil {
 		return err
 	}
-	opt.vlog(1, "connected tgt=0x%02X", sess.Tgt)
+	opt.vlog(1, "connected tgt=0x%02X session=0x%02X soft=%v", sess.Tgt, sess.Active, f.SoftContinue)
+	if !opt.Safe && sess.Active != 0x86 {
+		opt.warn("Session 0x86 refused (active 0x%02X); stock 0x23 at 10400", sess.Active)
+		opt.Safe = true
+	}
 
 	logBaud := 10400
 	mode := "HM0"
@@ -286,15 +294,30 @@ func connectSession(sess *kwp.Session, f *ecu.File) error {
 			return err
 		}
 		sess.Pace()
-		return sess.StartSession()
+		if err := sess.StartSession(); err != nil {
+			return err
+		}
+		return maybeUnlock(sess, f)
 	}
-	if _, err = sess.StartSlow(addr); err == nil || !f.DoubleSlow {
-		return err
+	if _, err = sess.StartSlow(addr); err != nil {
+		if !f.DoubleSlow {
+			return err
+		}
+		if err2 := sess.StartDoubleSlow(delay); err2 != nil {
+			return fmt.Errorf("connect failed; double slowinit also failed (%s): %w", rpm0, err)
+		}
 	}
-	if err2 := sess.StartDoubleSlow(delay); err2 == nil {
+	return maybeUnlock(sess, f)
+}
+
+// maybeUnlock tries SecurityAccess + 0x86 on SoftContinue layouts (EG/DQ).
+// Failure leaves Active unchanged so the caller can force stock $23.
+func maybeUnlock(sess *kwp.Session, f *ecu.File) error {
+	if !f.SoftContinue || sess.Active == 0x86 || sessionKind(f.Session, 0) != 0x86 {
 		return nil
 	}
-	return fmt.Errorf("connect failed; double slowinit also failed (%s): %w", rpm0, err)
+	_ = sess.UnlockDevelopment()
+	return nil
 }
 
 func parseConnect(s string) (fast bool, addr byte, err error) {

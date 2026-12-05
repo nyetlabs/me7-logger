@@ -36,14 +36,16 @@ at `.ecu` `LogSpeed` (usually 56000).
   path and prints a short warning; pass `--safe` to silence it.
 - `-v` / `-vv` / `-vvv` print connect, baud, and handler-install steps on stderr.
 
-## Session / SafeOnly
+## Session / SafeOnly / SoftContinue
 
 - Generate writes `Session = 0x86` when the image has a development-session arm.
 - Otherwise it writes `SafeOnly = yes` (stock logging only).
+- Some layouts get `SoftContinue = yes` and `SecurityAdd`: Session may NRC;
+  logger retries `0x81`, unlocks level 3 (`seed+SecurityAdd`), retries `0x86`.
+  Wrong key → `0x37` delay (ECUFlasher bootmode clears it). EG-5626: unlock OK
+  but `$23`/`$3D` SNS — see `plans/logger/05-connect.md`.
 - `me7logger` uses `Session` for StartDiagnosticSession on the handler path.
 - `--session` overrides the `.ecu` Session value (ECU protocol, unlike `--no-echo`).
-- Some layouts still reject stock StartDiagnosticSession even with SafeOnly;
-  that soft-continue path is not implemented yet.
 
 ## Connect
 

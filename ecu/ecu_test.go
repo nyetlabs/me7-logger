@@ -59,6 +59,15 @@ func TestRoundTrip(t *testing.T) {
 	if err != nil || !gotSafe.SafeOnly {
 		t.Fatalf("SafeOnly parse %v %+v", err, gotSafe)
 	}
+	soft := &File{Connect: "SLOW-0x01", Session: 0x86, SoftContinue: true}
+	rawSoft := string(soft.Bytes())
+	if !strings.Contains(rawSoft, "SoftContinue = yes") || !strings.Contains(rawSoft, "Session      = 0x86") {
+		t.Fatalf("SoftContinue bytes: %s", rawSoft)
+	}
+	gotSoft, err := ParseBytes(soft.Bytes())
+	if err != nil || !gotSoft.SoftContinue || gotSoft.Session != 0x86 {
+		t.Fatalf("SoftContinue parse %v %+v", err, gotSoft)
+	}
 	if got.ID.HWNumber != "0261207143" || !strings.Contains(got.ID.PartNumber, "8D0907551M") {
 		t.Fatalf("id %+v", got.ID)
 	}

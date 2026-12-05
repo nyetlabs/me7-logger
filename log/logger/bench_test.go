@@ -91,7 +91,7 @@ func benchConnect(t *testing.T, require bool, port string, f *ecu.File, name str
 	}
 	s := &kwp.Session{
 		Port: p, Src: kwp.Tester, Kind: sessionKind(f.Session, 0),
-		NoEcho: benchNoEcho(),
+		NoEcho: benchNoEcho(), SoftContinue: f.SoftContinue, Level3Add: f.SecurityAdd,
 	}
 	if err := connectSession(s, f); err != nil {
 		_ = p.Close()
@@ -117,10 +117,26 @@ func benchPreferSample(t *testing.T, require bool, port string, f *ecu.File, nam
 	t.Helper()
 	p, s := benchConnect(t, require, port, f, name)
 	defer p.Close()
+	s.Pace()
+	if data, err := s.ReadECUIdentification(0x9B); err != nil {
+		t.Logf("$1A 9B: %v", err)
+	} else {
+		t.Logf("$1A 9B %q", data)
+	}
 	blocks, cols := benchPlan(t, f)
-	text := benchCSV(t, s, name, 10400, "HM0", f, cols, func(vals []float64, scratch []byte) error {
-		return sample(s, blocks, vals, scratch)
-	})
+	take := func(vals []float64, scratch []byte) error { return sample(s, blocks, vals, scratch) }
+	if f.SoftContinue {
+		err := take(make([]float64, len(cols)), make([]byte, 254))
+		if n := kwp.AsNegResponse(err); n != nil && n.SID == 0x23 && n.NRC == 0x11 {
+			t.Logf("SoftContinue Active=0x%02X: $23 SNS 0x11 (Connect OK; no stock sample)", s.Active)
+			return
+		}
+		if err != nil {
+			benchFail(t, require, "SoftContinue sample: %v", err)
+			return
+		}
+	}
+	text := benchCSV(t, s, name, 10400, "HM0", f, cols, take)
 	t.Logf("prefer/--safe on %s (%s):\n%s", port, name, text)
 }
 

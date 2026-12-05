@@ -118,6 +118,10 @@ Session and Connect (developer rules):
 - Needle `diag_session_86` locates StartDiagnosticSession `0x81`/`0x85`/`0x86`.
   When it hits, generate writes `Session=0x86`. Absent needle writes
   `SafeOnly=yes` (no Session line). `--session` overrides Session only.
+- Needle `diag_session_soft` writes `SoftContinue=yes` and `SecurityAdd`
+  (VAG key table +0x160). Logger: Kind → retry `0x81` → `UnlockDevelopment`
+  (level-3 `0x27`, then `0x86`). EG matrix / `$23` SNS: `plans/logger/05-connect.md`.
+  ASW: `83C0B8`.
 - Multi-hit `slow_init_table` (e.g. layout `25E`): try each row until
   `connect.Assess` / `Choose` succeeds.
 - Ghidra labeled decompilation is authoritative for Connect/Session, not ME7Info

@@ -1,6 +1,7 @@
 // Package kwp is a clean-room ISO 14230 / KWP2000 client for stock services
-// plus the ME7 RAM-handler path (0x3D / 0xBE). It does not implement security
-// access or programming download. A caller can opt into a development session
+// plus the ME7 RAM-handler path (0x3D / 0xBE). SecurityAccess (0x27) unlocks
+// SoftContinue layouts so development session 0x86 can stick; programming
+// download is still out of scope. A caller can opt into a development session
 // via Session.Kind when stock 0x81 rejects ReadMemoryByAddress.
 package kwp
 
@@ -70,6 +71,25 @@ var ErrBaudRefused = errors.New("kwp: baud switch refused")
 // ErrHandlerMissing means ProbeHandler saw SNS (7F BE 11).
 var ErrHandlerMissing = errors.New("kwp: handler not installed")
 
+// NegResponseError is a KWP negative response (7F SID NRC).
+type NegResponseError struct {
+	SID byte
+	NRC byte
+}
+
+func (e *NegResponseError) Error() string {
+	return fmt.Sprintf("kwp: negative response to 0x%02X code 0x%02X", e.SID, e.NRC)
+}
+
+// AsNegResponse returns the NegResponseError if err wraps one.
+func AsNegResponse(err error) *NegResponseError {
+	var n *NegResponseError
+	if errors.As(err, &n) {
+		return n
+	}
+	return nil
+}
+
 // Port is the OS serial line. Break holds space for the duration, then returns
 // the line to mark. Implementations must not be required for tests.
 type Port interface {
@@ -93,6 +113,12 @@ type Session struct {
 	// nonzero. Some ECUs reject ReadMemoryByAddress under stock 0x81 and only
 	// allow it under development 0x86; set Kind from .ecu Session or --session.
 	Kind byte
+	// SoftContinue: on SID 0x10 NRC, retry 0x81 then proceed with Active=0.
+	SoftContinue bool
+	// Level3Add is seed+add for SecurityAccess level 0x03 (0 = Level3AddDefault).
+	Level3Add uint32
+	// Active is the diagnostic session kind that returned 50 XX; 0 if none.
+	Active byte
 	// NoEcho skips TX echo verify (adapters that do not loop bytes back).
 	NoEcho bool
 	// Tight skips inter-byte P4 spacing (after a successful high-baud switch).
@@ -291,7 +317,7 @@ func (s *Session) StartSlow(addr byte) (comp byte, err error) {
 		return comp, err
 	}
 	s.sleep(p3)
-	return comp, s.startSession(s.sessionKind())
+	return comp, s.StartSession()
 }
 
 func (s *Session) startComm() error {
@@ -307,12 +333,35 @@ func (s *Session) startComm() error {
 }
 
 // StartSession requests SessionDefault, or Session.Kind when set.
+// With SoftContinue, SID 0x10 NRCs retry 0x81 then succeed with Active=0.
 func (s *Session) StartSession() error {
-	return s.startSession(s.sessionKind())
+	return s.startSessionSoft(s.sessionKind())
 }
 
 // Pace waits the minimum gap between a response and the next request.
 func (s *Session) Pace() { s.sleep(p3) }
+
+func (s *Session) startSessionSoft(kind byte) error {
+	err := s.startSession(kind)
+	if err == nil || !s.SoftContinue {
+		return err
+	}
+	if n := AsNegResponse(err); n == nil || n.SID != sidStartSession {
+		return err
+	}
+	if kind != SessionDefault {
+		s.Pace()
+		err2 := s.startSession(SessionDefault)
+		if err2 == nil {
+			return nil
+		}
+		if n := AsNegResponse(err2); n == nil || n.SID != sidStartSession {
+			return err2
+		}
+	}
+	s.Active = 0
+	return nil
+}
 
 func (s *Session) startSession(kind byte) error {
 	s.tx[0] = sidStartSession
@@ -324,6 +373,7 @@ func (s *Session) startSession(kind byte) error {
 	if len(pay) < 1 || pay[0] != sidStartSession+0x40 {
 		return fmt.Errorf("kwp: start session response")
 	}
+	s.Active = kind
 	return nil
 }
 
@@ -492,7 +542,7 @@ func (s *Session) exchangeWindow(n int, window time.Duration) ([]byte, error) {
 		return nil, err
 	}
 	if len(pay) >= 3 && pay[0] == sidNeg {
-		return nil, fmt.Errorf("kwp: negative response to 0x%02X code 0x%02X", pay[1], pay[2])
+		return nil, &NegResponseError{SID: pay[1], NRC: pay[2]}
 	}
 	return pay, nil
 }

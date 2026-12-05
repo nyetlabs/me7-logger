@@ -272,15 +272,16 @@ type Names struct {
 
 // Connect names the 5-baud needles and the key bytes that mean KWP2000.
 type Connect struct {
-	SlowNeedle    string
-	FastNeedle    string
-	SessionNeedle string
-	Session       byte // written to .ecu when SessionNeedle hits; 0 means unset
-	Key1          byte
-	Key2          byte
-	Prefer        byte
-	Fallback      byte
-	Fast          []byte
+	SlowNeedle        string
+	FastNeedle        string
+	SessionNeedle     string
+	SessionSoftNeedle string
+	Session           byte // written to .ecu when SessionNeedle hits; 0 means unset
+	Key1              byte
+	Key2              byte
+	Prefer            byte
+	Fallback          byte
+	Fast              []byte
 }
 
 // Clock is the injection-time name list and the milliseconds-per-tick factors.
@@ -308,15 +309,16 @@ func LoadNames(path string) (Names, error) {
 	var raw struct {
 		MapName string `yaml:"map_name"`
 		Connect struct {
-			Slow          string   `yaml:"slow_init_needle"`
-			Fast          string   `yaml:"fast_init_needle"`
-			SessionNeedle string   `yaml:"session_needle"`
-			Session       string   `yaml:"session"`
-			Key1          string   `yaml:"kwp_key1"`
-			Key2          string   `yaml:"kwp_key2"`
-			Prefer        string   `yaml:"prefer_address"`
-			Fallback      string   `yaml:"fallback_address"`
-			Targets       []string `yaml:"fast_targets"`
+			Slow              string   `yaml:"slow_init_needle"`
+			Fast              string   `yaml:"fast_init_needle"`
+			SessionNeedle     string   `yaml:"session_needle"`
+			SessionSoftNeedle string   `yaml:"session_soft_needle"`
+			Session           string   `yaml:"session"`
+			Key1              string   `yaml:"kwp_key1"`
+			Key2              string   `yaml:"kwp_key2"`
+			Prefer            string   `yaml:"prefer_address"`
+			Fallback          string   `yaml:"fallback_address"`
+			Targets           []string `yaml:"fast_targets"`
 		} `yaml:"connect"`
 		Clock struct {
 			Default   int       `yaml:"default_mhz"`
@@ -340,6 +342,7 @@ func LoadNames(path string) (Names, error) {
 	n.Connect.SlowNeedle = raw.Connect.Slow
 	n.Connect.FastNeedle = raw.Connect.Fast
 	n.Connect.SessionNeedle = raw.Connect.SessionNeedle
+	n.Connect.SessionSoftNeedle = raw.Connect.SessionSoftNeedle
 	if raw.Connect.Session != "" {
 		if n.Connect.Session, err = parseByte(raw.Connect.Session); err != nil {
 			return Names{}, fmt.Errorf("session: %w", err)

@@ -108,6 +108,54 @@ func TestLiveKwp01Slow00Fail(t *testing.T) {
 	t.Logf("SLOW-0x00 fail OK: %v", err)
 }
 
+// TestLiveSessionNRCProbe logs full SID 0x10 / $23 / $1A / $BE payloads after
+// SLOW-0x01 StartComm. Used to close EG/DQ ASW-vs-live Session contradictions.
+// Cold-boot the ECU (no flasher) before ME7_BENCH=1.
+func TestLiveSessionNRCProbe(t *testing.T) {
+	s, close := liveSession(t, 5*time.Second)
+	defer close()
+	kb1, kb2, comp, err := s.SlowInit(0x01)
+	if err != nil {
+		t.Fatalf("SlowInit 0x01: %v", err)
+	}
+	t.Logf("keys %02X %02X comp %02X", kb1, kb2, comp)
+	s.sleep(w5)
+	if err := s.startComm(); err != nil {
+		t.Fatalf("StartComm: %v", err)
+	}
+	for _, kind := range []byte{0x81, 0x85, 0x86} {
+		s.Pace()
+		s.tx[0] = sidStartSession
+		s.tx[1] = kind
+		pay, err := s.exchangeRaw(2)
+		if err != nil {
+			t.Logf("10 %02X err %v", kind, err)
+			continue
+		}
+		t.Logf("10 %02X -> % X", kind, pay)
+	}
+	s.Pace()
+	var ram [2]byte
+	if err := s.ReadMemory(0x380000, 2, ram[:]); err != nil {
+		t.Logf("$23: %v", err)
+	} else {
+		t.Logf("$23 ok % X", ram[:])
+	}
+	s.Pace()
+	if data, err := s.ReadECUIdentification(0x9B); err != nil {
+		t.Logf("$1A 9B: %v", err)
+	} else {
+		t.Logf("$1A 9B %q", data)
+	}
+	s.Pace()
+	s.tx[0] = sidHandler
+	if pay, err := s.exchangeRaw(1); err != nil {
+		t.Logf("$BE: %v", err)
+	} else {
+		t.Logf("$BE -> % X", pay)
+	}
+}
+
 func liveSession(t *testing.T, idle time.Duration) (*Session, func()) {
 	t.Helper()
 	port := livePort(t)

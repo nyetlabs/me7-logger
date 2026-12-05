@@ -192,6 +192,45 @@ func TestSafeOnlyForcesSafe(t *testing.T) {
 	}
 }
 
+func TestSoftContinueForcesStock(t *testing.T) {
+	dir := t.TempDir()
+	ecuPath := writeStubECU(t, dir, "[Communication]\nConnect = FAST-0x10\nSession = 0x86\nSoftContinue = yes\n[Measurements]\n"+
+		"nmot, {Engine speed}, 0x00F88A, 2, 0xFFFF, {rpm}, 0, 0, 0.25, 0, {}\n")
+	var logBuf, csvBuf bytes.Buffer
+	neg86 := make([]byte, 16)
+	n86, _ := kwp.Encode(neg86, kwp.Tester, 0x10, []byte{0x7F, 0x10, 0x33})
+	neg81 := make([]byte, 16)
+	n81, _ := kwp.Encode(neg81, kwp.Tester, 0x10, []byte{0x7F, 0x10, 0x12})
+	c1 := make([]byte, 16)
+	nc1, _ := kwp.EncodePhysical(c1, 0x10, kwp.Tester, []byte{0xC1, 0xEF, 0x8F})
+	neg27 := make([]byte, 16)
+	n27, _ := kwp.Encode(neg27, kwp.Tester, 0x10, []byte{0x7F, 0x27, 0x33})
+	mem := make([]byte, 16)
+	nm, _ := kwp.Encode(mem, kwp.Tester, 0x10, []byte{0x63, 0x00, 0x00})
+	p := &kwptest.Mem{
+		Replies: [][]byte{
+			append([]byte(nil), c1[:nc1]...),
+			append([]byte(nil), neg86[:n86]...),
+			append([]byte(nil), neg81[:n81]...),
+			// SoftContinue unlock: one SecurityAccess seed request.
+			append([]byte(nil), neg27[:n27]...),
+			append([]byte(nil), mem[:nm]...),
+		},
+		Timeout: kwp.ErrTimeout,
+	}
+	err := Run(context.Background(), Options{
+		MyECU: ecuPath, Count: 1,
+		Cfg: logcfg.File{SamplesPerSecond: 10, Vars: []logcfg.Var{{Name: "nmot"}}},
+		Log: &logBuf,
+	}, func() (kwp.Port, error) { return p, nil }, &csvBuf)
+	if err != nil {
+		t.Fatalf("%v\n%s", err, logBuf.String())
+	}
+	if !strings.Contains(logBuf.String(), "Session 0x86 refused") {
+		t.Fatalf("want stock fallback warning, got %q", logBuf.String())
+	}
+}
+
 func TestVlogLevels(t *testing.T) {
 	var buf bytes.Buffer
 	opt := Options{Verbose: 2, Log: &buf}

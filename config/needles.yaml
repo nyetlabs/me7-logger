@@ -55,6 +55,11 @@ data:
   - name: diag_session_86
     needle_hex: "47 FA 81 00 2D 07 47 FA 85 00 2D 09 47 FA 86 00 2D 0B"
 
+  # Live SID 0x10 security switch: SUBB RL5,#0x83 / CMPB RL5,#6 (kinds 0x83..0x89).
+  # Present on EG/DQ-class; absent on M. SoftContinue when this hits with Session.
+  - name: diag_session_soft
+    needle_hex: "27 FA 83 00 49 A6"
+
   # Selector 0, and the dispatcher table in front of it. The anchor is 38 bytes
   # before the prefix. The bytes between them are SHR R5,#4 / CMP R5,#max /
   # ADD R5,#table / JMPI [R5]; generate walks every table entry that is a prefix.
