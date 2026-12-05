@@ -323,7 +323,7 @@ func connectSession(sess *kwp.Session, f *ecu.File) error {
 }
 
 // maybeUnlock tries SecurityAccess + 0x86 on SoftContinue layouts (EG/DQ).
-// Failure leaves Active unchanged so the caller can force stock $23.
+// Failure leaves Active unchanged so the caller can force stock 0x23.
 func maybeUnlock(sess *kwp.Session, f *ecu.File) error {
 	if !f.SoftContinue || sess.Active == 0x86 || sessionKind(f.Session, 0) != 0x86 {
 		return nil

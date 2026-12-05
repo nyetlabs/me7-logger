@@ -34,7 +34,7 @@ flowchart LR
 1. Read the flash image from the ECU with a flash tool. These programs don't read flash.
 2. `me7info generate image.bin` writes `ecus/image.ecu` (Connect, Session or SafeOnly, LogSpeed, measurements), plus `image.xdf` beside the image when it locates calibration maps. Use `--5120` here when needed; the logger does not take a bin.
 3. List the variables to log in `session.cfg`, pointing at `ecus/image.ecu`.
-4. `me7logger -p PORT session.cfg`
+4. `me7logger session.cfg` (sole USB cable, or `--usb N` / `-p PORT`)
    writes `logs/session_<date>_<time>.csv` until Ctrl-C (`--tag` optional; `-o` appends / `-o -` stdout).
    The `.ecu` is the logging contract. `Session=0x86` allows the embedded RAM handler at LogSpeed; `SafeOnly=yes` (or `--safe`) stays on stock `0x23` at 10400.
 
@@ -76,7 +76,13 @@ With `Session=0x86` in the `.ecu`, the default path matches ME7Logger (embedded
 `0x23` at 10400. Flags: [QUICKSTART.md](QUICKSTART.md).
 
 - `SamplesPerSecond` in `session.cfg` is 1 to 50, default 10; `-s` overrides it.
-- `-1` reads one sample and stops, as a connection check.
+- `-c 0` connects and writes the ident header only (no handler; CSV stays
+  `10400`/`HM0`); `-1` / `-c N` stop after samples. `--abs-time`, `--align`,
+  and `--no-header` adjust TIME and CSV headers ([QUICKSTART.md](QUICKSTART.md)).
+- Typical SPS and how channel count affects rate:
+  [docs/logging-rate.md](docs/logging-rate.md).
+- Connect / Session / SoftContinue background:
+  [docs/kwp-connect.md](docs/kwp-connect.md).
 
 ## Configuration
 

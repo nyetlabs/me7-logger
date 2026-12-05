@@ -5,7 +5,7 @@ import (
 	"time"
 )
 
-// TestLiveUnlockDevelopment: SoftContinue EG/DQ — SA then 0x86 then $23.
+// TestLiveUnlockDevelopment: SoftContinue EG/DQ — SA then 0x86 then 0x23.
 // Cold-boot the ECU. ME7_BENCH=1.
 func TestLiveUnlockDevelopment(t *testing.T) {
 	s, close := liveSession(t, 5*time.Second)
@@ -38,12 +38,12 @@ func TestLiveUnlockDevelopment(t *testing.T) {
 	var ram [2]byte
 	err = s.ReadMemory(0x380000, 2, ram[:])
 	if n := AsNegResponse(err); n != nil && n.SID == sidReadMemory && n.NRC == 0x11 {
-		// EG-5626 ASW: $23/$3D SNS even under live 0x86 (no stock read/write).
-		t.Logf("$23 SNS 0x11 under Active=0x86 (ASW has no ReadMemoryByAddress)")
+		// EG-5626 ASW: 0x23/0x3D SNS even under live 0x86 (no stock read/write).
+		t.Logf("0x23 SNS 0x11 under Active=0x86 (ASW has no ReadMemoryByAddress)")
 		return
 	}
 	if err != nil {
-		t.Fatalf("$23: %v", err)
+		t.Fatalf("0x23: %v", err)
 	}
-	t.Logf("$23 ok % X", ram[:])
+	t.Logf("0x23 ok % X", ram[:])
 }

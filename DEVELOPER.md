@@ -114,6 +114,13 @@ Framing in `log/kwp`:
 - TX echo verify / `--no-echo` is host/cable handling — not Connect or `.ecu`.
 - Port: `me7logger usb` lists FTDI/CH340 cables; `--usb N` or the sole listed
   cable when `-p` is omitted; `-p/--port` overrides (`log/kwp` USB enumerate).
+- Run length: omit `-c` until Ctrl-C; `-c N` / `-1` stop after samples; `-c 0`
+  is connect/ident only (no handler install). CSV: relative `sec.ms` TIME by
+  default; `--abs-time` is clock-of-day `HH:mm:ss.SSS`; `--align` waits for the
+  next wall second; `--no-header` skips the comment block and header rows.
+- User-facing rate / channel expectations: [docs/logging-rate.md](docs/logging-rate.md).
+  Re-measure: `ME7_BENCH=1 go test ./log/logger/ -run TestBenchRate` (optional
+  `ME7_BENCH_BIN`).
 
 Session and Connect (developer rules):
 
@@ -121,9 +128,10 @@ Session and Connect (developer rules):
   When it hits, generate writes `Session=0x86`. Absent needle writes
   `SafeOnly=yes` (no Session line). `--session` overrides Session only.
 - Needle `diag_session_soft` writes `SoftContinue=yes` and `SecurityAdd`
-  (VAG key table +0x160). Logger: Kind → retry `0x81` → `UnlockDevelopment`
-  (level-3 `0x27`, then `0x86`). EG `$23` SNS:
-  `plans/logger/nefmoto-connect-handoff.md` (Bench results). ASW: `83C0B8`.
+  (VAG key table +0x160; corpus usually `0xA05B`). Logger: Kind → retry `0x81`
+  → `UnlockDevelopment` (level-3 `0x27`, then `0x86`). Some SoftContinue ASW
+  still SNS stock `0x23`/`0x3D` after unlock; handler/`0xBE` or another flash.
+  User summary: [docs/kwp-connect.md](docs/kwp-connect.md).
 - Multi-hit `slow_init_table` (e.g. layout `25E`): try each row until
   `connect.Assess` / `Choose` succeeds.
 - Ghidra labeled decompilation is authoritative for Connect/Session, not ME7Info

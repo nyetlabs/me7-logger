@@ -15,6 +15,8 @@ me7logger session.cfg         # sole cable, or pass --usb N / -p <port>
 me7logger --usb 0 session.cfg
 me7logger -p /dev/cu.usbserial-A6000001 session.cfg
 # logs/session_<date>_<time>.csv; --tag suffix; -o overrides (append); -o - stdout
+# -c 0 = connect/ident only (no handler; CSV still 10400/HM0)
+# --abs-time / --align / --no-header optional
 # no flash bin: ECUCharacteristics=.ecu is the contract
 ```
 
@@ -39,15 +41,18 @@ at `.ecu` `LogSpeed` (usually 56000).
   path and prints a short warning; pass `--safe` to silence it.
 - `-v` / `-vv` / `-vvv` print connect, baud, and handler-install steps on stderr.
 
+What rates and channel counts to expect (stock vs handler, 254-byte blocks):
+[docs/logging-rate.md](docs/logging-rate.md).
+
 ## Session / SafeOnly / SoftContinue
 
 - Generate writes `Session = 0x86` when the image has a development-session arm.
 - Otherwise it writes `SafeOnly = yes` (stock logging only).
 - Some layouts get `SoftContinue = yes` and `SecurityAdd`: Session may NRC;
   logger retries `0x81`, unlocks level 3 (`seed+SecurityAdd`), retries `0x86`.
-  Wrong key → `0x37` delay (ECUFlasher bootmode clears it). EG-5626: unlock OK
-  but `$23`/`$3D` SNS — see `plans/logger/nefmoto-connect-handoff.md`
-  (Bench results) / `plans/logger/inventory.txt`.
+  Wrong key → `0x37` delay (ECUFlasher bootmode clears it). Unlock can succeed
+  while stock `0x23` / `0x3D` still SNS — stay on the Session `0x86` handler
+  path (or a flash that implements stock reads).
 - `me7logger` uses `Session` for StartDiagnosticSession on the handler path.
 - `--session` overrides the `.ecu` Session value (ECU protocol, unlike `--no-echo`).
 
@@ -55,7 +60,8 @@ at `.ecu` `LogSpeed` (usually 56000).
 
 Generate picks a normal slow address (`SLOW-0x11` or `SLOW-0x01`) from the
 image. Most cars log with that while running. Leave it alone unless connect
-fails.
+fails. Background (prefer shapes, SoftContinue / SA, fast target):
+[docs/kwp-connect.md](docs/kwp-connect.md).
 
 When slow init fails (no sync / no keywords), often because the instrument
 cluster is on the K-line:
@@ -97,7 +103,8 @@ nmot
 rl
 ```
 
-`-1` / `--one` or `-c N` stop after samples (`-c 0` = connect/ident only; omit
-`-c` = until Ctrl-C). `--abs-time`, `--align`, and `--no-header` adjust TIME
-and CSV headers. Add rows in `config/user/measurements.yaml` and
-`config/user/maps.yaml`; the comments there list the fields.
+`-1` / `--one` or `-c N` stop after samples (`-c 0` = connect/ident only, no
+handler install; omit `-c` = until Ctrl-C). `--abs-time`, `--align`, and
+`--no-header` adjust TIME and CSV headers. Add rows in
+`config/user/measurements.yaml` and `config/user/maps.yaml`; the comments
+there list the fields.

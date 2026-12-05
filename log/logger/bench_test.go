@@ -119,16 +119,16 @@ func benchPreferSample(t *testing.T, require bool, port string, f *ecu.File, nam
 	defer p.Close()
 	s.Pace()
 	if data, err := s.ReadECUIdentification(0x9B); err != nil {
-		t.Logf("$1A 9B: %v", err)
+		t.Logf("0x1A 9B: %v", err)
 	} else {
-		t.Logf("$1A 9B %q", data)
+		t.Logf("0x1A 9B %q", data)
 	}
 	blocks, cols := benchPlan(t, f)
 	take := func(vals []float64, scratch []byte) error { return sample(s, blocks, vals, scratch) }
 	if f.SoftContinue {
 		err := take(make([]float64, len(cols)), make([]byte, 254))
 		if n := kwp.AsNegResponse(err); n != nil && n.SID == 0x23 && n.NRC == 0x11 {
-			t.Logf("SoftContinue Active=0x%02X: $23 SNS 0x11 (Connect OK; no stock sample)", s.Active)
+			t.Logf("SoftContinue Active=0x%02X: 0x23 SNS 0x11 (Connect OK; no stock sample)", s.Active)
 			return
 		}
 		if err != nil {
@@ -195,7 +195,7 @@ func benchRate(t *testing.T, require bool, port string, f *ecu.File, name string
 	} else if f.SoftContinue {
 		err := take(make([]float64, len(cols)), make([]byte, 254))
 		if nrc := kwp.AsNegResponse(err); nrc != nil && nrc.SID == 0x23 && nrc.NRC == 0x11 {
-			t.Logf("SoftContinue $23 SNS; skip rate")
+			t.Logf("SoftContinue 0x23 SNS; skip rate")
 			return
 		}
 		if err != nil {

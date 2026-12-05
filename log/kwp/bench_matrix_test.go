@@ -108,7 +108,7 @@ func TestLiveKwp01Slow00Fail(t *testing.T) {
 	t.Logf("SLOW-0x00 fail OK: %v", err)
 }
 
-// TestLiveSessionNRCProbe logs full SID 0x10 / $23 / $1A / $BE payloads after
+// TestLiveSessionNRCProbe logs full SID 0x10 / 0x23 / 0x1A / 0xBE payloads after
 // SLOW-0x01 StartComm. Used to close EG/DQ ASW-vs-live Session contradictions.
 // Cold-boot the ECU (no flasher) before ME7_BENCH=1.
 func TestLiveSessionNRCProbe(t *testing.T) {
@@ -137,22 +137,22 @@ func TestLiveSessionNRCProbe(t *testing.T) {
 	s.Pace()
 	var ram [2]byte
 	if err := s.ReadMemory(0x380000, 2, ram[:]); err != nil {
-		t.Logf("$23: %v", err)
+		t.Logf("0x23: %v", err)
 	} else {
-		t.Logf("$23 ok % X", ram[:])
+		t.Logf("0x23 ok % X", ram[:])
 	}
 	s.Pace()
 	if data, err := s.ReadECUIdentification(0x9B); err != nil {
-		t.Logf("$1A 9B: %v", err)
+		t.Logf("0x1A 9B: %v", err)
 	} else {
-		t.Logf("$1A 9B %q", data)
+		t.Logf("0x1A 9B %q", data)
 	}
 	s.Pace()
 	s.tx[0] = sidHandler
 	if pay, err := s.exchangeRaw(1); err != nil {
-		t.Logf("$BE: %v", err)
+		t.Logf("0xBE: %v", err)
 	} else {
-		t.Logf("$BE -> % X", pay)
+		t.Logf("0xBE -> % X", pay)
 	}
 }
 
