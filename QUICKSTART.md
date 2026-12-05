@@ -10,7 +10,10 @@ me7info generate image.bin    # writes ecus/image.ecu, and image.xdf beside the 
 me7info generate --5120 auto image.bin   # 5120 / mbar scaling belongs here (needs the bin)
 me7info generate --full-xdf image-full.xdf image.bin
 me7info place ref.json ref.bin dst.bin   # model on stdout, counts on stderr
-me7logger -p /dev/tty.usbserial session.cfg
+me7logger usb                 # list FTDI/CH340 cables (index type description serial)
+me7logger session.cfg         # sole cable, or pass --usb N / -p <port>
+me7logger --usb 0 session.cfg
+me7logger -p /dev/cu.usbserial-A6000001 session.cfg
 # logs/session_<date>_<time>.csv; --tag suffix; -o overrides (append); -o - stdout
 # no flash bin: ECUCharacteristics=.ecu is the contract
 ```
@@ -43,7 +46,8 @@ at `.ecu` `LogSpeed` (usually 56000).
 - Some layouts get `SoftContinue = yes` and `SecurityAdd`: Session may NRC;
   logger retries `0x81`, unlocks level 3 (`seed+SecurityAdd`), retries `0x86`.
   Wrong key → `0x37` delay (ECUFlasher bootmode clears it). EG-5626: unlock OK
-  but `$23`/`$3D` SNS — see `plans/logger/05-connect.md`.
+  but `$23`/`$3D` SNS — see `plans/logger/nefmoto-connect-handoff.md`
+  (Bench results) / `plans/logger/inventory.txt`.
 - `me7logger` uses `Session` for StartDiagnosticSession on the handler path.
 - `--session` overrides the `.ecu` Session value (ECU protocol, unlike `--no-echo`).
 

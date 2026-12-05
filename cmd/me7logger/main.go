@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -23,6 +24,9 @@ var version = "dev"
 
 var errUsage = errors.New("usage")
 
+// errAlreadyReported means the user-facing text is already on stderr.
+var errAlreadyReported = errors.New("already reported")
+
 const helpDetail = `
 Sample RAM over KWP2000 and write CSV. Does not write flash or EEPROM.
 
@@ -38,6 +42,11 @@ at 10400. -b overrides LogSpeed. --session overrides .ecu Session.
 -v / -vv / -vvv increase stderr detail (connect, baud, handler install).
 Connect comes from the .ecu; there is no --connect flag.
 -1/--one stops after one sample; -c/--count N stops after N samples.
+
+Commands:
+  usb   list FTDI/CH340 cables (index type description serial); no connect
+
+Port: -p/--port path, or --usb N from usb, or the sole listed cable.
 `
 
 func main() {
@@ -51,13 +60,17 @@ func main() {
 	if errors.Is(err, errUsage) {
 		os.Exit(2)
 	}
+	if errors.Is(err, errAlreadyReported) || errors.Is(err, kwp.ErrNoUSB) {
+		os.Exit(1)
+	}
 	fmt.Fprintf(os.Stderr, "me7logger: %v\n", err)
 	os.Exit(1)
 }
 
 func run(args []string) error {
-	fs := cli.NewFlagSet("me7logger", "", "[flags] <config.cfg>", helpDetail)
-	port := fs.StringP("port", "p", "", "serial `<port>`, for example /dev/tty.usbserial or COM3 (required)")
+	fs := cli.NewFlagSet("me7logger", "", "[flags] <config.cfg> | usb", helpDetail)
+	port := fs.StringP("port", "p", "", "serial `<port>`, for example /dev/cu.usbserial or COM3")
+	usbIdx := fs.Int("usb", 0, "USB device `<index>` from `me7logger usb` (sole cable if omitted)")
 	sps := fs.IntP("sps", "s", 0, "`<samples>` per second, overrides the cfg")
 	baud := fs.IntP("baud", "b", 0, "`<baud>` override (10400 or 56000); default is .ecu LogSpeed")
 	out := fs.StringP("output", "o", "", "csv output `<file>`, appended to; `-` for stdout (default logs/<cfg>_<date>_<time>.csv)")
@@ -81,6 +94,8 @@ func run(args []string) error {
 		case "help":
 			fs.Usage()
 			return nil
+		case "usb":
+			return cmdUSB(os.Stdout, os.Stderr)
 		}
 	}
 	if err := fs.Parse(cli.ExpandCountShorthand(args, 'v')); err != nil {
@@ -94,8 +109,13 @@ func run(args []string) error {
 		return fmt.Errorf("wants a config file")
 	}
 	cfgPath := fs.Arg(0)
-	if *port == "" {
-		return fmt.Errorf("wants -p, --port <serial port>")
+	var idx *int
+	if fs.Changed("usb") {
+		idx = usbIdx
+	}
+	name, err := resolvePort(*port, idx, os.Stderr)
+	if err != nil {
+		return err
 	}
 	sampleCount := *count
 	if *one {
@@ -130,13 +150,39 @@ func run(args []string) error {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
-	name := *port
 	return logger.Run(ctx, logger.Options{
 		Cfg: cfg, MyECU: myECU, SPS: *sps, Baud: *baud, Count: sampleCount, One: *one,
 		NoEcho: *noEcho, Session: sessionKind, Safe: *safe, Verbose: *verbose,
 	}, func() (kwp.Port, error) {
 		return kwp.Open(name)
 	}, w)
+}
+
+func cmdUSB(stdout, stderr io.Writer) error {
+	devs, err := kwp.ListUSBDevices()
+	if err != nil {
+		return err
+	}
+	if len(devs) == 0 {
+		kwp.ReportUSBSelect(stderr, kwp.ErrNoUSB, nil)
+		return kwp.ErrNoUSB
+	}
+	kwp.WriteUSBDevices(stdout, devs)
+	return nil
+}
+
+// resolvePort picks -p, else --usb / sole cable. On select failure, prints the
+// ecuflash-style message and device list to stderr.
+func resolvePort(port string, usbIdx *int, stderr io.Writer) (string, error) {
+	if port != "" {
+		return port, nil
+	}
+	name, devs, err := kwp.SelectUSBDevice(usbIdx)
+	if err != nil {
+		kwp.ReportUSBSelect(stderr, err, devs)
+		return "", errAlreadyReported
+	}
+	return name, nil
 }
 
 // parseSession parses --session. Empty means use .ecu / stock (reported as 0).

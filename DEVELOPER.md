@@ -112,6 +112,8 @@ Framing in `log/kwp`:
 - Headerless TX is confirmed for slow-init on `24BCD`-class images, not every
   layout or fast init.
 - TX echo verify / `--no-echo` is host/cable handling — not Connect or `.ecu`.
+- Port: `me7logger usb` lists FTDI/CH340 cables; `--usb N` or the sole listed
+  cable when `-p` is omitted; `-p/--port` overrides (`log/kwp` USB enumerate).
 
 Session and Connect (developer rules):
 
@@ -120,8 +122,8 @@ Session and Connect (developer rules):
   `SafeOnly=yes` (no Session line). `--session` overrides Session only.
 - Needle `diag_session_soft` writes `SoftContinue=yes` and `SecurityAdd`
   (VAG key table +0x160). Logger: Kind → retry `0x81` → `UnlockDevelopment`
-  (level-3 `0x27`, then `0x86`). EG matrix / `$23` SNS: `plans/logger/05-connect.md`.
-  ASW: `83C0B8`.
+  (level-3 `0x27`, then `0x86`). EG `$23` SNS:
+  `plans/logger/nefmoto-connect-handoff.md` (Bench results). ASW: `83C0B8`.
 - Multi-hit `slow_init_table` (e.g. layout `25E`): try each row until
   `connect.Assess` / `Choose` succeeds.
 - Ghidra labeled decompilation is authoritative for Connect/Session, not ME7Info
