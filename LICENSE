@@ -20,7 +20,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-The embedded RAM handler binary under log/logger/ (from me7log
-fastlogging_ramhandler.bin) is licensed separately under the GNU GPL v3;
-see log/logger/LICENSE.handler. The rest of this repository remains MIT
-until a project-wide GPLv3 change.
+The embedded RAM handler under log/logger/ (handler.bin and source in
+log/logger/handler/, from me7log) is licensed separately under the BSD
+2-Clause License; see log/logger/handler/LICENSE. The rest of this
+repository remains MIT until a project-wide GPLv3 change.

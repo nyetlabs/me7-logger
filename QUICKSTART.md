@@ -32,7 +32,7 @@ That is cable/host handling, not an `.ecu` field.
 ## Logging rate
 
 When the `.ecu` has `Session = 0x86`, default `me7logger` matches ME7Logger:
-install the embedded RAM handler (GPLv3; `log/logger/LICENSE.handler`) and sample
+install the embedded RAM handler (BSD-2; source in `log/logger/handler/`) and sample
 at `.ecu` `LogSpeed` (usually 56000).
 
 - `-b` overrides `LogSpeed` (10400 or 56000 for now).

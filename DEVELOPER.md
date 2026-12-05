@@ -143,10 +143,11 @@ Session and Connect (developer rules):
   vehicle-side — force via `--connect` / `.ecu` edit ([QUICKSTART.md](QUICKSTART.md)).
 - With `Session=0x86`, `me7logger` negotiates LogSpeed (56000 → `0x10 0x86`
   baud byte `0x63`), installs the embedded RAM handler
-  (`log/logger/handler.bin`, GPLv3 from me7log; `LICENSE.handler`), and
-  samples with `0xBE`. There is no `--handler` override. `SafeOnly` or
-  `--safe` keeps stock `0x23` at 10400 ([QUICKSTART.md](QUICKSTART.md)).
-  Host tree stays MIT until a project-wide GPLv3 switch.
+  (`log/logger/handler.bin`, BSD-2 from me7log; source in
+  `log/logger/handler/`), and samples with `0xBE`. There is no `--handler`
+  override. `SafeOnly` or `--safe` keeps stock `0x23` at 10400
+  ([QUICKSTART.md](QUICKSTART.md)). Host tree stays MIT until a
+  project-wide GPLv3 switch.
 
 ## Parity
 

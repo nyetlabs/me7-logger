@@ -36,7 +36,7 @@ when Connect, Session/SafeOnly, LogSpeed, or measurements change
 (including --5120 on me7info).
 
 Default path matches ME7Logger when the .ecu has Session 0x86: LogSpeed
-(usually 56000), embedded RAM handler (GPLv3; log/logger/LICENSE.handler),
+(usually 56000), embedded RAM handler (BSD-2; log/logger/handler/),
 sample with 0xBE. SafeOnly=yes in the .ecu (or --safe) uses stock 0x23
 at 10400. -b overrides LogSpeed. --session overrides .ecu Session.
 -v / -vv / -vvv increase stderr detail (connect, baud, handler install).

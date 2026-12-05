@@ -132,6 +132,7 @@ Under heavy development, and history is rewritten often. Expect to `git reset --
 ## License
 
 MIT, see [LICENSE](LICENSE). The embedded RAM handler
-(`log/logger/handler.bin`, from me7log) is GPLv3; see
-[log/logger/LICENSE.handler](log/logger/LICENSE.handler). Project-wide GPLv3
-is planned.
+(`log/logger/handler.bin` and source in
+[`log/logger/handler/`](log/logger/handler/), from me7log) is BSD 2-Clause;
+see [log/logger/handler/LICENSE](log/logger/handler/LICENSE). Project-wide
+GPLv3 is planned; BSD-2 stays compatible with that.
