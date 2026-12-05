@@ -1,6 +1,42 @@
 package main
 
-import "testing"
+import (
+	"bytes"
+	"errors"
+	"io"
+	"strings"
+	"testing"
+
+	"go.bug.st/serial/enumerator"
+
+	"go.nyet.org/me7-logger/log/kwp"
+)
+
+func TestResolvePort(t *testing.T) {
+	t.Cleanup(kwp.SetUSBListPorts(func() ([]*enumerator.PortDetails, error) {
+		return []*enumerator.PortDetails{
+			{Name: "/dev/cu.usbserial-A", IsUSB: true, VID: "0403", Product: "A", SerialNumber: "A"},
+			{Name: "/dev/cu.usbserial-B", IsUSB: true, VID: "0403", Product: "B", SerialNumber: "B"},
+		}, nil
+	}))
+	var stderr bytes.Buffer
+	if _, err := resolvePort("", nil, &stderr); !errors.Is(err, errAlreadyReported) {
+		t.Fatalf("many: %v", err)
+	}
+	if !strings.Contains(stderr.String(), "More than one") || !strings.Contains(stderr.String(), "0  FTDI") {
+		t.Fatalf("stderr=%q", stderr.String())
+	}
+
+	idx := 1
+	name, err := resolvePort("", &idx, io.Discard)
+	if err != nil || name != "/dev/cu.usbserial-B" {
+		t.Fatalf("usb 1: %q %v", name, err)
+	}
+	name, err = resolvePort("/dev/explicit", &idx, io.Discard)
+	if err != nil || name != "/dev/explicit" {
+		t.Fatalf("-p override: %q %v", name, err)
+	}
+}
 
 func TestParseSession(t *testing.T) {
 	for _, tc := range []struct {

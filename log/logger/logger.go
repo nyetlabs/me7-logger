@@ -1,5 +1,5 @@
 // Package logger samples RAM over KWP2000 and writes a CSV log.
-// The default path matches ME7Logger: install an external RAM handler and
+// The default path matches ME7Logger: install the embedded RAM handler and
 // log at .ecu LogSpeed. --safe keeps stock 0x23 at 10400.
 package logger
 
@@ -15,94 +15,65 @@ import (
 	"time"
 
 	"go.nyet.org/me7-logger/ecu"
-	"go.nyet.org/me7-logger/info/generate"
 	"go.nyet.org/me7-logger/log/csvlog"
 	"go.nyet.org/me7-logger/log/kwp"
 	"go.nyet.org/me7-logger/log/logcfg"
 	"go.nyet.org/me7-logger/record"
 )
 
-// Options is one logging run.
+// Options is one logging run. The definition is always the .ecu at MyECU
+// (me7info generate output); the logger does not read a flash bin.
 type Options struct {
-	Image     []byte
-	ImageName string
-	CorePath  string
-	NamesPath string
-	MeasPath  string
-	MapPath   string
-	AliasPath string
-	Cfg       logcfg.File
-	CfgPath   string
-	MyECU     string
-	SPS       int
-	Baud      int
-	One       bool
-	Clock     int
-	Scale     string
-	NoEcho    bool // see kwp.Session.NoEcho
+	Cfg   logcfg.File
+	MyECU string
+	SPS   int
+	Baud  int
+	// Count stops after this many samples. Negative means until cancel; 0 is
+	// connect/ident only (header, no data rows).
+	Count  int
+	NoEcho bool // see kwp.Session.NoEcho
 	// Session overrides File.Session when nonzero (--session). Zero keeps the
 	// .ecu value from generate (also zero means stock 0x81).
 	Session byte
-	// UserDir is an optional directory of overlay YAML. Empty means no overlay.
-	UserDir string
 	// Safe forces stock 0x23 sampling at 10400 (no handler, no baud switch).
 	Safe bool
-	// Handler is the path to the RAM handler binary (required unless Safe).
-	Handler string
+	// AbsTime writes clock-of-day TIME (HH:mm:ss.SSS); default is relative sec.ms.
+	AbsTime bool
+	// Align delays the first sample to the next wall-clock second.
+	Align bool
+	// NoHeader skips the ME7Logger comment block and three header rows.
+	NoHeader bool
+	// Verbose is stderr detail: 1 steps, 2 addresses/sizes, 3 hex dumps.
+	Verbose int
+	// Log receives verbose and SafeOnly warning lines. Nil uses os.Stderr.
+	Log io.Writer
 }
 
-// Run generates the definition, then dials the port and samples.
-// dial is not called when Connect is empty or generate fails.
+// Run loads the .ecu definition, then dials the port and samples.
+// dial is not called when Connect is empty or the definition fails.
 func Run(ctx context.Context, opt Options, dial func() (kwp.Port, error), w io.Writer) error {
-	res, err := generate.Generate(generate.Options{
-		Image: opt.Image, ImageName: opt.ImageName,
-		CorePath: opt.CorePath, NamesPath: opt.NamesPath, MeasPath: opt.MeasPath,
-		MapPath: opt.MapPath, AliasPath: opt.AliasPath,
-		Clock: opt.Clock, Scale: opt.Scale, UserDir: opt.UserDir,
-	})
+	f, err := definition(opt)
 	if err != nil {
 		return err
 	}
-	if opt.MyECU != "" {
-		if err := ecu.MergeMy(opt.MyECU, res.File); err != nil {
-			return err
-		}
-	}
-	if res.File.Connect == "" {
+	if f.Connect == "" {
 		return fmt.Errorf("ecu has no Connect value; set Connect in the .ecu or add the slow-init needle from config/units.yaml")
 	}
-
-	handlerPath := opt.Handler
-	if !opt.Safe && handlerPath == "" {
-		handlerPath = os.Getenv("ME7_HANDLER")
-	}
-	if !opt.Safe && handlerPath == "" {
-		return fmt.Errorf("handler path required (--handler or ME7_HANDLER); use --safe for stock 0x23 at 10400")
-	}
-	var handlerCode []byte
-	if !opt.Safe {
-		handlerCode, err = loadHandlerFile(handlerPath)
-		if err != nil {
-			return err
-		}
+	if f.SafeOnly && !opt.Safe {
+		opt.warn("SafeOnly: no Session 0x86; using stock 0x23 at 10400 (pass --safe to silence)")
+		opt.Safe = true
 	}
 
-	baud, err := resolveBaud(opt.Safe, opt.Baud, res.File.LogSpeed)
+	baud, err := resolveBaud(opt.Safe, opt.Baud, f.LogSpeed)
 	if err != nil {
 		return err
 	}
+	opt.vlog(1, "Connect=%s Session=0x%02X LogSpeed=%d wantBaud=%d",
+		f.Connect, sessionKind(f.Session, opt.Session), f.LogSpeed, baud)
 
-	blocks, cols, err := plan(res.File.Items, opt.Cfg)
+	blocks, cols, err := plan(f.Items, opt.Cfg)
 	if err != nil {
 		return err
-	}
-	var reqs []fastReq
-	var dataBytes int
-	if !opt.Safe {
-		reqs, dataBytes, err = planFast(blocks)
-		if err != nil {
-			return err
-		}
 	}
 
 	if dial == nil {
@@ -113,92 +84,118 @@ func Run(ctx context.Context, opt Options, dial func() (kwp.Port, error), w io.W
 		return err
 	}
 	defer port.Close()
-	sess := &kwp.Session{Port: port, Src: kwp.Tester, NoEcho: opt.NoEcho, Kind: sessionKind(res.File.Session, opt.Session)}
-	if err := connectSession(sess, res.File); err != nil {
+	sess := &kwp.Session{
+		Port: port, Src: kwp.Tester, NoEcho: opt.NoEcho,
+		Kind: sessionKind(f.Session, opt.Session), SoftContinue: f.SoftContinue,
+		Level3Add: f.SecurityAdd,
+	}
+	opt.vlog(1, "connecting")
+	if err := connectSession(sess, f); err != nil {
 		return err
 	}
-
-	logBaud := 10400
-	mode := "HM0"
-	note := identNote(res.File)
-	var inst *installedHandler
-	if !opt.Safe {
-		if baud == 56000 {
-			if err := sess.StartSessionBaud(0x86, kwp.BaudByte56000); err != nil {
-				if !errors.Is(err, kwp.ErrBaudRefused) {
-					return err
-				}
-				note += "ECU refused LogSpeed 56000; logging at 10400\n"
-			} else if err := port.SetBaud(56000); err != nil {
-				return err
-			} else {
-				sess.Tight = true
-				logBaud = 56000
-			}
-		}
-		inst, err = installHandler(sess, handlerCode)
-		if err != nil {
-			return err
-		}
-		defer func() { _ = inst.restore(sess) }()
-		sess.Pace()
-		if err := writeFastArrays(sess, reqs); err != nil {
-			return err
-		}
-		mode = "HM0-fast"
-	} else if res.File.LogSpeed != 0 && res.File.LogSpeed != 10400 {
-		note += fmt.Sprintf("ECU LogSpeed %d ignored with --safe; logging at 10400\n", res.File.LogSpeed)
+	opt.vlog(1, "connected tgt=0x%02X session=0x%02X soft=%v", sess.Tgt, sess.Active, f.SoftContinue)
+	if !opt.Safe && sess.Active != 0x86 {
+		opt.warn("Session 0x86 refused (active 0x%02X); stock 0x23 at 10400", sess.Active)
+		opt.Safe = true
 	}
 
 	sps := opt.SPS
 	if sps == 0 {
 		sps = opt.Cfg.SamplesPerSecond
 	}
+	ecuName := opt.Cfg.ECU
+	if ecuName == "" {
+		ecuName = "ecu"
+	}
+	note := identNote(f)
+
+	// Ident-only: connect + header, no handler / samples.
+	if opt.Count == 0 {
+		return writeCSVHeader(w, opt, ecuName, sps, 10400, "HM0", note, cols)
+	}
 	if sps < 1 || sps > 50 {
 		return fmt.Errorf("samples per second %d wants 1..50", sps)
 	}
-	ecuName := opt.Cfg.ECU
-	if ecuName == "" {
-		ecuName = opt.ImageName
-	}
-	vals := make([]float64, len(cols))
-	scratch := make([]byte, 254)
+
+	logBaud := 10400
+	mode := "HM0"
+	var reqs []fastReq
 	if !opt.Safe {
-		t0 := time.Now()
-		if err := sampleFast(sess, reqs, vals, scratch); err != nil {
+		var dataBytes int
+		reqs, dataBytes, err = planFast(blocks)
+		if err != nil {
 			return err
 		}
-		note += fmt.Sprintf("fast refresh: %d data bytes, %d request(s), %s\n",
-			dataBytes, len(reqs), time.Since(t0))
+		opt.vlog(2, "fast plan: %d block(s) -> %d data byte(s) in %d request(s)",
+			len(blocks), dataBytes, len(reqs))
+		if baud == 56000 {
+			opt.vlog(1, "request LogSpeed 56000 (session 0x86 baud 0x%02X)", kwp.BaudByte56000)
+			ok, err := raise56000(sess, port)
+			if err != nil {
+				return err
+			}
+			if !ok {
+				note += "ECU refused LogSpeed 56000; logging at 10400\n"
+				opt.vlog(1, "LogSpeed 56000 refused; stay at 10400")
+			} else {
+				logBaud = 56000
+				opt.vlog(1, "host baud 56000")
+			}
+		}
+		inst, err := installHandler(sess, opt)
+		if err != nil {
+			return err
+		}
+		defer func() { _ = inst.restore(sess) }()
+		sess.Pace()
+		opt.vlog(1, "write fast arrays")
+		if err := writeFastArrays(sess, reqs); err != nil {
+			return err
+		}
+		mode = "HM0-fast"
+	} else {
+		opt.vlog(1, "safe mode: stock 0x23 at 10400")
+		if f.LogSpeed != 0 && f.LogSpeed != 10400 {
+			note += fmt.Sprintf("ECU LogSpeed %d ignored with --safe; logging at 10400\n", f.LogSpeed)
+		}
 	}
-	if err := csvlog.WriteHeader(w, csvlog.Header{
-		ECUFile: ecuName, SPS: sps, Baud: logBaud, Mode: mode,
-		Started: time.Now(), IdentNote: note,
-	}, cols); err != nil {
+	opt.vlog(1, "mode=%s baud=%d", mode, logBaud)
+	if err := writeCSVHeader(w, opt, ecuName, sps, logBaud, mode, note, cols); err != nil {
 		return err
 	}
+
+	vals := make([]float64, len(cols))
+	scratch := make([]byte, 254)
 	row := make([]byte, 0, 4096)
 	start := time.Now()
+	if opt.Align {
+		start = start.Truncate(time.Second).Add(time.Second)
+		if err := waitUntil(ctx, start); err != nil {
+			return nil
+		}
+	}
 	period := time.Second / time.Duration(sps)
 	for i := 0; ; i++ {
 		if err := ctx.Err(); err != nil {
 			return nil
 		}
-		if opt.Safe || i > 0 {
-			if opt.Safe {
-				err = sample(sess, blocks, vals, scratch)
-			} else {
-				err = sampleFast(sess, reqs, vals, scratch)
-			}
-			if err != nil {
-				return err
-			}
+		if opt.Safe {
+			err = sample(sess, blocks, vals, scratch)
+		} else {
+			err = sampleFast(sess, reqs, vals, scratch)
 		}
-		row = csvlog.AppendRow(row[:0], time.Since(start).Seconds(), vals)
+		if err != nil {
+			return err
+		}
+		if opt.AbsTime {
+			row = csvlog.AppendAbsRow(row[:0], time.Now(), vals)
+		} else {
+			row = csvlog.AppendRow(row[:0], time.Since(start).Seconds(), vals)
+		}
 		if _, err := w.Write(row); err != nil {
 			return err
 		}
-		if opt.One {
+		if opt.Count >= 0 && i+1 >= opt.Count {
 			return nil
 		}
 		next := start.Add(time.Duration(i+1) * period)
@@ -206,6 +203,31 @@ func Run(ctx context.Context, opt Options, dial func() (kwp.Port, error), w io.W
 			return nil
 		}
 	}
+}
+
+func writeCSVHeader(w io.Writer, opt Options, ecuName string, sps, baud int, mode, note string, cols []csvlog.Col) error {
+	if opt.NoHeader {
+		return nil
+	}
+	return csvlog.WriteHeader(w, csvlog.Header{
+		ECUFile: ecuName, SPS: sps, Baud: baud, Mode: mode,
+		Started: time.Now(), IdentNote: note, AbsTime: opt.AbsTime,
+	}, cols)
+}
+
+// definition loads MyECU (with the my_ overlay).
+func definition(opt Options) (*ecu.File, error) {
+	if opt.MyECU == "" {
+		return nil, fmt.Errorf("wants ECUCharacteristics in the config")
+	}
+	f, err := ecu.Parse(opt.MyECU)
+	if err != nil {
+		return nil, err
+	}
+	if err := ecu.MergeMy(opt.MyECU, f); err != nil {
+		return nil, err
+	}
+	return f, nil
 }
 
 func resolveBaud(safe bool, optBaud, logSpeed int) (int, error) {
@@ -228,6 +250,21 @@ func resolveBaud(safe bool, optBaud, logSpeed int) (int, error) {
 	default:
 		return 0, fmt.Errorf("logging baud %d is not implemented; use 10400, 56000, or --safe", baud)
 	}
+}
+
+// raise56000 negotiates LogSpeed 56000. ok false means the ECU refused (stay 10400).
+func raise56000(s *kwp.Session, p kwp.Port) (ok bool, err error) {
+	if err := s.StartSessionBaud(0x86, kwp.BaudByte56000); err != nil {
+		if errors.Is(err, kwp.ErrBaudRefused) {
+			return false, nil
+		}
+		return false, err
+	}
+	if err := p.SetBaud(56000); err != nil {
+		return false, err
+	}
+	s.Tight = true
+	return true, nil
 }
 
 func identNote(f *ecu.File) string {
@@ -264,19 +301,35 @@ func connectSession(sess *kwp.Session, f *ecu.File) error {
 		if f.Fast != 0 {
 			target = f.Fast
 		}
-		if err := sess.FastInit(target); err != nil {
+		// NefMoto-style scan (0x10 then preferred); FastInit alone is one target.
+		if err := sess.FastConnect(target); err != nil {
 			return err
 		}
 		sess.Pace()
-		return sess.StartSession()
+		if err := sess.StartSession(); err != nil {
+			return err
+		}
+		return maybeUnlock(sess, f)
 	}
-	if _, err = sess.StartSlow(addr); err == nil || !f.DoubleSlow {
-		return err
+	if _, err = sess.StartSlow(addr); err != nil {
+		if !f.DoubleSlow {
+			return err
+		}
+		if err2 := sess.StartDoubleSlow(delay); err2 != nil {
+			return fmt.Errorf("connect failed; double slowinit also failed (%s): %w", rpm0, err)
+		}
 	}
-	if err2 := sess.StartDoubleSlow(delay); err2 == nil {
+	return maybeUnlock(sess, f)
+}
+
+// maybeUnlock tries SecurityAccess + 0x86 on SoftContinue layouts (EG/DQ).
+// Failure leaves Active unchanged so the caller can force stock 0x23.
+func maybeUnlock(sess *kwp.Session, f *ecu.File) error {
+	if !f.SoftContinue || sess.Active == 0x86 || sessionKind(f.Session, 0) != 0x86 {
 		return nil
 	}
-	return fmt.Errorf("connect failed; double slowinit also failed (%s): %w", rpm0, err)
+	_ = sess.UnlockDevelopment()
+	return nil
 }
 
 func parseConnect(s string) (fast bool, addr byte, err error) {
@@ -413,6 +466,21 @@ func sessionKind(fileSession, optSession byte) byte {
 		return optSession
 	}
 	return fileSession
+}
+
+func (opt Options) vlog(level int, format string, args ...any) {
+	if opt.Verbose < level {
+		return
+	}
+	opt.warn(format, args...)
+}
+
+func (opt Options) warn(format string, args ...any) {
+	w := opt.Log
+	if w == nil {
+		w = os.Stderr
+	}
+	fmt.Fprintf(w, "me7logger: "+format+"\n", args...)
 }
 
 // sample reads every block into scratch and fills dst. It does not allocate.

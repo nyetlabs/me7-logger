@@ -1,0 +1,19 @@
+package kwp
+
+import (
+	"testing"
+)
+
+// Live KW1281 F6 identity dump (when flash 0x23 / KWP 0x1A are unusable).
+// Run: ME7_BENCH=1 go test ./log/kwp -run TestLiveIdentProbe -v
+func TestLiveIdentProbe(t *testing.T) {
+	s, close := liveSession(t, 0)
+	defer close()
+	lines, err := s.ReadKW1281Ident()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, line := range lines {
+		t.Logf("F6[%d]=%q", i, line)
+	}
+}

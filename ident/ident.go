@@ -26,34 +26,56 @@ var (
 	pairRE = regexp.MustCompile(`(0\d{9}).{0,4}(1\d{9})`)
 )
 
+// RecordLen is the VAG part/engine/version ASCII block Find looks for.
+const RecordLen = 36
+
+// ParseRecord parses a 36-byte VAG ident record. ok is false when it does not match.
+func ParseRecord(rec []byte) (ID, bool) {
+	var id ID
+	if len(rec) < RecordLen {
+		return id, false
+	}
+	chunk := rec[:12]
+	if chunk[0] == ' ' || !asciiPart(chunk) {
+		return id, false
+	}
+	s := string(chunk)
+	if !partRE.MatchString(s) {
+		return id, false
+	}
+	eng := rec[12:32]
+	if !printable(eng) {
+		return id, false
+	}
+	e := string(eng)
+	if !strings.Contains(e, "/") && !strings.Contains(e, "VT") {
+		return id, false
+	}
+	ver := rec[32:36]
+	if !digits(ver) {
+		return id, false
+	}
+	id.PartNumber = s
+	id.EngineID = string(eng[:16])
+	id.SWVersion = string(ver)
+	return id, true
+}
+
+// Offset is the file offset of the first VAG ident record, or -1.
+func Offset(data []byte) int {
+	for i := 0; i+RecordLen <= len(data); i++ {
+		if _, ok := ParseRecord(data[i : i+RecordLen]); ok {
+			return i
+		}
+	}
+	return -1
+}
+
 // Find scans a flash image. Missing fields stay empty.
 func Find(data []byte) ID {
 	var id ID
-	for i := 0; i+36 <= len(data); i++ {
-		chunk := data[i : i+12]
-		if chunk[0] == ' ' || !asciiPart(chunk) {
-			continue
-		}
-		s := string(chunk)
-		if !partRE.MatchString(s) {
-			continue
-		}
-		eng := data[i+12 : i+32]
-		if !printable(eng) {
-			continue
-		}
-		e := string(eng)
-		if !strings.Contains(e, "/") && !strings.Contains(e, "VT") {
-			continue
-		}
-		ver := data[i+32 : i+36]
-		if !digits(ver) {
-			continue
-		}
-		id.PartNumber = s
-		id.EngineID = string(eng[:16])
-		id.SWVersion = string(ver)
-		break
+	if off := Offset(data); off >= 0 {
+		id, _ = ParseRecord(data[off : off+RecordLen])
 	}
 	lo, hi := 0x14000, 0x1A000
 	if hi > len(data) {

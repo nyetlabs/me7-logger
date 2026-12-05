@@ -1,14 +1,19 @@
 package logger
 
 import (
+	_ "embed"
 	"encoding/binary"
 	"fmt"
-	"os"
 
 	"go.nyet.org/me7-logger/log/kwp"
 )
 
+//go:embed handler.bin
+var embeddedHandler []byte
+
 const (
+	// handlerSeg is the CALLS/EXTS segment for code in 0x38xxxx (also KWP high byte).
+	// E228's table pointer is EXTP (page<<14)|(off&0x3fff); per-slot entries are CALLS.
 	handlerSeg     = 0x38
 	handlerCodeOff = 0x7B00
 	handlerTable   = 0x7A00
@@ -19,6 +24,14 @@ const (
 
 	bootromProbe = 0xE1B0
 )
+
+func init() {
+	if len(embeddedHandler) != handlerCodeLen ||
+		embeddedHandler[0] != 0xD7 || embeddedHandler[1] != 0x00 ||
+		embeddedHandler[2] != 0x38 || embeddedHandler[3] != 0x00 {
+		panic("embedded handler.bin corrupt")
+	}
+}
 
 type bootrom struct {
 	name     string
@@ -32,20 +45,6 @@ type bootrom struct {
 type installedHandler struct {
 	distPtr uint32
 	saved   [4]byte
-}
-
-func loadHandlerFile(path string) ([]byte, error) {
-	b, err := os.ReadFile(path)
-	if err != nil {
-		return nil, err
-	}
-	if len(b) != handlerCodeLen {
-		return nil, fmt.Errorf("handler %s: want %d bytes, got %d", path, handlerCodeLen, len(b))
-	}
-	if b[0] != 0xD7 || b[1] != 0x00 || b[2] != 0x38 || b[3] != 0x00 {
-		return nil, fmt.Errorf("handler %s: want D7 00 38 00 prefix", path)
-	}
-	return b, nil
 }
 
 func detectBootrom(s *kwp.Session) (bootrom, error) {
@@ -88,9 +87,17 @@ func buildDistTable() []byte {
 	tab := make([]byte, distEntries*4)
 	for i := 0; i < distEntries; i++ {
 		putNear(tab, i*4, handlerCodeOff)
-		putNear(tab, i*4+2, handlerSeg)
+		putNear(tab, i*4+2, handlerSeg) // CALLS segment 0x38 → 0x38xxxx
 	}
 	return tab
+}
+
+// tableFar is the EXTP far pointer for a linear address (NefMoto/ME7Logger).
+func tableFar(lin uint32) [4]byte {
+	var b [4]byte
+	putNear(b[:], 0, lin&0x3fff)
+	putNear(b[:], 2, (lin>>14)&0x3ff)
+	return b
 }
 
 func pacedWrite(s *kwp.Session, addr uint32, data []byte) error {
@@ -98,34 +105,50 @@ func pacedWrite(s *kwp.Session, addr uint32, data []byte) error {
 	return s.WriteMemory(addr, data)
 }
 
-func installHandler(s *kwp.Session, code []byte) (*installedHandler, error) {
+func installHandler(s *kwp.Session, opt Options) (*installedHandler, error) {
 	br, err := detectBootrom(s)
 	if err != nil {
 		return nil, err
 	}
+	opt.vlog(1, "bootrom %s", br.name)
+	opt.vlog(2, "bootrom dist=0x%X reqBuf=0x%X reqLen=0x%X resptype=0x%X",
+		br.distPtr, br.reqBuf, br.reqLen, br.resptype)
 	var org [4]byte
 	if err := s.ReadMemory(br.distPtr, 4, org[:]); err != nil {
 		return nil, fmt.Errorf("read distributor: %w", err)
 	}
+	opt.vlog(2, "distributor org % X", org[:])
 	params := buildParamBlock(br, org)
-	if err := pacedWrite(s, segAddr(handlerTable), buildDistTable()); err != nil {
-		return nil, fmt.Errorf("write table: %w", err)
+	opt.vlog(3, "params % X", params[:])
+	tab := buildDistTable()
+	writes := []struct {
+		what string
+		addr uint32
+		data []byte
+	}{
+		{"table", segAddr(handlerTable), tab},
+		{"params", segAddr(handlerParams), params[:]},
+		{"code", segAddr(handlerCodeOff), embeddedHandler},
 	}
-	if err := pacedWrite(s, segAddr(handlerParams), params[:]); err != nil {
-		return nil, fmt.Errorf("write params: %w", err)
+	for _, w := range writes {
+		opt.vlog(1, "write %s %d bytes @0x%X", w.what, len(w.data), w.addr)
+		if err := pacedWrite(s, w.addr, w.data); err != nil {
+			return nil, fmt.Errorf("write %s: %w", w.what, err)
+		}
 	}
-	if err := pacedWrite(s, segAddr(handlerCodeOff), code); err != nil {
-		return nil, fmt.Errorf("write code: %w", err)
-	}
-	swing := []byte{0x00, 0x7A, byte(handlerSeg), 0x00}
-	if err := pacedWrite(s, br.distPtr, swing); err != nil {
+	swing := tableFar(segAddr(handlerTable))
+	opt.vlog(1, "swing distributor @0x%X -> % X", br.distPtr, swing[:])
+	if err := pacedWrite(s, br.distPtr, swing[:]); err != nil {
 		return nil, fmt.Errorf("swing distributor: %w", err)
 	}
 	s.Pace()
+	opt.vlog(1, "probe handler (empty 0xBE)")
 	if err := s.ProbeHandler(); err != nil {
+		opt.vlog(1, "probe failed; restore distributor")
 		_ = s.WriteMemory(br.distPtr, org[:])
 		return nil, fmt.Errorf("probe handler: %w", err)
 	}
+	opt.vlog(1, "handler installed (%d bytes)", len(embeddedHandler))
 	return &installedHandler{distPtr: br.distPtr, saved: org}, nil
 }
 

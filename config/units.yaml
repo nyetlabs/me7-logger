@@ -31,6 +31,8 @@ connect:
   # exists; me7info writes session for 0x23 RAM logging (ME7Logger uses 0x86).
   session_needle: diag_session_86
   session: "0x86"
+  # SUBB #0x83 session switch (security-gated 0x85/0x86). SoftContinue in .ecu.
+  session_soft_needle: diag_session_soft
   kwp_key1: "0xEF"
   kwp_key2: "0x8F"
   prefer_address: "0x11"

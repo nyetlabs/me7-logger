@@ -1,0 +1,73 @@
+# KWP connect (ME7)
+
+What `me7info generate` puts in the `.ecu` and how `me7logger` opens the
+K-line. Day-to-day steps: [QUICKSTART.md](../QUICKSTART.md). Rates:
+[logging-rate.md](logging-rate.md).
+
+## What generate writes
+
+| Field | Meaning |
+| --- | --- |
+| `Connect` | Prefer slow address from the image table (`SLOW-0x11` or `SLOW-0x01`) |
+| `Session = 0x86` | Development session arm present → handler / LogSpeed path |
+| `SafeOnly = yes` | No `0x86` arm → stock `0x23` at 10400 only |
+| `SoftContinue` + `SecurityAdd` | Session may NRC; logger unlocks level 3 then retries `0x86` |
+| `DoubleSlowCapable` | Firmware can do cluster double-slowinit; **not** auto-`SLOW-0x00` |
+| `Fast` (comment / field) | Hint for `FAST-0xNN`; runtime FAST only if you set `Connect=FAST-*` |
+
+Generate never writes `Connect=SLOW-0x00`. Use `--connect` or edit the `.ecu`
+when the cluster blocks normal slow/fast init (engine stopped for that first
+connect).
+
+## Prefer slow address (`kwp11` vs `kwp01`)
+
+Images fall into two slow-table shapes (named by where KWP2000 lives):
+
+| Shape | Typical families | Prefer Connect | Notes |
+| --- | --- | --- | --- |
+| `kwp11*` | many **8D0**, **06A**, **4B0** ME7.1 | `SLOW-0x11` | `0x01` is KW1281; double slowinit (`SLOW-0x00`) only on this shape |
+| `kwp01*` | **8E0** ME7.5, many **4D1** / **4B0** DQ-class, **022** SoftContinue | `SLOW-0x01` | no `0x11` KWP row |
+
+Most cars log on the generated prefer address while running. Change Connect
+only when sync/keywords fail.
+
+Send the 5-baud address as **8N1** (or matching parity) so bit 7 stays clear;
+the ECU compares all 8 bits.
+
+## Fast init
+
+Standard 25 ms wake-up is widely accepted. The ECU still filters the
+**physical target** in the StartCommunication frame: wrong target → silent
+timeout (no reply). Generate’s fast hint is usually `0x10` or `0x01` by
+family; if prefer slow fails, try the listed `FAST-0xNN` (often `FAST-0x10`).
+
+## SoftContinue and level-3 SecurityAccess
+
+On SoftContinue layouts, `0x86` (and sometimes `0x85`) is gated by KWP
+`0x27`. The logger requests seed mode `0x03`, sends key mode `0x04`, then
+retries `0x86`.
+
+- Key is **seed + `SecurityAdd`** (from the flash). Generate fills `SecurityAdd`
+  when it can; the usual corpus value is **`0xA05B`**.
+- Wrong key → NRC **`0x37`** delay. Clear with a flasher **bootmode** path;
+  power cycle alone often does not.
+- Unlock can reach `0x86` while stock **`0x23` / `0x3D` still SNS**. Stay on
+  the handler (`0xBE`) path, or use a flash that implements stock memory
+  services.
+
+Corpus note: almost every SoftContinue image carries `SecurityAdd=0xA05B`. A
+rare SoftContinue hit without a usable addend has been seen on one **4B0** DA
+flash — regenerate and check the `.ecu`; unlock may need a manual
+`SecurityAdd` if you hit that case.
+
+## Cluster / double slowinit
+
+When the instrument cluster blocks prefer slow and fast:
+
+```bash
+me7info generate --connect SLOW-0x00 image.bin
+```
+
+RPM must be zero for that first connect; start the engine after logging
+starts. Optional `DoubleDelay` is in 100 ms units (default 12). Only meaningful
+on `kwp11*` images.

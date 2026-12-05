@@ -1,0 +1,15 @@
+# Bench flash images
+
+Committed ORI bins for live K-line bench tests when `ecu-corpus` is not
+available (shallow/empty submodule). Prefer `ecu-corpus/images/` when present;
+`log/logger` bench tests search both.
+
+Layout: `images/<STEM>.bin` (same stem naming as `ecu-corpus`).
+Add further on-hand inventory boxes the same way.
+
+Every prefer/fast bench run does `me7info generate` on the matched ORI (no
+committed `.ecu`). Force a bin with `ME7_BENCH_BIN=…`. Port globs include
+CH340 (`cu.usbserial*`, `cu.wchusbserial*`). `ME7_BENCH_NO_ECHO=1` when the
+adapter does not loop TX.
+
+Not a user sample pack. See [testdata/README.md](../README.md).

@@ -27,6 +27,8 @@ type Header struct {
 	Mode      string
 	Started   time.Time
 	IdentNote string
+	// AbsTime uses clock-of-day TIME (HH:mm:ss.SSS) instead of relative sec.ms.
+	AbsTime bool
 }
 
 // WriteHeader writes the comment block and the three header rows.
@@ -66,7 +68,11 @@ func WriteHeader(w io.Writer, h Header, cols []Col) error {
 		b = append(b, c.Name...)
 	}
 	b = append(b, '\n')
-	b = append(b, "sec.ms"...)
+	unit := "sec.ms"
+	if h.AbsTime {
+		unit = "HH:mm:ss.SSS"
+	}
+	b = append(b, unit...)
 	for _, c := range cols {
 		b = append(b, ',', ' ')
 		b = append(b, c.Unit...)
@@ -90,6 +96,16 @@ func fmtAppend(b []byte, format string, a int) []byte {
 // The buffer is reused by the caller so a row does not allocate when cap is enough.
 func AppendRow(buf []byte, t float64, vals []float64) []byte {
 	buf = strconv.AppendFloat(buf, t, 'f', 3, 64)
+	return appendVals(buf, vals)
+}
+
+// AppendAbsRow appends one sample with clock-of-day TIME (HH:mm:ss.SSS).
+func AppendAbsRow(buf []byte, at time.Time, vals []float64) []byte {
+	buf = at.AppendFormat(buf, "15:04:05.000")
+	return appendVals(buf, vals)
+}
+
+func appendVals(buf []byte, vals []float64) []byte {
 	for _, v := range vals {
 		buf = append(buf, ',', ' ')
 		buf = strconv.AppendFloat(buf, v, 'g', 8, 64)

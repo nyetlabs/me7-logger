@@ -5,7 +5,7 @@ Tools for Bosch ME7 engine control units, in Go, for macOS, Linux and Windows.
 | Program | Does | Reads | Writes |
 |---|---|---|---|
 | `me7info` | Locates measurements and calibration maps in a flash image, and copies a map catalog onto another image | `image.bin`, a reference catalog | ME7Logger `.ecu`, TunerPro `.xdf`, model JSON, Ghidra label TSV |
-| `me7logger` | Samples ECU RAM over the K-line diagnostic port | `image.bin`, `session.cfg` | CSV |
+| `me7logger` | Samples ECU RAM over the K-line diagnostic port | `session.cfg` + generated `.ecu` | CSV |
 
 Neither program writes flash or EEPROM. `me7info` never opens a serial port.
 
@@ -24,7 +24,7 @@ flowchart LR
   xdf --> tp[TunerPro]
   full --> tp
   ecufile --> cfg["session.cfg<br/>variables, sample rate"]
-  bin --> log["me7logger"]
+  ecufile --> log["me7logger"]
   cfg --> log
   cable[K-line cable] --- log
   log --> csv["logs/session_….csv"]
@@ -32,10 +32,11 @@ flowchart LR
 ```
 
 1. Read the flash image from the ECU with a flash tool. These programs don't read flash.
-2. `me7info generate image.bin` writes `ecus/image.ecu`, plus `image.xdf` beside the image when it locates calibration maps.
+2. `me7info generate image.bin` writes `ecus/image.ecu` (Connect, Session or SafeOnly, LogSpeed, measurements), plus `image.xdf` beside the image when it locates calibration maps. Use `--5120` here when needed; the logger does not take a bin.
 3. List the variables to log in `session.cfg`, pointing at `ecus/image.ecu`.
-4. `me7logger -p PORT --handler HANDLER.bin image.bin session.cfg`
-   writes `logs/session_<date>_<time>.csv` until Ctrl-C (`--tag` optional; `-o` appends / `-o -` stdout; `--safe` for stock `0x23` at 10400).
+4. `me7logger session.cfg` (sole USB cable, or `--usb N` / `-p PORT`)
+   writes `logs/session_<date>_<time>.csv` until Ctrl-C (`--tag` optional; `-o` appends / `-o -` stdout).
+   The `.ecu` is the logging contract. `Session=0x86` allows the embedded RAM handler at LogSpeed; `SafeOnly=yes` (or `--safe`) stays on stock `0x23` at 10400.
 
 If connect fails with the generated `.ecu` (no sync / keywords), see [QUICKSTART.md](QUICKSTART.md) Connect / double slowinit (`SLOW-0x00`); the engine must be stopped for that first connect.
 
@@ -70,11 +71,18 @@ flowchart TD
 
 ## How `me7logger` reads RAM
 
-Default path matches ME7Logger (handler + LogSpeed / `0xBE`); `--safe` is stock
-`0x23` at 10400. Flags and handler licensing: [QUICKSTART.md](QUICKSTART.md).
+With `Session=0x86` in the `.ecu`, the default path matches ME7Logger (embedded
+`log/logger/handler.bin` + LogSpeed / `0xBE`). `SafeOnly` or `--safe` is stock
+`0x23` at 10400. Flags: [QUICKSTART.md](QUICKSTART.md).
 
 - `SamplesPerSecond` in `session.cfg` is 1 to 50, default 10; `-s` overrides it.
-- `-1` reads one sample and stops, as a connection check.
+- `-c 0` connects and writes the ident header only (no handler; CSV stays
+  `10400`/`HM0`); `-1` / `-c N` stop after samples. `--abs-time`, `--align`,
+  and `--no-header` adjust TIME and CSV headers ([QUICKSTART.md](QUICKSTART.md)).
+- Typical SPS and how channel count affects rate:
+  [docs/logging-rate.md](docs/logging-rate.md).
+- Connect / Session / SoftContinue background:
+  [docs/kwp-connect.md](docs/kwp-connect.md).
 
 ## Configuration
 
@@ -123,4 +131,7 @@ Under heavy development, and history is rewritten often. Expect to `git reset --
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE). The embedded RAM handler
+(`log/logger/handler.bin`, from me7log) is GPLv3; see
+[log/logger/LICENSE.handler](log/logger/LICENSE.handler). Project-wide GPLv3
+is planned.

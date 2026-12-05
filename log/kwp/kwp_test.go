@@ -147,6 +147,123 @@ func TestSlowInitDrainsStaleNoiseAndEcho(t *testing.T) {
 	}
 }
 
+// skipBaud mirrors osPort: identical SetBaud is a no-op (macOS EINVAL).
+type skipBaud struct {
+	kwptest.Script
+	baud int
+	real int
+}
+
+func (p *skipBaud) SetBaud(baud int) error {
+	if baud == p.baud {
+		return nil
+	}
+	p.baud = baud
+	p.real++
+	return nil
+}
+
+func TestSlowInitSkipsRedundantSetBaud(t *testing.T) {
+	reads := [][]byte{
+		nil,    // soft drain quiet
+		{0x55}, // sync
+		{0xEF}, {0x8F}, {0x70}, {0xEE},
+		nil, {0x55}, {0xEF}, {0x8F}, {0x70}, {0xEE},
+	}
+	p := &skipBaud{
+		Script: kwptest.Script{Timeout: ErrTimeout, Reads: reads},
+		baud:   initBaud, // already at initBaud after Open
+	}
+	s := &Session{Port: p, Sleep: func(time.Duration) {}}
+	for i := 0; i < 2; i++ {
+		if _, _, _, err := s.SlowInit(0x11); err != nil {
+			t.Fatalf("init %d: %v", i, err)
+		}
+	}
+	if p.real != 0 {
+		t.Fatalf("real SetBaud calls %d, want 0 (skip same rate)", p.real)
+	}
+}
+
+func TestSlowInitOneSetBaudPerCall(t *testing.T) {
+	sp := &baudScript{
+		Script: kwptest.Script{Timeout: ErrTimeout, Reads: [][]byte{
+			nil, {0x55}, {0xEF}, {0x8F}, {0x70}, {0xEE},
+		}},
+	}
+	s := &Session{Port: sp, Sleep: func(time.Duration) {}}
+	if _, _, _, err := s.SlowInit(0x11); err != nil {
+		t.Fatal(err)
+	}
+	if len(sp.Bauds) != 1 || sp.Bauds[0] != initBaud {
+		t.Fatalf("Bauds %v, want one %d", sp.Bauds, initBaud)
+	}
+}
+
+type baudScript struct {
+	kwptest.Script
+	Bauds []int
+}
+
+func (p *baudScript) SetBaud(baud int) error {
+	p.Bauds = append(p.Bauds, baud)
+	return nil
+}
+
+// flushPort clears junk on ResetInputBuffer so soft drain never sees it.
+type flushPort struct {
+	kwptest.Nop
+	junk    []byte
+	reads   [][]byte
+	ri      int
+	flushed bool
+}
+
+func (p *flushPort) ResetInputBuffer() error {
+	p.junk = nil
+	p.flushed = true
+	return nil
+}
+
+func (p *flushPort) SetBaud(int) error { return nil }
+
+func (p *flushPort) Read(b []byte) (int, error) {
+	if len(p.junk) > 0 {
+		n := copy(b, p.junk)
+		p.junk = p.junk[n:]
+		return n, nil
+	}
+	if p.ri >= len(p.reads) {
+		return 0, ErrTimeout
+	}
+	chunk := p.reads[p.ri]
+	p.ri++
+	if chunk == nil {
+		return 0, ErrTimeout
+	}
+	return copy(b, chunk), nil
+}
+
+func (p *flushPort) Write(b []byte) (int, error) { return len(b), nil }
+
+func TestSlowInitHardFlush(t *testing.T) {
+	p := &flushPort{
+		junk:  []byte{0x00, 0x00, 0x00},
+		reads: [][]byte{nil, {0x55}, {0xEF}, {0x8F}, {0x70}, {0xEE}},
+	}
+	s := &Session{Port: p, Sleep: func(time.Duration) {}}
+	kb1, kb2, comp, err := s.SlowInit(0x11)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !p.flushed {
+		t.Fatal("ResetInputBuffer not called")
+	}
+	if kb1 != 0xEF || kb2 != 0x8F || comp != 0xEE {
+		t.Fatalf("got kb1=%02X kb2=%02X comp=%02X", kb1, kb2, comp)
+	}
+}
+
 func TestDefineLocalFrame(t *testing.T) {
 	var dst [8]byte
 	n := DefineByMemoryAddress(dst[:], 0xF0, 0x380100, 2)
@@ -187,6 +304,9 @@ func TestStartSessionKind(t *testing.T) {
 			if err := s.StartSession(); err != nil {
 				t.Fatal(err)
 			}
+			if s.Active != tc.want {
+				t.Fatalf("Active %02X want %02X", s.Active, tc.want)
+			}
 			var want [16]byte
 			wn, _ := Encode(want[:], 0x11, Tester, []byte{sidStartSession, tc.want})
 			if !bytes.Equal(p.wrote, want[:wn]) {
@@ -194,6 +314,49 @@ func TestStartSessionKind(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestStartSessionSoftContinue(t *testing.T) {
+	neg86 := replyFrame(t, []byte{sidNeg, sidStartSession, 0x33})
+	neg81 := replyFrame(t, []byte{sidNeg, sidStartSession, 0x12})
+	ok81 := replyFrame(t, []byte{sidStartSession + 0x40, SessionDefault})
+
+	t.Run("retry81", func(t *testing.T) {
+		p := &kwptest.Mem{Replies: [][]byte{neg86, ok81}, Timeout: ErrTimeout}
+		s := &Session{Port: p, Tgt: 0x11, Src: Tester, Kind: 0x86, SoftContinue: true, Sleep: func(time.Duration) {}}
+		if err := s.StartSession(); err != nil {
+			t.Fatal(err)
+		}
+		if s.Active != SessionDefault {
+			t.Fatalf("Active %02X", s.Active)
+		}
+	})
+	t.Run("bothNRC", func(t *testing.T) {
+		p := &kwptest.Mem{Replies: [][]byte{neg86, neg81}, Timeout: ErrTimeout}
+		s := &Session{Port: p, Tgt: 0x11, Src: Tester, Kind: 0x86, SoftContinue: true, Sleep: func(time.Duration) {}}
+		if err := s.StartSession(); err != nil {
+			t.Fatal(err)
+		}
+		if s.Active != 0 {
+			t.Fatalf("Active %02X", s.Active)
+		}
+	})
+	t.Run("hard", func(t *testing.T) {
+		p := &kwptest.Mem{Reply: neg86, Timeout: ErrTimeout}
+		s := &Session{Port: p, Tgt: 0x11, Src: Tester, Kind: 0x86, Sleep: func(time.Duration) {}}
+		err := s.StartSession()
+		n := AsNegResponse(err)
+		if n == nil || n.NRC != 0x33 {
+			t.Fatalf("%v", err)
+		}
+	})
+	t.Run("timeoutHard", func(t *testing.T) {
+		p := &kwptest.Mem{Timeout: ErrTimeout}
+		s := &Session{Port: p, Tgt: 0x11, Src: Tester, Kind: 0x86, SoftContinue: true, Sleep: func(time.Duration) {}}
+		if err := s.StartSession(); !errors.Is(err, ErrTimeout) {
+			t.Fatalf("%v", err)
+		}
+	})
 }
 
 func TestReadMemoryNoEchoAdapter(t *testing.T) {
@@ -231,6 +394,47 @@ func TestWriteMemoryFrame(t *testing.T) {
 	wn, _ := Encode(want[:], 0x11, Tester, []byte{sidWriteMemory, 0x38, 0x7B, 0x00, 3, 0xAA, 0xBB, 0xCC})
 	if !bytes.Equal(p.wrote, want[:wn]) {
 		t.Fatalf("wrote % X, want % X", p.wrote, want[:wn])
+	}
+}
+
+func TestWriteMemoryChunks(t *testing.T) {
+	ok := replyFrame(t, []byte{sidWriteMemPos})
+	p := &recPort{Mem: kwptest.Mem{
+		Replies: [][]byte{ok, ok},
+		Timeout: ErrTimeout,
+	}}
+	s := &Session{Port: p, Tgt: 0x11, Src: Tester, Sleep: func(time.Duration) {}}
+	const addr = uint32(0x387A00)
+	data := make([]byte, MaxWriteMemory+3)
+	if err := s.WriteMemory(addr, data); err != nil {
+		t.Fatal(err)
+	}
+	want := []struct {
+		addr uint32
+		n    int
+	}{
+		{addr, MaxWriteMemory},
+		{addr + uint32(MaxWriteMemory), 3},
+	}
+	off := 0
+	for i, w := range want {
+		_, _, pay, err := Decode(p.wrote[off:])
+		if err != nil {
+			t.Fatalf("chunk %d: %v", i, err)
+		}
+		need, _ := frameSize(p.wrote[off:])
+		off += need
+		if len(pay) < 5 || pay[0] != sidWriteMemory {
+			t.Fatalf("chunk %d pay % X", i, pay)
+		}
+		gotAddr := uint32(pay[1])<<16 | uint32(pay[2])<<8 | uint32(pay[3])
+		if gotAddr != w.addr || int(pay[4]) != w.n || len(pay) != 5+w.n {
+			t.Fatalf("chunk %d: addr=0x%X n=%d len=%d want 0x%X n=%d",
+				i, gotAddr, pay[4], len(pay)-5, w.addr, w.n)
+		}
+	}
+	if off != len(p.wrote) {
+		t.Fatalf("trailing %d bytes", len(p.wrote)-off)
 	}
 }
 
@@ -330,5 +534,28 @@ func TestTightWriteBurst(t *testing.T) {
 	wn, _ := Encode(want[:], 0x11, Tester, []byte{sidReadMemory, 0x38, 0x01, 0x00, 1})
 	if !bytes.Equal(p.wrote, want[:wn]) {
 		t.Fatalf("wrote % X want % X", p.wrote, want[:wn])
+	}
+}
+
+func TestUnlockDevelopmentMock(t *testing.T) {
+	seedPay := replyFrame(t, []byte{sidSecurityAccessPos, 0x03, 0x11, 0x22, 0x33, 0x44})
+	keyPay := replyFrame(t, []byte{sidSecurityAccessPos, 0x04})
+	ok86 := replyFrame(t, []byte{sidStartSession + 0x40, 0x86})
+	p := &recPort{Mem: kwptest.Mem{Replies: [][]byte{seedPay, keyPay, ok86}, Timeout: ErrTimeout}}
+	s := &Session{Port: p, Tgt: 0x11, Src: Tester, SoftContinue: true, Kind: 0x86, Level3Add: 0xA05B, Sleep: func(time.Duration) {}}
+	if err := s.UnlockDevelopment(); err != nil {
+		t.Fatal(err)
+	}
+	if s.Active != 0x86 {
+		t.Fatalf("Active %02X", s.Active)
+	}
+	wantKey := uint32(0x11223344) + 0xA05B
+	var want [16]byte
+	wn, _ := Encode(want[:], 0x11, Tester, []byte{
+		sidSecurityAccess, 0x04,
+		byte(wantKey >> 24), byte(wantKey >> 16), byte(wantKey >> 8), byte(wantKey),
+	})
+	if !bytes.Contains(p.wrote, want[:wn]) {
+		t.Fatalf("key write missing in % X want % X", p.wrote, want[:wn])
 	}
 }

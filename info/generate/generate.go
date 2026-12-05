@@ -4,6 +4,7 @@
 package generate
 
 import (
+	"bytes"
 	"encoding/binary"
 	"fmt"
 	"os"
@@ -146,6 +147,13 @@ func Generate(opt Options) (*Result, error) {
 			// Development-session arm present: ME7Logger uses 0x86 for 0x23 RAM read.
 			res.File.Session = names.Connect.Session
 		}
+		if n.Name == names.Connect.SessionSoftNeedle && len(labels) > 0 {
+			// Security-gated SID 0x10 switch: prefer 0x86 may NRC; soft-continue.
+			res.File.SoftContinue = true
+			if add, ok := level3SecurityAdd(opt.Image); ok {
+				res.File.SecurityAdd = add
+			}
+		}
 		for _, label := range labels {
 			if opcode.IsSubSelector(opt.Image, label) {
 				cases = append(cases, opcode.WalkSubSelector(opt.Image, label, opcode.FlashBase, dpp)...)
@@ -162,6 +170,10 @@ func Generate(opt Options) (*Result, error) {
 				cases = append(cases, opcode.WalkSelector(opt.Image, e.Off, opcode.FlashBase, dpp, e.Index, names.Selector, names.SelectorEnd, e.Finish)...)
 			}
 		}
+	}
+	if res.File.Session == 0 || res.File.Session == 0x81 {
+		res.File.SafeOnly = true
+		res.File.Session = 0
 	}
 	// A measurement needle's mem operand sits inside a case and takes that
 	// case's result type, bitmask, and address. The name and the scale stay
@@ -746,6 +758,30 @@ func stubNote(ms []config.Measure) string {
 		return ""
 	}
 	return fmt.Sprintf("%d measurement stubs not written; add needle_hex on the measurement in config/user", n)
+}
+
+// vagKeyTablePrefix is the first two LE dwords of the ASW VAG security table.
+var vagKeyTablePrefix = []byte{0x89, 0x12, 0x22, 0x0A, 0xA1, 0x90, 0x48, 0x14}
+
+// level3SecurityAdd finds seed+add for SoftContinue level-3 SecurityAccess
+// (dword at VAG key table + 0x160; last small nonzero addend wins).
+func level3SecurityAdd(img []byte) (uint32, bool) {
+	var add uint32
+	found := false
+	for off := 0; off < len(img); {
+		i := bytes.Index(img[off:], vagKeyTablePrefix)
+		if i < 0 {
+			break
+		}
+		i += off
+		if i+0x164 <= len(img) {
+			if v := binary.LittleEndian.Uint32(img[i+0x160:]); v > 0 && v < 0x10000 {
+				add, found = v, true
+			}
+		}
+		off = i + 1
+	}
+	return add, found
 }
 
 // WriteECU writes the characteristics file.

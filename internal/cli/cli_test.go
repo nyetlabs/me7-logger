@@ -28,10 +28,26 @@ func TestParse(t *testing.T) {
 		user := fs.StringP("user", "u", "", "")
 		err := fs.Parse(tc.args)
 		if (err == nil) != tc.ok {
-			t.Errorf("%q: err %v, want ok %v", tc.args, err, tc.ok)
+			t.Fatalf("%q: err %v, want ok %v", tc.args, err, tc.ok)
 		}
 		if err == nil && *user != "" && !fs.Changed("user") {
-			t.Errorf("%q: --user %q not marked changed", tc.args, *user)
+			t.Fatalf("%q: --user %q not marked changed", tc.args, *user)
 		}
+	}
+}
+
+func TestExpandCountShorthand(t *testing.T) {
+	got := ExpandCountShorthand([]string{"-vvv", "-p", "x", "--verbose"}, 'v')
+	want := []string{"-v", "-v", "-v", "-p", "x", "--verbose"}
+	if len(got) != len(want) {
+		t.Fatalf("%q", got)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("%q", got)
+		}
+	}
+	if ExpandCountShorthand([]string{"-vs", "-v"}, 'v')[0] != "-vs" {
+		t.Fatal("mixed short left alone")
 	}
 }
