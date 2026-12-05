@@ -4,7 +4,7 @@
 #   make test             go test ./...; ME7Info parity must be 100% (image tests skip without ecu-corpus/)
 #   make build            build/me7info, build/me7logger, build/me7parity, and build/config (user/ is kept)
 #   make version          git describe (tags vX.Y.Z and vX.Y.Z-rcN)
-#   make package          dist archives for macos, linux, and windows
+#   make package          dist archives; each OS on itself, Darwin on a Mac
 #   make install          after make build: me7info, me7logger, and config/ in PREFIX/lib/me7-logger, links in PREFIX/bin
 #                         (PREFIX=/usr/local; DESTDIR stages a package). me7parity is not installed.
 #   make uninstall        remove those and the links that point into them; config/user/ is kept
@@ -28,7 +28,9 @@ STATICCHECK := honnef.co/go/tools/cmd/staticcheck@latest
 .PHONY: all lint test build version package install uninstall bump corpus-bump xdfkit-bump check-pinned parity corpus clean help
 
 # Archive name uses macos; the Go port is darwin.
+# Darwin links IOKit, so those archives are built on a Mac. Other targets stay cgo off.
 PLATFORMS := darwin/amd64 darwin/arm64 linux/amd64 linux/arm64 windows/amd64
+HOST_GOOS ?= $(shell go env GOHOSTOS)
 
 # The binaries read config/ beside themselves. user/ is the reader's own, so
 # --delete leaves it alone.
@@ -65,7 +67,15 @@ version:
 
 # Each archive is me7info, me7logger, README.md, QUICKSTART.md, DEVELOPER.md, LICENSE, and config/.
 # macOS and Linux are tar.gz. Windows is zip.
+# USB listing on macOS links IOKit, so darwin uses cgo and a Mac host. Linux and Windows stay cgo off.
 package:
+	@case " $(PLATFORMS) " in \
+		*"darwin/"*) \
+			if [[ "$(HOST_GOOS)" != darwin ]]; then \
+				echo "darwin packages need a macOS host (IOKit cgo)" >&2; \
+				exit 1; \
+			fi ;; \
+	esac
 	@go list -m -f '{{.Version}}' go.nyet.org/xdfkit | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?$$' || \
 		echo 'warning: xdfkit is pinned to a pseudo-version, not a tag' >&2
 	rm -rf dist
@@ -75,16 +85,17 @@ package:
 	for spec in $(PLATFORMS); do \
 		goos=$${spec%/*}; \
 		arch=$${spec#*/}; \
+		cgo=0; \
 		os=$$goos; \
 		ext=; \
-		if [[ $$goos == darwin ]]; then os=macos; fi; \
+		if [[ $$goos == darwin ]]; then os=macos; cgo=1; fi; \
 		if [[ $$goos == windows ]]; then ext=.exe; fi; \
 		name=me7-logger-$(VERSION)-$$os-$$arch; \
 		stage=dist/$$name; \
 		rm -rf "$$stage"; \
 		mkdir -p "$$stage/config/user"; \
-		CGO_ENABLED=0 GOOS=$$goos GOARCH=$$arch go build -ldflags "-X main.version=$(VERSION)" -o "$$stage/me7info$$ext" ./cmd/me7info; \
-		CGO_ENABLED=0 GOOS=$$goos GOARCH=$$arch go build -ldflags "-X main.version=$(VERSION)" -o "$$stage/me7logger$$ext" ./cmd/me7logger; \
+		CGO_ENABLED=$$cgo GOOS=$$goos GOARCH=$$arch go build -ldflags "-X main.version=$(VERSION)" -o "$$stage/me7info$$ext" ./cmd/me7info; \
+		CGO_ENABLED=$$cgo GOOS=$$goos GOARCH=$$arch go build -ldflags "-X main.version=$(VERSION)" -o "$$stage/me7logger$$ext" ./cmd/me7logger; \
 		cp README.md QUICKSTART.md DEVELOPER.md LICENSE "$$stage/"; \
 		$(CONFIG_SYNC) "$$stage/config/"; \
 		awk 'NF && substr($$1,1,1) != "#" { exit } { print }' config/measurements.yaml > "$$stage/config/user/measurements.yaml"; \

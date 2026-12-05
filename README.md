@@ -121,7 +121,7 @@ Related projects:
 
 ## Releases
 
-`make package` writes `dist/`. Tag `vX.Y.Z` publishes it; `-rcN` is a prerelease.
+`make package` writes `dist/`. Tag `vX.Y.Z` builds each OS on that OS and publishes the archives; `-rcN` is a prerelease. Darwin needs a Mac because USB listing links IOKit.
 
 ## Warning
 

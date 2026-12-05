@@ -22,6 +22,10 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
       # Private corpus (xdfkit docs/corpus.md): short-lived token from the corpus GitHub App,
       # used for the ecu-corpus URL only; corpus tests become mandatory.
       - if: env.HAS_CORPUS == 'true'
@@ -40,10 +44,6 @@ jobs:
           git config --global url."https://x-access-token:${TOKEN}@github.com/nyetlabs/ecu-corpus".insteadOf https://github.com/nyetlabs/ecu-corpus
           git submodule update --init --checkout --depth 1 ecu-corpus
           echo XDFKIT_REQUIRE_CORPUS=1 >>"$GITHUB_ENV"
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: go.mod
-          cache: true
       - name: make test
         run: make test
       - name: me7parity
@@ -55,3 +55,18 @@ jobs:
           path: |
             build/me7info
             build/me7logger
+
+  # Darwin cgo compile. A tag calls this file as Release, so this stays off.
+  host:
+    if: github.workflow == 'Build'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: compile
+        run: go build ./cmd/me7info ./cmd/me7logger
