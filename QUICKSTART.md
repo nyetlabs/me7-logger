@@ -59,8 +59,9 @@ What rates and channel counts to expect (stock vs handler, 254-byte blocks):
 ## Connect
 
 Generate picks a normal slow address (`SLOW-0x11` or `SLOW-0x01`) from the
-image. Most cars log with that while running. Leave it alone unless connect
-fails. Background (prefer shapes, SoftContinue / SA, fast target):
+image table, or from the layout when that table is not in the file. Most cars
+log with that while running. Leave it alone unless connect fails. Background
+(prefer shapes, SoftContinue / SA, fast target):
 [docs/kwp-connect.md](docs/kwp-connect.md).
 
 When slow init fails (no sync / no keywords), often because the instrument

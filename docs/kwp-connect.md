@@ -8,7 +8,7 @@ K-line. Day-to-day steps: [QUICKSTART.md](../QUICKSTART.md). Rates:
 
 | Field | Meaning |
 | --- | --- |
-| `Connect` | Prefer slow address from the image table (`SLOW-0x11` or `SLOW-0x01`) |
+| `Connect` | `SLOW-0x11` or `SLOW-0x01` from the image table, or from the layout when that table is absent |
 | `Session = 0x86` | Development session arm present → handler / LogSpeed path |
 | `SafeOnly = yes` | No `0x86` arm → stock `0x23` at 10400 only |
 | `SoftContinue` + `SecurityAdd` | Session may NRC; logger unlocks level 3 then retries `0x86` |
@@ -27,6 +27,8 @@ Images fall into two slow-table shapes (named by where KWP2000 lives):
 | --- | --- | --- | --- |
 | `kwp11*` | many **8D0**, **06A**, **4B0** ME7.1 | `SLOW-0x11` | `0x01` is KW1281; double slowinit (`SLOW-0x00`) only on this shape |
 | `kwp01*` | **8E0** ME7.5, many **4D1** / **4B0** DQ-class, **022** SoftContinue | `SLOW-0x01` | no `0x11` KWP row |
+
+S11038 (07K external EPROM) has no 5-baud table in the image generate reads, so generate fills `SLOW-0x01` and stays on stock `0x23`.
 
 Most cars log on the generated prefer address while running. Change Connect
 only when sync/keywords fail.

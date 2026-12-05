@@ -133,7 +133,9 @@ Session and Connect (developer rules):
   still SNS stock `0x23`/`0x3D` after unlock; handler/`0xBE` or another flash.
   User summary: [docs/kwp-connect.md](docs/kwp-connect.md).
 - Multi-hit `slow_init_table` (e.g. layout `25E`): try each row until
-  `connect.Assess` / `Choose` succeeds.
+  `connect.Assess` / `Choose` succeeds. `connect.layout` in
+  `config/units.yaml` fills Connect when that needle leaves it empty.
+  S11038 is `SLOW-0x01` ([docs/kwp-connect.md](docs/kwp-connect.md)).
 - Ghidra labeled decompilation is authoritative for Connect/Session, not ME7Info
   oracle `.ecu` comments ([docs/ghidra/](docs/ghidra/)).
 - Generate never emits `Connect=SLOW-0x00`. It may set `DoubleSlowCapable` when

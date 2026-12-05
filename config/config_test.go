@@ -203,6 +203,9 @@ func TestShippedNames(t *testing.T) {
 	if n.Connect.SessionSoftNeedle != "diag_session_soft" {
 		t.Fatalf("session soft %+v", n.Connect)
 	}
+	if n.Connect.Layout["S11038"] != "SLOW-0x01" {
+		t.Fatalf("layout %+v", n.Connect.Layout)
+	}
 	if !n.Clock.Injection["te_w"] || n.Clock.KRKTE != "KRKTE" || n.Clock.Factors[40] != 1.0/250 || n.Clock.Factors[20] != 1.0/312.5 || n.Clock.Factors[24] != 1.0/375 || n.Clock.Factors[32] != n.Clock.Factors[20] {
 		t.Fatalf("%+v", n.Clock)
 	}

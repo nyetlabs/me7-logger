@@ -282,6 +282,8 @@ type Connect struct {
 	Prefer            byte
 	Fallback          byte
 	Fast              []byte
+	// Layout fills Connect when the slow-init needle leaves it empty.
+	Layout map[string]string
 }
 
 // Clock is the injection-time name list and the milliseconds-per-tick factors.
@@ -309,16 +311,17 @@ func LoadNames(path string) (Names, error) {
 	var raw struct {
 		MapName string `yaml:"map_name"`
 		Connect struct {
-			Slow              string   `yaml:"slow_init_needle"`
-			Fast              string   `yaml:"fast_init_needle"`
-			SessionNeedle     string   `yaml:"session_needle"`
-			SessionSoftNeedle string   `yaml:"session_soft_needle"`
-			Session           string   `yaml:"session"`
-			Key1              string   `yaml:"kwp_key1"`
-			Key2              string   `yaml:"kwp_key2"`
-			Prefer            string   `yaml:"prefer_address"`
-			Fallback          string   `yaml:"fallback_address"`
-			Targets           []string `yaml:"fast_targets"`
+			Slow              string            `yaml:"slow_init_needle"`
+			Fast              string            `yaml:"fast_init_needle"`
+			SessionNeedle     string            `yaml:"session_needle"`
+			SessionSoftNeedle string            `yaml:"session_soft_needle"`
+			Session           string            `yaml:"session"`
+			Key1              string            `yaml:"kwp_key1"`
+			Key2              string            `yaml:"kwp_key2"`
+			Prefer            string            `yaml:"prefer_address"`
+			Fallback          string            `yaml:"fallback_address"`
+			Targets           []string          `yaml:"fast_targets"`
+			Layout            map[string]string `yaml:"layout"`
 		} `yaml:"connect"`
 		Clock struct {
 			Default   int       `yaml:"default_mhz"`
@@ -367,6 +370,7 @@ func LoadNames(path string) (Names, error) {
 		}
 		n.Connect.Fast = append(n.Connect.Fast, b)
 	}
+	n.Connect.Layout = raw.Connect.Layout
 	n.Clock.DefaultMHz = raw.Clock.Default
 	n.Clock.KRKTE = raw.Clock.KRKTE
 	n.Clock.Injection = map[string]bool{}

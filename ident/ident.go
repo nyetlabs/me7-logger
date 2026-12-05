@@ -1,7 +1,8 @@
-// Package ident reads the ASCII identification record ME7 images carry:
-// a 12-byte part number, a 20-byte engine id (the .ecu keeps 16), and a
-// 4-digit software version, plus the 10-digit hardware and software numbers
-// stored between file offsets 0x14000 and 0x1A000.
+// Package ident reads the part, engine, and version. One tag-6 descriptor
+// pair (length 12, then length 4 at pointer+0x20) wins when the image has
+// exactly one. Otherwise Find walks for a 12-byte part, a 20-byte engine id
+// (the .ecu keeps 16), and a 4-digit version. Hardware and software numbers
+// are the 10-digit pair between file offsets 0x14000 and 0x1A000.
 package ident
 
 import (
@@ -55,10 +56,15 @@ func ParseRecord(rec []byte) (ID, bool) {
 	if !digits(ver) {
 		return id, false
 	}
-	id.PartNumber = s
-	id.EngineID = string(eng[:16])
-	id.SWVersion = string(ver)
-	return id, true
+	return banner(rec), true
+}
+
+func banner(rec []byte) ID {
+	return ID{
+		PartNumber: string(rec[:12]),
+		EngineID:   string(rec[12:28]),
+		SWVersion:  string(rec[32:36]),
+	}
 }
 
 // Offset is the file offset of the first VAG ident record, or -1.
@@ -74,7 +80,9 @@ func Offset(data []byte) int {
 // Find scans a flash image. Missing fields stay empty.
 func Find(data []byte) ID {
 	var id ID
-	if off := Offset(data); off >= 0 {
+	if d, ok := fromDescriptor(data); ok {
+		id = d
+	} else if off := Offset(data); off >= 0 {
 		id, _ = ParseRecord(data[off : off+RecordLen])
 	}
 	lo, hi := 0x14000, 0x1A000
@@ -88,6 +96,31 @@ func Find(data []byte) ID {
 		}
 	}
 	return id
+}
+
+// fromDescriptor is the one tag-6 pair. A second pair is not a table.
+func fromDescriptor(data []byte) (ID, bool) {
+	var id ID
+	n := 0
+	for i := 0; i+12 <= len(data); i++ {
+		if data[i] != 0x06 || data[i+1] != 0x0c || data[i+6] != 0x06 || data[i+7] != 0x04 {
+			continue
+		}
+		ptr := binary.LittleEndian.Uint16(data[i+2:])
+		page := binary.LittleEndian.Uint16(data[i+4:])
+		if binary.LittleEndian.Uint16(data[i+8:]) != ptr+0x20 || binary.LittleEndian.Uint16(data[i+10:]) != page {
+			continue
+		}
+		addr := uint32(page)<<14 | uint32(ptr)
+		if addr < romBase || int(addr-romBase)+RecordLen > len(data) {
+			continue
+		}
+		id = banner(data[addr-romBase:])
+		if n++; n > 1 {
+			return ID{}, false
+		}
+	}
+	return id, n == 1
 }
 
 func asciiPart(b []byte) bool {

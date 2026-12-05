@@ -282,6 +282,9 @@ func Generate(opt Options) (*Result, error) {
 	res.LayoutID = sel.LayoutID
 	res.Layout = sel.Block
 	res.MapShards = sel.Shards
+	if res.File.Connect == "" {
+		res.File.Connect = names.Connect.Layout[res.Layout]
+	}
 	sigs, err := opcode.ParseSigs(append([][]byte{sigBody}, sel.Parts...)...)
 	if err != nil {
 		return nil, err
