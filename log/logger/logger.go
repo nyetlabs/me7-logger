@@ -28,15 +28,21 @@ type Options struct {
 	MyECU string
 	SPS   int
 	Baud  int
-	// Count stops after this many samples. 0 means until cancel. One sets Count to 1.
+	// Count stops after this many samples. Negative means until cancel; 0 is
+	// connect/ident only (header, no data rows).
 	Count  int
-	One    bool
 	NoEcho bool // see kwp.Session.NoEcho
 	// Session overrides File.Session when nonzero (--session). Zero keeps the
 	// .ecu value from generate (also zero means stock 0x81).
 	Session byte
 	// Safe forces stock 0x23 sampling at 10400 (no handler, no baud switch).
 	Safe bool
+	// AbsTime writes clock-of-day TIME (HH:mm:ss.SSS); default is relative sec.ms.
+	AbsTime bool
+	// Align delays the first sample to the next wall-clock second.
+	Align bool
+	// NoHeader skips the ME7Logger comment block and three header rows.
+	NoHeader bool
 	// Verbose is stderr detail: 1 steps, 2 addresses/sizes, 3 hex dumps.
 	Verbose int
 	// Log receives verbose and SafeOnly warning lines. Nil uses os.Stderr.
@@ -69,16 +75,6 @@ func Run(ctx context.Context, opt Options, dial func() (kwp.Port, error), w io.W
 	if err != nil {
 		return err
 	}
-	var reqs []fastReq
-	var dataBytes int
-	if !opt.Safe {
-		reqs, dataBytes, err = planFast(blocks)
-		if err != nil {
-			return err
-		}
-		opt.vlog(2, "fast plan: %d block(s) -> %d data byte(s) in %d request(s)",
-			len(blocks), dataBytes, len(reqs))
-	}
 
 	if dial == nil {
 		return fmt.Errorf("no serial port")
@@ -103,11 +99,35 @@ func Run(ctx context.Context, opt Options, dial func() (kwp.Port, error), w io.W
 		opt.Safe = true
 	}
 
+	sps := opt.SPS
+	if sps == 0 {
+		sps = opt.Cfg.SamplesPerSecond
+	}
+	ecuName := opt.Cfg.ECU
+	if ecuName == "" {
+		ecuName = "ecu"
+	}
+	note := identNote(f)
+
+	// Ident-only: connect + header, no handler / samples.
+	if opt.Count == 0 {
+		return writeCSVHeader(w, opt, ecuName, sps, 10400, "HM0", note, cols)
+	}
+	if sps < 1 || sps > 50 {
+		return fmt.Errorf("samples per second %d wants 1..50", sps)
+	}
+
 	logBaud := 10400
 	mode := "HM0"
-	note := identNote(f)
-	var inst *installedHandler
+	var reqs []fastReq
 	if !opt.Safe {
+		var dataBytes int
+		reqs, dataBytes, err = planFast(blocks)
+		if err != nil {
+			return err
+		}
+		opt.vlog(2, "fast plan: %d block(s) -> %d data byte(s) in %d request(s)",
+			len(blocks), dataBytes, len(reqs))
 		if baud == 56000 {
 			opt.vlog(1, "request LogSpeed 56000 (session 0x86 baud 0x%02X)", kwp.BaudByte56000)
 			ok, err := raise56000(sess, port)
@@ -122,7 +142,7 @@ func Run(ctx context.Context, opt Options, dial func() (kwp.Port, error), w io.W
 				opt.vlog(1, "host baud 56000")
 			}
 		}
-		inst, err = installHandler(sess, opt)
+		inst, err := installHandler(sess, opt)
 		if err != nil {
 			return err
 		}
@@ -140,60 +160,42 @@ func Run(ctx context.Context, opt Options, dial func() (kwp.Port, error), w io.W
 		}
 	}
 	opt.vlog(1, "mode=%s baud=%d", mode, logBaud)
-
-	sps := opt.SPS
-	if sps == 0 {
-		sps = opt.Cfg.SamplesPerSecond
-	}
-	if sps < 1 || sps > 50 {
-		return fmt.Errorf("samples per second %d wants 1..50", sps)
-	}
-	ecuName := opt.Cfg.ECU
-	if ecuName == "" {
-		ecuName = "ecu"
-	}
-	vals := make([]float64, len(cols))
-	scratch := make([]byte, 254)
-	if !opt.Safe {
-		t0 := time.Now()
-		if err := sampleFast(sess, reqs, vals, scratch); err != nil {
-			return err
-		}
-		note += fmt.Sprintf("fast refresh: %d data bytes, %d request(s), %s\n",
-			dataBytes, len(reqs), time.Since(t0))
-	}
-	if err := csvlog.WriteHeader(w, csvlog.Header{
-		ECUFile: ecuName, SPS: sps, Baud: logBaud, Mode: mode,
-		Started: time.Now(), IdentNote: note,
-	}, cols); err != nil {
+	if err := writeCSVHeader(w, opt, ecuName, sps, logBaud, mode, note, cols); err != nil {
 		return err
 	}
+
+	vals := make([]float64, len(cols))
+	scratch := make([]byte, 254)
 	row := make([]byte, 0, 4096)
 	start := time.Now()
+	if opt.Align {
+		start = start.Truncate(time.Second).Add(time.Second)
+		if err := waitUntil(ctx, start); err != nil {
+			return nil
+		}
+	}
 	period := time.Second / time.Duration(sps)
 	for i := 0; ; i++ {
 		if err := ctx.Err(); err != nil {
 			return nil
 		}
-		if opt.Safe || i > 0 {
-			if opt.Safe {
-				err = sample(sess, blocks, vals, scratch)
-			} else {
-				err = sampleFast(sess, reqs, vals, scratch)
-			}
-			if err != nil {
-				return err
-			}
+		if opt.Safe {
+			err = sample(sess, blocks, vals, scratch)
+		} else {
+			err = sampleFast(sess, reqs, vals, scratch)
 		}
-		row = csvlog.AppendRow(row[:0], time.Since(start).Seconds(), vals)
+		if err != nil {
+			return err
+		}
+		if opt.AbsTime {
+			row = csvlog.AppendAbsRow(row[:0], time.Now(), vals)
+		} else {
+			row = csvlog.AppendRow(row[:0], time.Since(start).Seconds(), vals)
+		}
 		if _, err := w.Write(row); err != nil {
 			return err
 		}
-		n := opt.Count
-		if opt.One && n == 0 {
-			n = 1
-		}
-		if n > 0 && i+1 >= n {
+		if opt.Count >= 0 && i+1 >= opt.Count {
 			return nil
 		}
 		next := start.Add(time.Duration(i+1) * period)
@@ -201,6 +203,16 @@ func Run(ctx context.Context, opt Options, dial func() (kwp.Port, error), w io.W
 			return nil
 		}
 	}
+}
+
+func writeCSVHeader(w io.Writer, opt Options, ecuName string, sps, baud int, mode, note string, cols []csvlog.Col) error {
+	if opt.NoHeader {
+		return nil
+	}
+	return csvlog.WriteHeader(w, csvlog.Header{
+		ECUFile: ecuName, SPS: sps, Baud: baud, Mode: mode,
+		Started: time.Now(), IdentNote: note, AbsTime: opt.AbsTime,
+	}, cols)
 }
 
 // definition loads MyECU (with the my_ overlay).

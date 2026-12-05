@@ -41,7 +41,7 @@ sample with 0xBE. SafeOnly=yes in the .ecu (or --safe) uses stock 0x23
 at 10400. -b overrides LogSpeed. --session overrides .ecu Session.
 -v / -vv / -vvv increase stderr detail (connect, baud, handler install).
 Connect comes from the .ecu; there is no --connect flag.
--1/--one stops after one sample; -c/--count N stops after N samples.
+-c 0 is connect/ident only; omit -c to run until Ctrl-C.
 
 Commands:
   usb   list FTDI/CH340 cables (index type description serial); no connect
@@ -76,7 +76,10 @@ func run(args []string) error {
 	out := fs.StringP("output", "o", "", "csv output `<file>`, appended to; `-` for stdout (default logs/<cfg>_<date>_<time>.csv)")
 	tag := fs.String("tag", "", "suffix on the default log filename before `.csv`")
 	one := fs.BoolP("one", "1", false, "read one sample and stop (same as --count 1)")
-	count := fs.IntP("count", "c", 0, "read `<n>` samples and stop (0 = until Ctrl-C)")
+	count := fs.IntP("count", "c", 0, "read `<n>` samples and stop; 0 = ident only (omit for until Ctrl-C)")
+	absTime := fs.Bool("abs-time", false, "TIME as clock-of-day HH:mm:ss.SSS (default: relative sec.ms)")
+	align := fs.Bool("align", false, "delay first sample to the next wall-clock second")
+	noHeader := fs.Bool("no-header", false, "omit CSV comment block and header rows")
 	noEcho := fs.Bool("no-echo", false, "adapter does not echo transmitted bytes back; skip echo handling")
 	session := fs.String("session", "", "diagnostic `<session>` override (e.g. 0x86); empty uses .ecu Session, else stock 0x81")
 	safe := fs.Bool("safe", false, "stock 0x23 at 10400; skip RAM handler and LogSpeed switch")
@@ -117,16 +120,19 @@ func run(args []string) error {
 	if err != nil {
 		return err
 	}
-	sampleCount := *count
+	sampleCount := -1 // until Ctrl-C
+	if fs.Changed("count") {
+		if *count < 0 {
+			return fmt.Errorf("--count wants >= 0")
+		}
+		sampleCount = *count
+	}
 	if *one {
-		if sampleCount == 0 {
+		if sampleCount < 0 || sampleCount == 1 {
 			sampleCount = 1
-		} else if sampleCount != 1 {
+		} else {
 			return fmt.Errorf("--one and --count %d disagree", sampleCount)
 		}
-	}
-	if sampleCount < 0 {
-		return fmt.Errorf("--count wants >= 0")
 	}
 
 	cfg, err := logcfg.Load(cfgPath)
@@ -151,8 +157,9 @@ func run(args []string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 	return logger.Run(ctx, logger.Options{
-		Cfg: cfg, MyECU: myECU, SPS: *sps, Baud: *baud, Count: sampleCount, One: *one,
-		NoEcho: *noEcho, Session: sessionKind, Safe: *safe, Verbose: *verbose,
+		Cfg: cfg, MyECU: myECU, SPS: *sps, Baud: *baud, Count: sampleCount,
+		NoEcho: *noEcho, Session: sessionKind, Safe: *safe,
+		AbsTime: *absTime, Align: *align, NoHeader: *noHeader, Verbose: *verbose,
 	}, func() (kwp.Port, error) {
 		return kwp.Open(name)
 	}, w)

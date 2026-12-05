@@ -97,6 +97,7 @@ nmot
 rl
 ```
 
-`-1` / `--one` logs one sample and stops. `-c` / `--count N` logs N samples and
-stops. Add rows in `config/user/measurements.yaml` and `config/user/maps.yaml`;
-the comments there list the fields.
+`-1` / `--one` or `-c N` stop after samples (`-c 0` = connect/ident only; omit
+`-c` = until Ctrl-C). `--abs-time`, `--align`, and `--no-header` adjust TIME
+and CSV headers. Add rows in `config/user/measurements.yaml` and
+`config/user/maps.yaml`; the comments there list the fields.

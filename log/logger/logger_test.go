@@ -192,6 +192,40 @@ func TestSafeOnlyForcesSafe(t *testing.T) {
 	}
 }
 
+func TestCountZeroIdentOnly(t *testing.T) {
+	dir := t.TempDir()
+	ecuPath := writeStubECU(t, dir, "[Communication]\nConnect = FAST-0x10\n[Measurements]\n"+
+		"nmot, {Engine speed}, 0x00F88A, 2, 0xFFFF, {rpm}, 0, 0, 0.25, 0, {}\n")
+	c1 := make([]byte, 16)
+	nc1, _ := kwp.EncodePhysical(c1, 0x10, kwp.Tester, []byte{0xC1, 0xEF, 0x8F})
+	ok := make([]byte, 16)
+	nok, _ := kwp.Encode(ok, kwp.Tester, 0x10, []byte{0x50, 0x81})
+	p := &kwptest.Mem{
+		Replies: [][]byte{
+			append([]byte(nil), c1[:nc1]...),
+			append([]byte(nil), ok[:nok]...),
+		},
+		Timeout: kwp.ErrTimeout,
+	}
+	var csvBuf bytes.Buffer
+	err := Run(context.Background(), Options{
+		MyECU: ecuPath, Count: 0, Safe: true,
+		Cfg: logcfg.File{SamplesPerSecond: 10, Vars: []logcfg.Var{{Name: "nmot"}}},
+	}, func() (kwp.Port, error) { return p, nil }, &csvBuf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := csvBuf.String()
+	if !strings.Contains(text, "ECU identification requested") || !strings.Contains(text, "TimeStamp") {
+		t.Fatal(text)
+	}
+	lines := strings.Split(strings.TrimSuffix(text, "\n"), "\n")
+	last := lines[len(lines)-1]
+	if !strings.HasPrefix(last, `"TIME"`) {
+		t.Fatalf("want header-only, last=%q", last)
+	}
+}
+
 func TestSoftContinueForcesStock(t *testing.T) {
 	dir := t.TempDir()
 	ecuPath := writeStubECU(t, dir, "[Communication]\nConnect = FAST-0x10\nSession = 0x86\nSoftContinue = yes\n[Measurements]\n"+
@@ -410,6 +444,19 @@ func TestCSVShape(t *testing.T) {
 	}
 	if !strings.Contains(text, "sec.ms") || !strings.Contains(text, "EngineSpeed") {
 		t.Fatal(text)
+	}
+
+	var abs bytes.Buffer
+	if err := csvlog.WriteHeader(&abs, csvlog.Header{AbsTime: true, SPS: 1, Baud: 10400}, nil); err != nil {
+		t.Fatal(err)
+	}
+	abs.Write(csvlog.AppendAbsRow(nil, time.Date(2026, 12, 4, 15, 4, 5, 123000000, time.Local), []float64{1}))
+	got := abs.String()
+	if !strings.Contains(got, "HH:mm:ss.SSS") || strings.Contains(got, "sec.ms") {
+		t.Fatal(got)
+	}
+	if !strings.Contains(got, "15:04:05.123") {
+		t.Fatal(got)
 	}
 }
 
