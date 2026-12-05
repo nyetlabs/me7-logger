@@ -18,6 +18,8 @@ type File struct {
 	Connect string
 	Fast    byte
 	Session byte // diagnostic session for StartDiagnosticSession; 0 means stock 0x81
+	// SafeOnly means no Session 0x86 arm; me7logger defaults to stock 0x23.
+	SafeOnly bool
 	// DoubleSlow is firmware capability (KW1281@0x01 + KWP prefer). Not Connect=SLOW-0x00.
 	DoubleSlow bool
 	// DoubleDelay is 1-100 in units of 100 ms for SLOW-0x00; 0 means default 12 at runtime.
@@ -95,6 +97,8 @@ func applyKV(f *File, key, val, comment string) {
 		}
 	case "DoubleSlowCapable":
 		f.DoubleSlow = val == "1" || strings.EqualFold(val, "yes")
+	case "SafeOnly":
+		f.SafeOnly = val == "1" || strings.EqualFold(val, "yes")
 	case "LogSpeed":
 		if n, err := strconv.Atoi(val); err == nil {
 			f.LogSpeed = n
@@ -224,6 +228,8 @@ func (f *File) Bytes() []byte {
 	b.WriteString(hm)
 	if f.Session != 0 && f.Session != 0x81 {
 		fmt.Fprintf(&b, "Session      = 0x%02X\n", f.Session)
+	} else if f.SafeOnly {
+		b.WriteString("SafeOnly     = yes       ; no Session 0x86; me7logger defaults to stock 0x23\n")
 	}
 	if f.DoubleSlow {
 		b.WriteString("DoubleSlowCapable = yes  ; use Connect=SLOW-0x00 if cluster blocks prefer\n")

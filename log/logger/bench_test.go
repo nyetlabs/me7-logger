@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"go.nyet.org/me7-logger/ecu"
 	"go.nyet.org/me7-logger/ident"
 	"go.nyet.org/me7-logger/info/generate"
 	"go.nyet.org/me7-logger/log/csvlog"
@@ -23,86 +24,36 @@ import (
 //	ME7_BENCH unset     — run when a serial device answers
 //	ME7_BENCH=1         — require hardware (fail if missing / no answer)
 //	ME7_BENCH=0         — always skip
-//	ME7_BENCH_PORT      — force port (else first cu.usbserial* / ttyUSB*)
-//	ME7_BENCH_BIN       — skip PN probe; use this flash image path
+//	ME7_BENCH_PORT      — force port (else first FTDI/CH340 cu.*/ttyUSB*)
+//	ME7_BENCH_BIN       — skip PN probe; flash image for generate
+//	ME7_BENCH_NO_ECHO=1 — Session.NoEcho (CH340 adapters that do not loop TX)
 //
-// Flow: KW1281 F6 → PartNumber/SW → matching bin under testdata/bench/images
-// or ecu-corpus/images → generate.Generate (no oracle .ecu) → prefer sample.
-// Flash 0x23 / KWP 0x1A may not return identity; KW1281 F6 is the fallback.
+// Always: ORI bin → me7info generate → prefer or fast. No committed .ecu.
 
 func TestBenchPreferSafe(t *testing.T) {
 	require := benchRequired(t)
 	port := benchPortOnly(t, require)
-	roots := benchImageRoots(t)
+	f, name := benchGenerate(t, require, port)
+	benchPreferSample(t, require, port, f, name)
+}
 
-	img, name, part, ver := benchImage(t, require, port, roots)
-	t.Logf("PartNumber %s SW %s → %s (generate, no oracle .ecu)", part, ver, name)
+func TestBenchFast(t *testing.T) {
+	require := benchRequired(t)
+	port := benchPortOnly(t, require)
+	f, name := benchGenerate(t, require, port)
+	benchFastSample(t, require, port, f, name)
+}
 
-	// Bus idle after KW1281 EOC before prefer.
-	time.Sleep(3 * time.Second)
-
-	p, err := kwp.Open(port)
-	if err != nil {
-		benchFail(t, require, "open %q: %v", port, err)
-		return
-	}
-	defer p.Close()
-
-	res, err := generate.Generate(generate.Options{
-		Image: img, ImageName: name, Scale: "off",
-	})
+// benchGenerate loads a flash image (ME7_BENCH_BIN or KW1281→match) and runs generate.
+func benchGenerate(t *testing.T, require bool, port string) (*ecu.File, string) {
+	t.Helper()
+	img, name, part, ver := benchImage(t, require, port, benchImageRoots(t))
+	t.Logf("PartNumber %s SW %s → %s (generate)", part, ver, name)
+	res, err := generate.Generate(generate.Options{Image: img, ImageName: name, Scale: "off"})
 	if err != nil {
 		t.Fatalf("generate %s: %v", name, err)
 	}
-	if res.File.Connect == "" {
-		t.Fatalf("%s: generate produced empty Connect", name)
-	}
-
-	s := &kwp.Session{
-		Port: p, Src: kwp.Tester,
-		Kind: sessionKind(res.File.Session, 0),
-	}
-	if err := connectSession(s, res.File); err != nil {
-		benchFail(t, require, "connect %s: %v", res.File.Connect, err)
-		return
-	}
-
-	cfg := logcfg.File{
-		SamplesPerSecond: 10,
-		Vars:             []logcfg.Var{{Name: "nmot"}, {Name: "rl"}, {Name: "tmot"}},
-	}
-	blocks, cols, err := plan(res.File.Items, cfg)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	var out bytes.Buffer
-	if err := csvlog.WriteHeader(&out, csvlog.Header{
-		ECUFile: name, SPS: 10, Baud: 10400, Mode: "HM0",
-		Started: time.Now(), IdentNote: identNote(res.File),
-	}, cols); err != nil {
-		t.Fatal(err)
-	}
-	vals := make([]float64, len(cols))
-	scratch := make([]byte, 254)
-	start := time.Now()
-	for i := 0; i < 3; i++ {
-		if i > 0 {
-			s.Pace()
-		}
-		if err := sample(s, blocks, vals, scratch); err != nil {
-			t.Fatalf("sample %d: %v", i, err)
-		}
-		row := csvlog.AppendRow(nil, time.Since(start).Seconds(), vals)
-		if _, err := out.Write(row); err != nil {
-			t.Fatal(err)
-		}
-	}
-	text := out.String()
-	if !strings.Contains(text, "nmot") || !strings.Contains(text, "TimeStamp") {
-		t.Fatalf("csv shape:\n%s", text)
-	}
-	t.Logf("prefer/--safe on %s (%s):\n%s", port, name, text)
+	return res.File, name
 }
 
 func TestBenchBaudBounce(t *testing.T) {
@@ -122,14 +73,135 @@ func TestBenchBaudBounce(t *testing.T) {
 	}
 }
 
+// benchSettle waits out the post-session gap so the next init is not a false timeout.
+func benchSettle() { time.Sleep(5 * time.Second) }
+
+func benchNoEcho() bool { return os.Getenv("ME7_BENCH_NO_ECHO") == "1" }
+
+func benchConnect(t *testing.T, require bool, port string, f *ecu.File, name string) (kwp.Port, *kwp.Session) {
+	t.Helper()
+	if f.Connect == "" {
+		t.Fatalf("%s: empty Connect", name)
+	}
+	benchSettle()
+	p, err := kwp.Open(port)
+	if err != nil {
+		benchFail(t, require, "open %q: %v", port, err)
+		t.FailNow()
+	}
+	s := &kwp.Session{
+		Port: p, Src: kwp.Tester, Kind: sessionKind(f.Session, 0),
+		NoEcho: benchNoEcho(),
+	}
+	if err := connectSession(s, f); err != nil {
+		_ = p.Close()
+		benchFail(t, require, "connect %s: %v", f.Connect, err)
+		t.FailNow()
+	}
+	return p, s
+}
+
+func benchPlan(t *testing.T, f *ecu.File) ([]block, []csvlog.Col) {
+	t.Helper()
+	blocks, cols, err := plan(f.Items, logcfg.File{
+		SamplesPerSecond: 10,
+		Vars:             []logcfg.Var{{Name: "nmot"}, {Name: "rl"}, {Name: "tmot"}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return blocks, cols
+}
+
+func benchPreferSample(t *testing.T, require bool, port string, f *ecu.File, name string) {
+	t.Helper()
+	p, s := benchConnect(t, require, port, f, name)
+	defer p.Close()
+	blocks, cols := benchPlan(t, f)
+	text := benchCSV(t, s, name, 10400, "HM0", f, cols, func(vals []float64, scratch []byte) error {
+		return sample(s, blocks, vals, scratch)
+	})
+	t.Logf("prefer/--safe on %s (%s):\n%s", port, name, text)
+}
+
+func benchFastSample(t *testing.T, require bool, port string, f *ecu.File, name string) {
+	t.Helper()
+	p, s := benchConnect(t, require, port, f, name)
+	defer p.Close()
+	baud, err := resolveBaud(false, 0, f.LogSpeed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if baud == 56000 {
+		ok, err := raise56000(s, p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !ok {
+			baud = 10400
+		}
+	}
+	inst, err := installHandler(s, Options{})
+	if err != nil {
+		t.Fatalf("install: %v", err)
+	}
+	defer func() { _ = inst.restore(s) }()
+	blocks, cols := benchPlan(t, f)
+	reqs, _, err := planFast(blocks)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.Pace()
+	if err := writeFastArrays(s, reqs); err != nil {
+		t.Fatalf("fast arrays: %v", err)
+	}
+	text := benchCSV(t, s, name, baud, "HM0-fast", f, cols, func(vals []float64, scratch []byte) error {
+		return sampleFast(s, reqs, vals, scratch)
+	})
+	t.Logf("fast on %s (%s) baud=%d:\n%s", port, name, baud, text)
+}
+
+func benchCSV(t *testing.T, s *kwp.Session, name string, baud int, mode string, f *ecu.File, cols []csvlog.Col, take func([]float64, []byte) error) string {
+	t.Helper()
+	var out bytes.Buffer
+	if err := csvlog.WriteHeader(&out, csvlog.Header{
+		ECUFile: name, SPS: 10, Baud: baud, Mode: mode,
+		Started: time.Now(), IdentNote: identNote(f),
+	}, cols); err != nil {
+		t.Fatal(err)
+	}
+	vals := make([]float64, len(cols))
+	scratch := make([]byte, 254)
+	start := time.Now()
+	for i := 0; i < 3; i++ {
+		if i > 0 {
+			s.Pace()
+		}
+		if err := take(vals, scratch); err != nil {
+			t.Fatalf("sample %d: %v", i, err)
+		}
+		if _, err := out.Write(csvlog.AppendRow(nil, time.Since(start).Seconds(), vals)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	text := out.String()
+	if !strings.Contains(text, "nmot") || !strings.Contains(text, "TimeStamp") {
+		t.Fatalf("csv shape:\n%s", text)
+	}
+	return text
+}
+
 func benchImageRoots(t *testing.T) []string {
+	t.Helper()
+	return existingDirs(t, "testdata/bench/images", "ecu-corpus/images")
+}
+
+func existingDirs(t *testing.T, rels ...string) []string {
 	t.Helper()
 	root := repoRoot(t)
 	var dirs []string
-	for _, d := range []string{
-		filepath.Join(root, "testdata", "bench", "images"),
-		filepath.Join(root, "ecu-corpus", "images"),
-	} {
+	for _, rel := range rels {
+		d := filepath.Join(root, filepath.FromSlash(rel))
 		if st, err := os.Stat(d); err == nil && st.IsDir() {
 			dirs = append(dirs, d)
 		}
@@ -140,6 +212,9 @@ func benchImageRoots(t *testing.T) []string {
 func benchImage(t *testing.T, require bool, port string, roots []string) (img []byte, name, part, ver string) {
 	t.Helper()
 	if path := os.Getenv("ME7_BENCH_BIN"); path != "" {
+		if !filepath.IsAbs(path) {
+			path = filepath.Join(repoRoot(t), path)
+		}
 		img, err := os.ReadFile(path)
 		if err != nil {
 			t.Fatal(err)
@@ -147,14 +222,30 @@ func benchImage(t *testing.T, require bool, port string, roots []string) (img []
 		id := ident.Find(img)
 		return img, filepath.Base(path), strings.TrimSpace(id.PartNumber), id.SWVersion
 	}
+	part, ver = benchKW1281(t, require, port)
+	path := matchBenchBin(t, roots, part, ver)
+	if path == "" {
+		benchFail(t, require, "no bin for %s-%s under %v", part, ver, roots)
+		t.FailNow()
+	}
+	img, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return img, filepath.Base(path), part, ver
+}
 
+func benchKW1281(t *testing.T, require bool, port string) (part, ver string) {
+	t.Helper()
+	benchSettle()
 	p, err := kwp.Open(port)
 	if err != nil {
 		benchFail(t, require, "open %q: %v", port, err)
 		t.FailNow()
 	}
-	s := &kwp.Session{Port: p, Src: kwp.Tester}
-	lines, err := s.ReadKW1281Ident()
+	lines, err := (&kwp.Session{
+		Port: p, Src: kwp.Tester, NoEcho: benchNoEcho(),
+	}).ReadKW1281Ident()
 	_ = p.Close()
 	if err != nil {
 		benchFail(t, require, "KW1281 ident on %s: %v", port, err)
@@ -165,17 +256,7 @@ func benchImage(t *testing.T, require bool, port string, roots []string) (img []
 		benchFail(t, require, "no PartNumber in KW1281 F6 %q", lines)
 		t.FailNow()
 	}
-
-	path := matchBenchBin(t, roots, part, ver)
-	if path == "" {
-		benchFail(t, require, "no bin for %s-%s under %v", part, ver, roots)
-		t.FailNow()
-	}
-	img, err = os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return img, filepath.Base(path), part, ver
+	return part, ver
 }
 
 var (
@@ -203,7 +284,7 @@ func matchBenchBin(t *testing.T, roots []string, part, ver string) string {
 	if ver != "" {
 		stem = part + "-" + ver + ".bin"
 	}
-	var byName, byIdent []string
+	var byName []string
 	for _, root := range roots {
 		_ = filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
 			if err != nil || d.IsDir() || !strings.HasSuffix(path, ".bin") {
@@ -223,6 +304,7 @@ func matchBenchBin(t *testing.T, roots []string, part, ver string) string {
 	if len(byName) > 0 {
 		return byName[0] // roots order: testdata/bench before ecu-corpus
 	}
+	var byIdent []string
 	for _, root := range roots {
 		_ = filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
 			if err != nil || d.IsDir() || !strings.HasSuffix(path, ".bin") {
@@ -263,10 +345,10 @@ func benchPortOnly(t *testing.T, require bool) string {
 	t.Helper()
 	port := os.Getenv("ME7_BENCH_PORT")
 	if port == "" {
-		port = findBenchPort()
+		port = kwp.FindUSBSerial()
 	}
 	if port == "" {
-		benchFail(t, require, "no K-line serial device (set ME7_BENCH_PORT or plug in FTDI)")
+		benchFail(t, require, "no K-line serial device (set ME7_BENCH_PORT or plug in FTDI/CH340)")
 		t.FailNow()
 	}
 	return port
@@ -278,23 +360,6 @@ func benchFail(t *testing.T, require bool, format string, args ...any) {
 		t.Fatalf(format, args...)
 	}
 	t.Skipf(format, args...)
-}
-
-func findBenchPort() string {
-	var patterns []string
-	switch runtime.GOOS {
-	case "darwin":
-		patterns = []string{"/dev/cu.usbserial*", "/dev/cu.usbmodem*"}
-	default:
-		patterns = []string{"/dev/ttyUSB*", "/dev/ttyACM*"}
-	}
-	for _, pat := range patterns {
-		matches, _ := filepath.Glob(pat)
-		if len(matches) > 0 {
-			return matches[0]
-		}
-	}
-	return ""
 }
 
 func repoRoot(t *testing.T) string {

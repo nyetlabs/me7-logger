@@ -65,8 +65,8 @@ func TestConnectNeedles(t *testing.T) {
 	if res.File.Connect != "SLOW-0x11" || res.File.Fast != 0x10 {
 		t.Fatalf("connect %q fast %X", res.File.Connect, res.File.Fast)
 	}
-	if res.File.Session != 0x86 {
-		t.Fatalf("session %02X", res.File.Session)
+	if res.File.Session != 0x86 || res.File.SafeOnly {
+		t.Fatalf("session %02X safeOnly %v", res.File.Session, res.File.SafeOnly)
 	}
 }
 
@@ -87,6 +87,9 @@ func TestDoubleSlowCapableNoAutoConnect(t *testing.T) {
 	}
 	if res.File.Connect != "SLOW-0x11" || !res.File.DoubleSlow {
 		t.Fatalf("connect %q doubleSlow %v", res.File.Connect, res.File.DoubleSlow)
+	}
+	if !res.File.SafeOnly || res.File.Session != 0 {
+		t.Fatalf("want SafeOnly without Session, got session %02X safeOnly %v", res.File.Session, res.File.SafeOnly)
 	}
 	raw := string(res.File.Bytes())
 	if !strings.Contains(raw, "DoubleSlowCapable") || strings.Contains(raw, "Connect      = SLOW-0x00") {

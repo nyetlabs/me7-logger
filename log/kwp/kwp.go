@@ -37,8 +37,9 @@ const (
 	// DefineByAddress is ISO 14230-3 definitionMode for a memory address.
 	DefineByAddress = 0x02
 
-	// MaxWriteMemory is the max data bytes in one 0x3D request.
-	MaxWriteMemory = 251
+	// MaxWriteMemory is the max data bytes in one 0x3D request (ME7Logger
+	// uses 0x80; larger Tight bursts overrun FTDI RX while echo is pending).
+	MaxWriteMemory = 0x80
 	// MaxHandlerData is the max data bytes in one 0xBE response.
 	MaxHandlerData = 254
 
@@ -572,7 +573,8 @@ func (s *Session) verifyEcho(sent []byte, skip int) error {
 }
 
 func (s *Session) writeSpaced(frame []byte) error {
-	if s.Tight {
+	// Keep Tight bursts small so the adapter RX FIFO can hold the echo.
+	if s.Tight && len(frame) <= MaxWriteMemory {
 		_, err := s.Port.Write(frame)
 		return err
 	}

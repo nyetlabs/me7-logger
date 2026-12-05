@@ -7,15 +7,18 @@ A missing file uses the built-in copy.
 ```bash
 me7info probe image.bin       # one line per needle; --maps counts XDF maps
 me7info generate image.bin    # writes ecus/image.ecu, and image.xdf beside the image if maps are found
+me7info generate --5120 auto image.bin   # 5120 / mbar scaling belongs here (needs the bin)
 me7info generate --full-xdf image-full.xdf image.bin
 me7info place ref.json ref.bin dst.bin   # model on stdout, counts on stderr
-me7logger -p /dev/tty.usbserial --handler /path/to/fastlogging_ramhandler.bin \
-  image.bin session.cfg
+me7logger -p /dev/tty.usbserial session.cfg
 # logs/session_<date>_<time>.csv; --tag suffix; -o overrides (append); -o - stdout
+# no flash bin: ECUCharacteristics=.ecu is the contract
 ```
 
 Always run `me7info generate` on a known-good ORI bin of your own ECU. Do not
 use `testdata/` (parity only). This project does not ship `.ecu` packs.
+`me7logger` never reads a flash bin; regenerate the `.ecu` when detection or
+the image changes.
 
 Half-duplex adapters echo TX onto RX; that echo is verified by default. Use
 `--no-echo` when the adapter does not loop (for example separate K and L).
@@ -23,20 +26,24 @@ That is cable/host handling, not an `.ecu` field.
 
 ## Logging rate
 
-Default `me7logger` matches ME7Logger: install an external RAM handler and sample at
-`.ecu` `LogSpeed` (usually 56000). Pass `--handler <file>` or set `ME7_HANDLER`.
-The MIT release does not ship the handler; a build that does is GPLv3.
+When the `.ecu` has `Session = 0x86`, default `me7logger` matches ME7Logger:
+install the embedded RAM handler (GPLv3; `log/logger/LICENSE.handler`) and sample
+at `.ecu` `LogSpeed` (usually 56000).
 
 - `-b` overrides `LogSpeed` (10400 or 56000 for now).
 - `--safe` skips the handler and stays on stock `0x23` at 10400.
+- `SafeOnly = yes` in the `.ecu` (no Session 0x86 arm) forces the same stock
+  path and prints a short warning; pass `--safe` to silence it.
+- `-v` / `-vv` / `-vvv` print connect, baud, and handler-install steps on stderr.
 
-## Session
+## Session / SafeOnly
 
-- Generate writes `Session` under `[Communication]` when the image has a
-  development-session arm (common on `24BCD`-class layouts).
-- `me7logger` uses that for StartDiagnosticSession.
-- Stock shapes omit the line and stay on `0x81`.
-- `--session` overrides the `.ecu` value (ECU protocol, unlike `--no-echo`).
+- Generate writes `Session = 0x86` when the image has a development-session arm.
+- Otherwise it writes `SafeOnly = yes` (stock logging only).
+- `me7logger` uses `Session` for StartDiagnosticSession on the handler path.
+- `--session` overrides the `.ecu` Session value (ECU protocol, unlike `--no-echo`).
+- Some layouts still reject stock StartDiagnosticSession even with SafeOnly;
+  that soft-continue path is not implemented yet.
 
 ## Connect
 

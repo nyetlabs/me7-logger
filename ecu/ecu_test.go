@@ -50,6 +50,15 @@ func TestRoundTrip(t *testing.T) {
 	if strings.Contains(string(stock.Bytes()), "Session") {
 		t.Fatal("stock 0x81 Session should be omitted")
 	}
+	safeOnly := &File{Connect: "SLOW-0x01", SafeOnly: true}
+	rawSafe := string(safeOnly.Bytes())
+	if !strings.Contains(rawSafe, "SafeOnly     = yes") || strings.Contains(rawSafe, "Session      =") {
+		t.Fatalf("SafeOnly bytes: %s", rawSafe)
+	}
+	gotSafe, err := ParseBytes(safeOnly.Bytes())
+	if err != nil || !gotSafe.SafeOnly {
+		t.Fatalf("SafeOnly parse %v %+v", err, gotSafe)
+	}
 	if got.ID.HWNumber != "0261207143" || !strings.Contains(got.ID.PartNumber, "8D0907551M") {
 		t.Fatalf("id %+v", got.ID)
 	}

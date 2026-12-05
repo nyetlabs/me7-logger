@@ -2,8 +2,6 @@ package kwp
 
 import (
 	"os"
-	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -118,7 +116,10 @@ func liveSession(t *testing.T, idle time.Duration) (*Session, func()) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &Session{Port: p, Src: Tester, Kind: 0x86}, func() { _ = p.Close() }
+	return &Session{
+		Port: p, Src: Tester, Kind: 0x86,
+		NoEcho: os.Getenv("ME7_BENCH_NO_ECHO") == "1",
+	}, func() { _ = p.Close() }
 }
 
 func livePort(t *testing.T) string {
@@ -128,26 +129,10 @@ func livePort(t *testing.T) string {
 	}
 	port := os.Getenv("ME7_BENCH_PORT")
 	if port == "" {
-		port = findUSBSerial()
+		port = FindUSBSerial()
 	}
 	if port == "" {
 		t.Fatal("no port")
 	}
 	return port
-}
-
-func findUSBSerial() string {
-	var pats []string
-	if runtime.GOOS == "darwin" {
-		pats = []string{"/dev/cu.usbserial*", "/dev/cu.usbmodem*"}
-	} else {
-		pats = []string{"/dev/ttyUSB*", "/dev/ttyACM*"}
-	}
-	for _, pat := range pats {
-		m, _ := filepath.Glob(pat)
-		if len(m) > 0 {
-			return m[0]
-		}
-	}
-	return ""
 }

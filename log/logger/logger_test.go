@@ -84,19 +84,23 @@ func TestSessionKind(t *testing.T) {
 	}
 }
 
-func TestLogDoesNotDialWithoutConnect(t *testing.T) {
-	dir := t.TempDir()
-	yml := filepath.Join(dir, "core.yaml")
-	if err := os.WriteFile(yml, []byte("functions:\n  - name: nowhere\n    needle_hex: \"AA BB\"\n"), 0o644); err != nil {
+func writeStubECU(t *testing.T, dir, body string) string {
+	t.Helper()
+	path := filepath.Join(dir, "m.ecu")
+	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	return path
+}
+
+func TestLogDoesNotDialWithoutConnect(t *testing.T) {
+	dir := t.TempDir()
+	ecuPath := writeStubECU(t, dir, "[Communication]\n[Measurements]\n")
 	called := false
 	err := Run(context.Background(), Options{
-		Image:    []byte{0, 0, 0, 0},
-		CorePath: yml,
-		MapPath:  filepath.Join(dir, "missing.map"),
-		Cfg:      logcfg.File{SamplesPerSecond: 10},
-		Safe:     true,
+		MyECU: ecuPath,
+		Cfg:   logcfg.File{SamplesPerSecond: 10},
+		Safe:  true,
 	}, func() (kwp.Port, error) {
 		called = true
 		return nil, os.ErrNotExist
@@ -109,25 +113,14 @@ func TestLogDoesNotDialWithoutConnect(t *testing.T) {
 	}
 }
 
-func slowInitImage(t *testing.T) (yml string, img []byte, mapPath string) {
-	t.Helper()
-	dir := t.TempDir()
-	yml = filepath.Join(dir, "core.yaml")
-	body := "functions:\n  - name: slow_init_table\n    needle_hex: \"11 55 EF 8F\"\n"
-	if err := os.WriteFile(yml, []byte(body), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	img = make([]byte, 30)
-	img[0], img[1], img[2], img[3] = 0x11, 0x55, 0xEF, 0x8F
-	return yml, img, filepath.Join(dir, "missing.map")
-}
-
 func TestLogDialsAfterConnect(t *testing.T) {
-	yml, img, mapPath := slowInitImage(t)
+	dir := t.TempDir()
+	ecuPath := writeStubECU(t, dir, "[Communication]\nConnect = SLOW-0x11\nSession = 0x86\n[Measurements]\n")
 	called := false
 	err := Run(context.Background(), Options{
-		Image: img, CorePath: yml, MapPath: mapPath,
-		Cfg: logcfg.File{SamplesPerSecond: 10}, Safe: true,
+		MyECU: ecuPath,
+		Cfg:   logcfg.File{SamplesPerSecond: 10},
+		Safe:  true,
 	}, func() (kwp.Port, error) {
 		called = true
 		return nil, os.ErrNotExist
@@ -140,18 +133,94 @@ func TestLogDialsAfterConnect(t *testing.T) {
 	}
 }
 
-func TestLogRequiresHandler(t *testing.T) {
-	yml, img, mapPath := slowInitImage(t)
-	t.Setenv("ME7_HANDLER", "")
+func TestLogReadsECU(t *testing.T) {
+	dir := t.TempDir()
+	ecuPath := writeStubECU(t, dir, "[Communication]\nConnect = SLOW-0x11\n[Measurements]\n"+
+		"nmot, {Engine speed}, 0x00F88A, 2, 0xFFFF, {rpm}, 0, 0, 0.25, 0, {}\n")
+	called := false
 	err := Run(context.Background(), Options{
-		Image: img, CorePath: yml, MapPath: mapPath,
-		Cfg: logcfg.File{SamplesPerSecond: 10},
+		MyECU: ecuPath,
+		Cfg:   logcfg.File{SamplesPerSecond: 10, Vars: []logcfg.Var{{Name: "nmot"}}},
+		Safe:  true,
+	}, func() (kwp.Port, error) {
+		called = true
+		return nil, os.ErrNotExist
+	}, ioDiscard{})
+	if !called {
+		t.Fatal("expected dial from .ecu Connect")
+	}
+	if err == nil {
+		t.Fatal("expected dial error")
+	}
+}
+
+func TestLogRejectsMissingECU(t *testing.T) {
+	err := Run(context.Background(), Options{
+		Cfg:  logcfg.File{SamplesPerSecond: 10},
+		Safe: true,
 	}, func() (kwp.Port, error) {
 		t.Fatal("dialed")
 		return nil, os.ErrNotExist
 	}, ioDiscard{})
-	if err == nil || !strings.Contains(err.Error(), "handler") {
+	if err == nil || !strings.Contains(err.Error(), "ECUCharacteristics") {
 		t.Fatal(err)
+	}
+}
+
+func TestSafeOnlyForcesSafe(t *testing.T) {
+	dir := t.TempDir()
+	ecuPath := writeStubECU(t, dir, "[Communication]\nConnect = SLOW-0x11\nSafeOnly = yes\n[Measurements]\n"+
+		"nmot, {Engine speed}, 0x00F88A, 2, 0xFFFF, {rpm}, 0, 0, 0.25, 0, {}\n")
+	var buf bytes.Buffer
+	called := false
+	err := Run(context.Background(), Options{
+		MyECU: ecuPath,
+		Cfg:   logcfg.File{SamplesPerSecond: 10, Vars: []logcfg.Var{{Name: "nmot"}}},
+		Log:   &buf,
+	}, func() (kwp.Port, error) {
+		called = true
+		return nil, os.ErrNotExist
+	}, ioDiscard{})
+	if !called {
+		t.Fatal("expected dial")
+	}
+	if err == nil {
+		t.Fatal("expected dial error")
+	}
+	if !strings.Contains(buf.String(), "SafeOnly") {
+		t.Fatalf("want SafeOnly warning, got %q", buf.String())
+	}
+}
+
+func TestVlogLevels(t *testing.T) {
+	var buf bytes.Buffer
+	opt := Options{Verbose: 2, Log: &buf}
+	opt.vlog(1, "one")
+	opt.vlog(2, "two")
+	opt.vlog(3, "three")
+	s := buf.String()
+	if !strings.Contains(s, "one") || !strings.Contains(s, "two") || strings.Contains(s, "three") {
+		t.Fatal(s)
+	}
+}
+
+func TestLogUsesEmbeddedHandler(t *testing.T) {
+	dir := t.TempDir()
+	ecuPath := writeStubECU(t, dir, "[Communication]\nConnect = SLOW-0x11\nSession = 0x86\n[Measurements]\n"+
+		"nmot, {Engine speed}, 0x00F88A, 2, 0xFFFF, {rpm}, 0, 0, 0.25, 0, {}\n")
+	called := false
+	err := Run(context.Background(), Options{
+		MyECU: ecuPath,
+		Cfg:   logcfg.File{SamplesPerSecond: 10, Vars: []logcfg.Var{{Name: "nmot"}}},
+	}, func() (kwp.Port, error) {
+		called = true
+		return nil, os.ErrNotExist
+	}, ioDiscard{})
+	if !called {
+		t.Fatalf("expected dial with embedded handler: %v", err)
+	}
+	if err == nil {
+		t.Fatal("expected dial error")
 	}
 }
 
@@ -219,6 +288,14 @@ func TestBuildParamBlocks(t *testing.T) {
 	tab := buildDistTable()
 	if len(tab) != 160 || tab[0] != 0x00 || tab[1] != 0x7B || tab[2] != 0x38 || tab[3] != 0x00 {
 		t.Fatalf("table % X", tab[:4])
+	}
+	sw := tableFar(segAddr(handlerTable))
+	if sw != [4]byte{0x00, 0x3A, 0xE1, 0x00} {
+		t.Fatalf("swing % X", sw[:])
+	}
+	// stock 551: EXTP 0x206:0x2762 → 0x81A762
+	if got := tableFar(0x81A762); got != [4]byte{0x62, 0x27, 0x06, 0x02} {
+		t.Fatalf("stock % X", got[:])
 	}
 }
 

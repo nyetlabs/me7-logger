@@ -163,6 +163,10 @@ func Generate(opt Options) (*Result, error) {
 			}
 		}
 	}
+	if res.File.Session == 0 || res.File.Session == 0x81 {
+		res.File.SafeOnly = true
+		res.File.Session = 0
+	}
 	// A measurement needle's mem operand sits inside a case and takes that
 	// case's result type, bitmask, and address. The name and the scale stay
 	// on the measurement. The catalog still names every case no needle joined.

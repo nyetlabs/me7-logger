@@ -38,7 +38,7 @@ Stage new originals under `testdata/parity/incoming/` (gitignored except its REA
 
 ## Design
 
-`me7info` (`generate`, `probe`, `place`), `me7parity` (the report, plus `onboard` and `corpus`), and `me7logger` (`log`) share one Go module. `me7parity` reads `testdata/parity` and is not in the release. `generate` and `me7logger` locate items in the image as `record.Item` and `record.Map`. The `.ecu` writer reads those. `xdf.Model` converts the maps to an xdfkit model (file offsets, provenance origin `auto`). A cell and each axis take the DAMOS or A2L conversion for that name, role (cells, X, or Y), and storage width when those defs agree (`config/units.yaml`). A `_1_A` name with no sample takes the `_0_A` scale for that role and width. A clock name takes the factor for the image clock from `config/units.yaml`. A name those files do not agree on stays factor 1. xdfkit files the model with `Tuner` or `Categorize` and writes the XDF. `parity` reads the corpus definitions with xdfkit `canon` and `model`. me7-logger imports xdfkit; xdfkit never imports me7-logger.
+`me7info` (`generate`, `probe`, `place`), `me7parity` (the report, plus `onboard` and `corpus`), and `me7logger` share one Go module. `me7parity` reads `testdata/parity` and is not in the release. `generate` locates items in the image as `record.Item` and `record.Map`. The `.ecu` writer reads those (Connect, Session or SafeOnly, LogSpeed, measurements; `--5120` / clock apply here). `me7logger` reads only that `.ecu` (cfg `ECUCharacteristics` + `my_` overlay); it does not take a flash bin. `xdf.Model` converts the maps to an xdfkit model (file offsets, provenance origin `auto`). A cell and each axis take the DAMOS or A2L conversion for that name, role (cells, X, or Y), and storage width when those defs agree (`config/units.yaml`). A `_1_A` name with no sample takes the `_0_A` scale for that role and width. A clock name takes the factor for the image clock from `config/units.yaml`. A name those files do not agree on stays factor 1. xdfkit files the model with `Tuner` or `Categorize` and writes the XDF. `parity` reads the corpus definitions with xdfkit `canon` and `model`. me7-logger imports xdfkit; xdfkit never imports me7-logger.
 
 `me7info place` and `--5120`: [QUICKSTART.md](QUICKSTART.md) / [README.md](README.md).
 
@@ -116,8 +116,8 @@ Framing in `log/kwp`:
 Session and Connect (developer rules):
 
 - Needle `diag_session_86` locates StartDiagnosticSession `0x81`/`0x85`/`0x86`.
-  When it hits, generate writes `Session=0x86` for connect. Absent needle keeps
-  stock `0x81`. `--session` overrides.
+  When it hits, generate writes `Session=0x86`. Absent needle writes
+  `SafeOnly=yes` (no Session line). `--session` overrides Session only.
 - Multi-hit `slow_init_table` (e.g. layout `25E`): try each row until
   `connect.Assess` / `Choose` succeeds.
 - Ghidra labeled decompilation is authoritative for Connect/Session, not ME7Info
@@ -125,10 +125,12 @@ Session and Connect (developer rules):
 - Generate never emits `Connect=SLOW-0x00`. It may set `DoubleSlowCapable` when
   the slow table has KW1281 at `0x01` and KWP at prefer. Cluster need is
   vehicle-side — force via `--connect` / `.ecu` edit ([QUICKSTART.md](QUICKSTART.md)).
-- Default `me7logger` negotiates LogSpeed (56000 → `0x10 0x86` baud byte `0x63`),
-  installs the external handler (`--handler` / `ME7_HANDLER`), and samples with
-  `0xBE`. That baud request is separate from stock Session for Connect.
+- With `Session=0x86`, `me7logger` negotiates LogSpeed (56000 → `0x10 0x86`
+  baud byte `0x63`), installs the embedded RAM handler
+  (`log/logger/handler.bin`, GPLv3 from me7log; `LICENSE.handler`), and
+  samples with `0xBE`. There is no `--handler` override. `SafeOnly` or
   `--safe` keeps stock `0x23` at 10400 ([QUICKSTART.md](QUICKSTART.md)).
+  Host tree stays MIT until a project-wide GPLv3 switch.
 
 ## Parity
 

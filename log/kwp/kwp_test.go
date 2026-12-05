@@ -351,6 +351,47 @@ func TestWriteMemoryFrame(t *testing.T) {
 	}
 }
 
+func TestWriteMemoryChunks(t *testing.T) {
+	ok := replyFrame(t, []byte{sidWriteMemPos})
+	p := &recPort{Mem: kwptest.Mem{
+		Replies: [][]byte{ok, ok},
+		Timeout: ErrTimeout,
+	}}
+	s := &Session{Port: p, Tgt: 0x11, Src: Tester, Sleep: func(time.Duration) {}}
+	const addr = uint32(0x387A00)
+	data := make([]byte, MaxWriteMemory+3)
+	if err := s.WriteMemory(addr, data); err != nil {
+		t.Fatal(err)
+	}
+	want := []struct {
+		addr uint32
+		n    int
+	}{
+		{addr, MaxWriteMemory},
+		{addr + uint32(MaxWriteMemory), 3},
+	}
+	off := 0
+	for i, w := range want {
+		_, _, pay, err := Decode(p.wrote[off:])
+		if err != nil {
+			t.Fatalf("chunk %d: %v", i, err)
+		}
+		need, _ := frameSize(p.wrote[off:])
+		off += need
+		if len(pay) < 5 || pay[0] != sidWriteMemory {
+			t.Fatalf("chunk %d pay % X", i, pay)
+		}
+		gotAddr := uint32(pay[1])<<16 | uint32(pay[2])<<8 | uint32(pay[3])
+		if gotAddr != w.addr || int(pay[4]) != w.n || len(pay) != 5+w.n {
+			t.Fatalf("chunk %d: addr=0x%X n=%d len=%d want 0x%X n=%d",
+				i, gotAddr, pay[4], len(pay)-5, w.addr, w.n)
+		}
+	}
+	if off != len(p.wrote) {
+		t.Fatalf("trailing %d bytes", len(p.wrote)-off)
+	}
+}
+
 func TestProbeHandlerNRC(t *testing.T) {
 	for _, tc := range []struct {
 		name string
