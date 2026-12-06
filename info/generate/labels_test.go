@@ -34,14 +34,29 @@ func TestLabels(t *testing.T) {
 	want := []Label{
 		{0x380010, "nmot", 1, "speed", false},
 		{0x380010, "B_x", 0, "flag mask 0x200", true},
-		{0x800002, "one", 0, "me7info needle", false},
-		{0x800004, "two_800004", 0, "me7info needle", false},
-		{0x800006, "two_800006", 0, "me7info needle", false},
+		{0x800002, "one", 0, "me7info caller", false},
+		{0x800004, "two_800004", 0, "me7info caller", false},
+		{0x800006, "two_800006", 0, "me7info caller", false},
 		{0x810000, "KFX", 0, "map [%]", false},
 		{0x810100, "KFX_x", 0, "map", false},
 		{0x810200, "CWX", 2, "word", false},
 	}
 	if got := r.Labels(img, objs); !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %+v\nwant %+v", got, want)
+	}
+}
+
+func TestNeedleLabelComment(t *testing.T) {
+	ns, err := needle.Parse([]byte("data:\n- name: slow\n  needle_hex: \"11 22\"\nfunctions:\n- name: map_interp_table8\n  needle_hex: \"33 44\"\n- name: set_dpp\n  needle_hex: \"55 66\"\n- name: LDRPID_ldiopu\n  needle_hex: \"77 88\"\n"), "t")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, lb := range (&Result{Needles: ns, File: &ecu.File{}}).Labels([]byte{0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88}, nil) {
+		got = append(got, lb.Comment)
+	}
+	want := []string{"me7info needle", "me7info function", "me7info function", "me7info caller"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("%v", got)
 	}
 }

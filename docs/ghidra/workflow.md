@@ -7,7 +7,8 @@ are local; see [README.md](README.md).
 
 1. Ensure the image is in the headless Ghidra project (init if missing).
 2. Import labels from `me7info generate --labels` for that stem (or rebuild
-   the TSV if a measurement the finder needs is missing).
+   the TSV if a measurement the finder needs is missing). Locate Labels runs
+   that generate when `me7info` is installed.
 3. Only then probe bytes, twin a call, or decompile to close a name.
 
 ## Decompile once

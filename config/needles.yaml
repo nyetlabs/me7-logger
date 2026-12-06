@@ -27,9 +27,10 @@
 #               CALLS to each address is a hit. Replaces needle_hex.
 #
 # data          The label is a table or other bytes.
-# functions     The label is a function entry. map_interp_* is a shared
-#               interpolator. A caller is named module_entry and passes a map
-#               address. A measurement pattern belongs on the measurement row.
+# functions     The label is a function entry. map_interp_* and set_dpp are
+#               me7info function. Any other entry is a caller named
+#               module_entry (me7info caller) and passes a map address. Data
+#               is me7info needle. A measurement belongs on the measurement row.
 
 data:
   # First row of the 5-baud address table. Byte 0 is 0x01 or 0x11 (bit 4 masked).

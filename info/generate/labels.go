@@ -25,8 +25,9 @@ type Label struct {
 
 // Labels are the function entries and RAM items this result located on img,
 // and the bodies and axes of objs, the full XDF model of its maps. A needle
-// with several entries is NAME_ADDR. The first row with a name
-// (case-insensitive) wins. Rows sort by address with bit flags last.
+// with several entries is NAME_ADDR. needleComment sets the comment.
+// The first row with a name (case-insensitive) wins. Rows sort by address
+// with bit flags last.
 func (r *Result) Labels(img []byte, objs []*model.Object) []Label {
 	var out []Label
 	seen := map[string]bool{}
@@ -38,10 +39,12 @@ func (r *Result) Labels(img []byte, objs []*model.Object) []Label {
 	}
 	var names []string
 	entries := map[string][]uint32{}
+	comments := map[string]string{}
 	for _, n := range r.Needles {
 		if _, ok := entries[n.Name]; !ok {
 			names = append(names, n.Name)
 			entries[n.Name] = nil
+			comments[n.Name] = needleComment(n.Function, n.Name)
 		}
 		for _, e := range n.Labels(img) {
 			if addr := uint32(opcode.FlashBase + e); !slices.Contains(entries[n.Name], addr) {
@@ -51,7 +54,7 @@ func (r *Result) Labels(img []byte, objs []*model.Object) []Label {
 	}
 	for _, name := range names {
 		for _, addr := range entries[name] {
-			lb := Label{addr, name, 0, "me7info needle", false}
+			lb := Label{addr, name, 0, comments[name], false}
 			if len(entries[name]) > 1 {
 				lb.Name = fmt.Sprintf("%s_%06X", name, addr)
 			}
@@ -83,6 +86,18 @@ func (r *Result) Labels(img []byte, objs []*model.Object) []Label {
 		return !out[i].Bit && out[j].Bit
 	})
 	return out
+}
+
+// needleComment is the TSV comment for one needle. Callers are every
+// function needle except the interpolators and the DPP block.
+func needleComment(function bool, name string) string {
+	if !function {
+		return "me7info needle"
+	}
+	if strings.HasPrefix(name, "map_interp") || name == "set_dpp" {
+		return "me7info function"
+	}
+	return "me7info caller"
 }
 
 // cellSize is the byte or word width of a lone cell, else 0.
