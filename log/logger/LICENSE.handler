@@ -1,2 +1,4 @@
-The embedded RAM handler (`handler.bin` and preferred source under
-`handler/`) is BSD 2-Clause from me7log. See `handler/LICENSE`.
+The embedded RAM handler (handler.bin and source under handler/) is
+Copyright (C) 2023 prj and is licensed under the GNU General Public
+License, version 3 or any later version, with the rest of this
+repository. See ../../LICENSE and handler/LICENSE.

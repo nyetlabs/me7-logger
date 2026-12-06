@@ -8,11 +8,11 @@ Preferred source for the embedded blob
 | --- | --- |
 | `fastlogging_ramhandler.a66` | Upstream Keil A166 / µVision form |
 | `fastlogging_ramhandler.asm` | Alfred Arnold AS (`asl`) dialect — same opcodes |
-| `LICENSE` | BSD 2-Clause (me7log) |
+| `LICENSE` | GPLv3 (same as the repository) |
 
-License: **BSD 2-Clause** — [LICENSE](LICENSE). This tree does not
-relicense the handler as GPL. BSD-2 remains compatible if the rest of the
-repository later moves to GPLv3.
+License: GNU General Public License, version 3 or any later version.
+Copyright (C) 2023 prj. See [LICENSE](LICENSE) and the repository
+[LICENSE](../../../LICENSE).
 
 The checked-in `.bin` must match these sources; `logger` panics at init if
 the embed is the wrong length or lacks the expected `EXTS #038h` lead-in.

@@ -131,8 +131,10 @@ Under heavy development, and history is rewritten often. Expect to `git reset --
 
 ## License
 
-MIT, see [LICENSE](LICENSE). The embedded RAM handler
-(`log/logger/handler.bin` and source in
-[`log/logger/handler/`](log/logger/handler/), from me7log) is BSD 2-Clause;
-see [log/logger/handler/LICENSE](log/logger/handler/LICENSE). Project-wide
-GPLv3 is planned; BSD-2 stays compatible with that.
+GNU General Public License, version 3 or any later version. See
+[LICENSE](LICENSE).
+
+The embedded RAM handler (`log/logger/handler.bin`, source in
+[`log/logger/handler/`](log/logger/handler/)) is from
+[me7log](https://github.com/prj/me7log), Copyright (C) 2023 prj, under
+the same license.
