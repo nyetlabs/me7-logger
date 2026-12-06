@@ -9,6 +9,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/spf13/pflag"
@@ -30,10 +31,13 @@ var errAlreadyReported = errors.New("already reported")
 const helpDetail = `
 Sample RAM over KWP2000 and write CSV. Does not write flash or EEPROM.
 
-Requires session.cfg with ECUCharacteristics pointing at a .ecu from
-me7info generate. A flash bin is not accepted here; regenerate the .ecu
+Requires a cfg with ECUCharacteristics pointing at a .ecu from
+me7info generate. See examples/. A flash bin is not accepted here; regenerate the .ecu
 when Connect, Session/SafeOnly, LogSpeed, or measurements change
-(including --5120 on me7info).
+(including --5120 on me7info). The .ecu is the full measurement
+list. A cfg with no channels logs @Typical. @Boost in the cfg, or
+-g Boost, adds channels. --one with no channels logs @LTTrims once.
+--all logs every measurement, the same as @All.
 
 Default path matches ME7Logger when the .ecu has Session 0x86: LogSpeed
 (usually 56000), embedded RAM handler (log/logger/handler/),
@@ -75,7 +79,9 @@ func run(args []string) error {
 	baud := fs.IntP("baud", "b", 0, "`<baud>` override (10400 or 56000); default is .ecu LogSpeed")
 	out := fs.StringP("output", "o", "", "csv output `<file>`, appended to; `-` for stdout (default logs/<cfg>_<date>_<time>.csv)")
 	tag := fs.String("tag", "", "suffix on the default log filename before `.csv`")
-	one := fs.BoolP("one", "1", false, "read one sample and stop (same as --count 1)")
+	one := fs.BoolP("one", "1", false, "read one sample and stop (same as --count 1); with no channels, log @LTTrims")
+	group := fs.StringP("group", "g", "", "add `<groups>` for this run, comma-separated, for example Fuel")
+	all := fs.Bool("all", false, "log every measurement in the .ecu (same as @All)")
 	count := fs.IntP("count", "c", 0, "read `<n>` samples and stop; 0 = ident only (omit for until Ctrl-C)")
 	absTime := fs.Bool("abs-time", false, "TIME as clock-of-day HH:mm:ss.SSS (default: relative sec.ms)")
 	align := fs.Bool("align", false, "delay first sample to the next wall-clock second")
@@ -160,9 +166,24 @@ func run(args []string) error {
 		Cfg: cfg, MyECU: myECU, SPS: *sps, Baud: *baud, Count: sampleCount,
 		NoEcho: *noEcho, Session: sessionKind, Safe: *safe,
 		AbsTime: *absTime, Align: *align, NoHeader: *noHeader, Verbose: *verbose,
+		Groups: splitGroups(*group), One: *one, All: *all,
 	}, func() (kwp.Port, error) {
 		return kwp.Open(name)
 	}, w)
+}
+
+func splitGroups(s string) []string {
+	if s == "" {
+		return nil
+	}
+	var out []string
+	for _, p := range strings.Split(s, ",") {
+		p = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(p), "@"))
+		if p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
 func cmdUSB(stdout, stderr io.Writer) error {

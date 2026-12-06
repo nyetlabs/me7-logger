@@ -1,0 +1,156 @@
+package config
+
+import (
+	"fmt"
+
+	"gopkg.in/yaml.v3"
+)
+
+// Member is one Bosch name in a log group. Optional names that this image
+// does not have are skipped.
+type Member struct {
+	Name     string
+	Optional bool
+}
+
+// Groups is the log-channel index from groups.yaml. Of lists the groups a
+// name belongs to, in file order. By lists members in file order.
+// Every expands to each measurement in the .ecu. Quiet skips a missing name.
+type Groups struct {
+	Of    map[string][]string
+	By    map[string][]Member
+	Every map[string]bool
+	Quiet map[string]bool
+}
+
+// LoadGroups reads groups.yaml. An empty path uses the shipped file.
+func LoadGroups(path string) (Groups, error) {
+	b, err := Read(path, GroupsFile)
+	if err != nil {
+		return Groups{}, err
+	}
+	return ParseGroups(b, GroupsFile)
+}
+
+// ParseGroups parses groups.yaml text. name is used in errors.
+func ParseGroups(b []byte, name string) (Groups, error) {
+	var doc yaml.Node
+	if err := yaml.Unmarshal(b, &doc); err != nil {
+		return Groups{}, fmt.Errorf("%s: %w", name, err)
+	}
+	if len(doc.Content) != 1 || doc.Content[0].Kind != yaml.MappingNode {
+		return Groups{}, fmt.Errorf("%s: expected a map", name)
+	}
+	var groupsNode, optNode, quietNode *yaml.Node
+	root := doc.Content[0]
+	for i := 0; i+1 < len(root.Content); i += 2 {
+		k, v := root.Content[i], root.Content[i+1]
+		switch k.Value {
+		case "groups":
+			groupsNode = v
+		case "optional":
+			optNode = v
+		case "quiet":
+			quietNode = v
+		default:
+			return Groups{}, fmt.Errorf("%s: unknown field %s", name, k.Value)
+		}
+	}
+	if groupsNode == nil || groupsNode.Kind != yaml.MappingNode {
+		return Groups{}, fmt.Errorf("%s: missing groups", name)
+	}
+	optional := map[string]bool{}
+	if optNode != nil {
+		names, err := yamlNames(optNode, name, "optional")
+		if err != nil {
+			return Groups{}, err
+		}
+		for _, n := range names {
+			if optional[n] {
+				return Groups{}, fmt.Errorf("%s: optional %s repeated", name, n)
+			}
+			optional[n] = true
+		}
+	}
+	g := Groups{
+		Of: map[string][]string{}, By: map[string][]Member{},
+		Every: map[string]bool{}, Quiet: map[string]bool{},
+	}
+	used := map[string]bool{}
+	for i := 0; i+1 < len(groupsNode.Content); i += 2 {
+		group := groupsNode.Content[i].Value
+		if group == "" {
+			return Groups{}, fmt.Errorf("%s: empty group name", name)
+		}
+		if _, ok := g.By[group]; ok {
+			return Groups{}, fmt.Errorf("%s: group %s repeated", name, group)
+		}
+		names, err := yamlNames(groupsNode.Content[i+1], name, group)
+		if err != nil {
+			return Groups{}, err
+		}
+		if len(names) == 0 {
+			return Groups{}, fmt.Errorf("%s: group %s is empty", name, group)
+		}
+		if len(names) == 1 && names[0] == "*" {
+			g.By[group] = []Member{}
+			g.Every[group] = true
+			continue
+		}
+		seen := map[string]bool{}
+		var members []Member
+		for _, n := range names {
+			if n == "*" {
+				return Groups{}, fmt.Errorf("%s: %s mixes * with names", name, group)
+			}
+			if seen[n] {
+				return Groups{}, fmt.Errorf("%s: %s lists %s twice", name, group, n)
+			}
+			seen[n] = true
+			if optional[n] {
+				used[n] = true
+			}
+			members = append(members, Member{Name: n, Optional: optional[n]})
+			g.Of[n] = append(g.Of[n], group)
+		}
+		g.By[group] = members
+	}
+	if quietNode != nil {
+		names, err := yamlNames(quietNode, name, "quiet")
+		if err != nil {
+			return Groups{}, err
+		}
+		for _, n := range names {
+			if _, ok := g.By[n]; !ok {
+				return Groups{}, fmt.Errorf("%s: quiet group %s is unknown", name, n)
+			}
+			if g.Quiet[n] {
+				return Groups{}, fmt.Errorf("%s: quiet %s repeated", name, n)
+			}
+			g.Quiet[n] = true
+		}
+	}
+	for n := range optional {
+		if !used[n] {
+			return Groups{}, fmt.Errorf("%s: optional %s is not in a group", name, n)
+		}
+	}
+	if len(g.By) == 0 {
+		return Groups{}, fmt.Errorf("%s: no groups", name)
+	}
+	return g, nil
+}
+
+func yamlNames(n *yaml.Node, file, what string) ([]string, error) {
+	if n.Kind != yaml.SequenceNode {
+		return nil, fmt.Errorf("%s: %s must be a list", file, what)
+	}
+	out := make([]string, 0, len(n.Content))
+	for _, c := range n.Content {
+		if c.Kind != yaml.ScalarNode || c.Value == "" {
+			return nil, fmt.Errorf("%s: %s has an empty name", file, what)
+		}
+		out = append(out, c.Value)
+	}
+	return out, nil
+}

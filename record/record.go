@@ -17,6 +17,9 @@ type Item struct {
 	Comment    string
 	Guessed    bool
 	ResultType int
+	// Groups are the log groups that include this name. The logger fills
+	// them from config/groups.yaml. The .ecu writer does not emit them.
+	Groups []string
 }
 
 // FormatEq renders A and B. Normal: A * X - B. Inverse: A / (X - B).

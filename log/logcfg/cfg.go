@@ -1,5 +1,5 @@
 // Package logcfg reads an ME7Logger log configuration: the .ecu file name,
-// the sample rate, and one variable name per line.
+// the sample rate, variable names, and @ groups.
 package logcfg
 
 import (
@@ -20,6 +20,7 @@ type File struct {
 	ECU              string
 	SamplesPerSecond int
 	Vars             []Var
+	Groups           []string
 }
 
 // Parse parses cfg text. SamplesPerSecond defaults to 10.
@@ -28,7 +29,17 @@ func Parse(text string) (File, error) {
 	for _, line := range strings.Split(text, "\n") {
 		line = strings.TrimRight(line, "\r")
 		trim := strings.TrimSpace(line)
-		if trim == "" || strings.HasPrefix(trim, ";") || strings.HasPrefix(trim, "#") {
+		if trim == "" || strings.HasPrefix(trim, ";") || strings.HasPrefix(trim, "#") || strings.HasPrefix(trim, "[") {
+			continue
+		}
+		if strings.HasPrefix(trim, "@") {
+			g := strings.TrimSpace(trim[1:])
+			if i := strings.IndexAny(g, " \t{;"); i >= 0 {
+				g = strings.TrimSpace(g[:i])
+			}
+			if g != "" {
+				f.Groups = append(f.Groups, g)
+			}
 			continue
 		}
 		if k, v, ok := kv(trim); ok {

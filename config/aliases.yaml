@@ -94,6 +94,7 @@ aliases:
   perfmax_w: 'MAX-Load'
   plsol: BoostPressureDesired_8  # was BoostPressureDesired
   plsol_w: BoostPressureDesired
+  ps_w: ME7L ps_w
   pu: BaroPressure_8  # was BaroPressure
   pu_w: BaroPressure
   pus_w: BaroPressure

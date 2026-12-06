@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"go.nyet.org/me7-logger/config"
 	"go.nyet.org/me7-logger/ecu"
 	"go.nyet.org/me7-logger/log/csvlog"
 	"go.nyet.org/me7-logger/log/kwp"
@@ -47,6 +48,12 @@ type Options struct {
 	Verbose int
 	// Log receives verbose and SafeOnly warning lines. Nil uses os.Stderr.
 	Log io.Writer
+	// Groups are -g names, appended after the cfg groups.
+	Groups []string
+	// One selects @LTTrims when the cfg and Groups name nothing.
+	One bool
+	// All logs every measurement in the .ecu. Same as @All.
+	All bool
 }
 
 // Run loads the .ecu definition, then dials the port and samples.
@@ -71,7 +78,21 @@ func Run(ctx context.Context, opt Options, dial func() (kwp.Port, error), w io.W
 	opt.vlog(1, "Connect=%s Session=0x%02X LogSpeed=%d wantBaud=%d",
 		f.Connect, sessionKind(f.Session, opt.Session), f.LogSpeed, baud)
 
-	blocks, cols, err := plan(f.Items, opt.Cfg)
+	groups, err := config.LoadGroups("")
+	if err != nil {
+		return err
+	}
+	stampGroups(f.Items, groups)
+	vars, warns, err := expand(f.Items, opt.Cfg, groups, opt.Groups, opt.One, opt.All)
+	for _, w := range warns {
+		opt.vlog(1, "%s", w)
+	}
+	if err != nil {
+		return err
+	}
+	cfg := opt.Cfg
+	cfg.Vars = vars
+	blocks, cols, err := plan(f.Items, cfg)
 	if err != nil {
 		return err
 	}
@@ -401,6 +422,115 @@ type block struct {
 	addr uint32
 	size int
 	vars []placed
+}
+
+func stampGroups(items []record.Item, g config.Groups) {
+	for i := range items {
+		if names := g.Of[items[i].Name]; len(names) > 0 {
+			items[i].Groups = append([]string(nil), names...)
+		}
+	}
+}
+
+// expand selects columns. Explicit cfg names come first, then cfg groups,
+// then extra (-g). The first selection of a name wins. all adds every
+// measurement. An empty selection logs LTTrims when one is set, otherwise
+// Typical.
+func expand(items []record.Item, cfg logcfg.File, g config.Groups, extra []string, one, all bool) ([]logcfg.Var, []string, error) {
+	byName := map[string]record.Item{}
+	for _, it := range items {
+		byName[it.Name] = it
+	}
+	seen := map[string]bool{}
+	var out []logcfg.Var
+	var warns []string
+	addName := func(name, alias string) error {
+		if _, ok := g.By[name]; ok {
+			return fmt.Errorf("%s is a group; write @%s in the cfg, or pass -g %s", name, name, name)
+		}
+		if seen[name] {
+			return nil
+		}
+		if _, ok := byName[name]; !ok {
+			return fmt.Errorf("variable %s is not in the ecu file", name)
+		}
+		seen[name] = true
+		out = append(out, logcfg.Var{Name: name, Alias: alias})
+		return nil
+	}
+	addEvery := func() {
+		n := len(out)
+		for _, it := range items {
+			if seen[it.Name] {
+				continue
+			}
+			seen[it.Name] = true
+			out = append(out, logcfg.Var{Name: it.Name})
+		}
+		if len(out) == n && len(items) == 0 {
+			warns = append(warns, "All added no columns")
+		}
+	}
+	addGroup := func(group string) error {
+		if _, ok := g.By[group]; !ok {
+			return fmt.Errorf("unknown group %s", group)
+		}
+		if g.Every[group] {
+			addEvery()
+			return nil
+		}
+		n := len(out)
+		for _, m := range g.By[group] {
+			if seen[m.Name] {
+				continue
+			}
+			if _, ok := byName[m.Name]; !ok {
+				if !m.Optional && !g.Quiet[group] {
+					warns = append(warns, fmt.Sprintf("%s: %s is not in the ecu file", group, m.Name))
+				}
+				continue
+			}
+			seen[m.Name] = true
+			out = append(out, logcfg.Var{Name: m.Name})
+		}
+		if len(out) == n {
+			warns = append(warns, fmt.Sprintf("%s added no columns", group))
+		}
+		return nil
+	}
+	for _, v := range cfg.Vars {
+		if err := addName(v.Name, v.Alias); err != nil {
+			return nil, warns, err
+		}
+	}
+	for _, group := range cfg.Groups {
+		if err := addGroup(group); err != nil {
+			return nil, warns, err
+		}
+	}
+	for _, group := range extra {
+		if err := addGroup(group); err != nil {
+			return nil, warns, err
+		}
+	}
+	if all {
+		if err := addGroup("All"); err != nil {
+			return nil, warns, err
+		}
+	}
+	if len(out) == 0 {
+		group := "Typical"
+		if one {
+			group = "LTTrims"
+		}
+		if err := addGroup(group); err != nil {
+			return nil, warns, err
+		}
+	}
+	if len(out) == 0 {
+		return nil, warns, fmt.Errorf("no variables selected")
+	}
+	return out, warns, nil
 }
 
 func plan(items []record.Item, cfg logcfg.File) ([]block, []csvlog.Col, error) {

@@ -5,7 +5,7 @@ Tools for Bosch ME7 engine control units, in Go, for macOS, Linux and Windows.
 | Program | Does | Reads | Writes |
 |---|---|---|---|
 | `me7info` | Locates measurements and calibration maps in a flash image, and copies a map catalog onto another image | `image.bin`, a reference catalog | ME7Logger `.ecu`, TunerPro `.xdf`, model JSON, Ghidra label TSV |
-| `me7logger` | Samples ECU RAM over the K-line diagnostic port | `session.cfg` + generated `.ecu` | CSV |
+| `me7logger` | Samples ECU RAM over the K-line diagnostic port | cfg + generated `.ecu` | CSV |
 
 Neither program writes flash or EEPROM. `me7info` never opens a serial port.
 
@@ -23,7 +23,7 @@ flowchart LR
   gen -.->|--labels| labels["labels.tsv<br/>Ghidra labels"]
   xdf --> tp[TunerPro]
   full --> tp
-  ecufile --> cfg["session.cfg<br/>variables, sample rate"]
+  ecufile --> cfg["pull.cfg<br/>groups and names"]
   ecufile --> log["me7logger"]
   cfg --> log
   cable[K-line cable] --- log
@@ -33,16 +33,16 @@ flowchart LR
 
 1. Read the flash image from the ECU with a flash tool. These programs don't read flash.
 2. `me7info generate image.bin` writes `ecus/image.ecu` (Connect, Session or SafeOnly, LogSpeed, measurements), plus `image.xdf` beside the image when it locates calibration maps. Use `--5120` here when needed; the logger does not take a bin.
-3. List the variables to log in `session.cfg`, pointing at `ecus/image.ecu`.
-4. `me7logger session.cfg` (sole USB cable, or `--usb N` / `-p PORT`)
-   writes `logs/session_<date>_<time>.csv` until Ctrl-C (`--tag` optional; `-o` appends / `-o -` stdout).
-   The `.ecu` is the logging contract. `Session=0x86` allows the embedded RAM handler at LogSpeed; `SafeOnly=yes` (or `--safe`) stays on stock `0x23` at 10400.
+3. Copy [examples/pull.cfg](examples/pull.cfg) and point `ECUCharacteristics` at `ecus/image.ecu`. The `.ecu` is the full measurement list. The cfg chooses channels (`@Boost`, or a Bosch name). A cfg with no channels logs `@Typical`. `-g Fuel` adds a group for one run.
+4. `me7logger examples/pull.cfg` (sole USB cable, or `--usb N` / `-p PORT`)
+   writes `logs/pull_<date>_<time>.csv` until Ctrl-C (`--tag` optional; `-o` appends / `-o -` stdout).
+   `Session=0x86` allows the embedded RAM handler at LogSpeed; `SafeOnly=yes` (or `--safe`) stays on stock `0x23` at 10400.
 
 If connect fails with the generated `.ecu` (no sync / keywords), see [QUICKSTART.md](QUICKSTART.md) Connect / double slowinit (`SLOW-0x00`); the engine must be stopped for that first connect.
 
 Do not copy or log against files under `testdata/`. They are internal parity fixtures only and are deprecated for users. Always generate from an original (ORI) bin of your own ECU.
 
-Commands and the `session.cfg` format: [QUICKSTART.md](QUICKSTART.md).
+Commands and the cfg format: [QUICKSTART.md](QUICKSTART.md). Sample configs: [examples/](examples/).
 
 ## What `me7info generate` does
 
@@ -73,7 +73,7 @@ With `Session=0x86` in the `.ecu`, the default path matches ME7Logger (embedded
 `log/logger/handler.bin` + LogSpeed / `0xBE`). `SafeOnly` or `--safe` is stock
 `0x23` at 10400. Flags: [QUICKSTART.md](QUICKSTART.md).
 
-- `SamplesPerSecond` in `session.cfg` is 1 to 50, default 10; `-s` overrides it.
+- `SamplesPerSecond` in the cfg is 1 to 50, default 10; `-s` overrides it.
 - `-c 0` connects and writes the ident header only (no handler; CSV stays
   `10400`/`HM0`); `-1` / `-c N` stop after samples. `--abs-time`, `--align`,
   and `--no-header` adjust TIME and CSV headers ([QUICKSTART.md](QUICKSTART.md)).
@@ -90,7 +90,7 @@ flowchart LR
   embedded["embedded copy<br/>when config/ lacks the file"] -.-> info
 ```
 
-`me7info` reads `config/` beside the executable, symlinks resolved, so a symlink in `/usr/local/bin` works: the unpacked release, `build/` after `make`, or the `make install` directory. Each file documents its fields in its header. `--core`, `--names`, `--meas`, `--map`, or `--alias` (or `ME7_*`) replaces one file. `me7logger` reads only the `.ecu`.
+`me7info` reads `config/` beside the executable, symlinks resolved, so a symlink in `/usr/local/bin` works: the unpacked release, `build/` after `make`, or the `make install` directory. Each file documents its fields in its header. `--core`, `--names`, `--meas`, `--map`, or `--alias` (or `ME7_*`) replaces one file. `me7logger` reads the `.ecu` and expands groups from `config/groups.yaml`. It does not write those groups back into the `.ecu`.
 
 ## Install
 

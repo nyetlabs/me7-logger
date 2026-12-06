@@ -36,7 +36,7 @@ Stage new originals under `testdata/parity/incoming/` (gitignored except its REA
 
 ## Design
 
-`me7info` (`generate`, `probe`, `place`), `me7parity` (the report, plus `onboard` and `corpus`), and `me7logger` share one Go module. `me7parity` reads `testdata/parity` and is not in the release. `generate` locates items in the image as `record.Item` and `record.Map`. The `.ecu` writer reads those (Connect, Session or SafeOnly, LogSpeed, measurements; `--5120` / clock apply here). `me7logger` reads only that `.ecu` (cfg `ECUCharacteristics` + `my_` overlay); it does not take a flash bin. `xdf.Model` converts the maps to an xdfkit model (file offsets, provenance origin `auto`). A cell and each axis take the DAMOS or A2L conversion for that name, role (cells, X, or Y), and storage width when those defs agree (`config/units.yaml`). A `_1_A` name with no sample takes the `_0_A` scale for that role and width. A clock name takes the factor for the image clock from `config/units.yaml`. A name those files do not agree on stays factor 1. xdfkit files the model with `Tuner` or `Categorize` and writes the XDF. `parity` reads the corpus definitions with xdfkit `canon` and `model`. me7-logger imports xdfkit; xdfkit never imports me7-logger.
+`me7info` (`generate`, `probe`, `place`), `me7parity` (the report, plus `onboard` and `corpus`), and `me7logger` share one Go module. `me7parity` reads `testdata/parity` and is not in the release. `generate` locates items in the image as `record.Item` and `record.Map`. The `.ecu` writer reads those (Connect, Session or SafeOnly, LogSpeed, measurements; `--5120` / clock apply here). `me7logger` reads that `.ecu` (cfg `ECUCharacteristics` + `my_` overlay) and expands `@` groups from `config/groups.yaml` onto those items after the overlay. Group membership is not stored in the `.ecu`. It does not take a flash bin. `xdf.Model` converts the maps to an xdfkit model (file offsets, provenance origin `auto`). A cell and each axis take the DAMOS or A2L conversion for that name, role (cells, X, or Y), and storage width when those defs agree (`config/units.yaml`). A `_1_A` name with no sample takes the `_0_A` scale for that role and width. A clock name takes the factor for the image clock from `config/units.yaml`. A name those files do not agree on stays factor 1. xdfkit files the model with `Tuner` or `Categorize` and writes the XDF. `parity` reads the corpus definitions with xdfkit `canon` and `model`. me7-logger imports xdfkit; xdfkit never imports me7-logger.
 
 `me7info place` and `--5120`: [QUICKSTART.md](QUICKSTART.md) / [README.md](README.md).
 
@@ -52,7 +52,7 @@ Out of scope: `.kp`, OLS, DAMOS, WinOLS, ecuxplot, `mapdump`. Do not copy NefMot
 
 Each file in `config/` documents its fields in its header. `units.yaml`, `storage.yaml`, and `sets.yaml` group conversions, cell shapes, and map forms of one Bosch name; tier and axis count stay in `testdata/parity/names/tuner.yaml`.
 
-`me7info` loads files from `config/` beside the executable (symlinks resolved) when present, else the embedded copy. `me7logger` reads only the `.ecu`. `make build` mirrors `config/` into `build/config/` with `rsync --delete`, so edits reach `build/me7info` on the next build. `go run` and `go test` binaries have no `config/` beside them and use the embedded copy. `--core`, `--names`, `--meas`, `--map`, `--alias` (or `ME7_*`) replace one file.
+`me7info` loads files from `config/` beside the executable (symlinks resolved) when present, else the embedded copy. `me7logger` reads the `.ecu` plus `config/groups.yaml` (disk beside the executable, else the embedded copy). `make build` mirrors `config/` into `build/config/` with `rsync --delete`, so edits reach `build/me7info` and `build/me7logger` on the next build. `go run` and `go test` binaries have no `config/` beside them and use the embedded copy. `--core`, `--names`, `--meas`, `--map`, `--alias` (or `ME7_*`) replace one file.
 
 Flags use pflag (`internal/cli`): a long name takes two hyphens (`--names`), its one-letter short name one (`-n`), and `-names` is an error.
 
@@ -171,7 +171,7 @@ Session and Connect (developer rules):
 | [docs/layout-blocks.md](docs/layout-blocks.md) | Code-layout blocks and finder priority |
 | [docs/ghidra/](docs/ghidra/) | Ghidra-backed analysis workflow (process/method) |
 | [publish/README.md](publish/README.md) | Definition zip stage and upload |
-| [QUICKSTART.md](QUICKSTART.md) | Commands and `session.cfg` |
+| [QUICKSTART.md](QUICKSTART.md) | Commands and the log cfg |
 
 ## Version
 

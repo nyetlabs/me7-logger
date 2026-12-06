@@ -155,3 +155,20 @@ func TestParseOracleShape(t *testing.T) {
 		t.Fatalf("nl connect %s fast %02X", f.Connect, f.Fast)
 	}
 }
+
+func TestBytesOmitsGroups(t *testing.T) {
+	f := &File{Items: []record.Item{{
+		Name: "nmot_w", A: 1, Groups: []string{"MAF", "Fuel"},
+	}}}
+	raw := string(f.Bytes())
+	if strings.Contains(raw, "MAF") || strings.Contains(raw, "groups") {
+		t.Fatalf("%s", raw)
+	}
+	got, err := ParseBytes(f.Bytes())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Items) != 1 || got.Items[0].Name != "nmot_w" || got.Items[0].Groups != nil {
+		t.Fatalf("%+v", got.Items)
+	}
+}

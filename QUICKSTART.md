@@ -2,7 +2,8 @@
 
 `me7info` reads `config/` beside the executable (symlinks resolved): unpacked
 release, `build/` after `make`, or `make install` (`/usr/local/lib/me7-logger`).
-A missing file uses the built-in copy. `me7logger` reads only the `.ecu`.
+A missing file uses the built-in copy. `me7logger` reads one `.ecu` and expands
+groups from `config/groups.yaml`. The `.ecu` is the full measurement list.
 
 ```bash
 me7info probe image.bin       # one line per needle; --maps counts XDF maps
@@ -11,13 +12,13 @@ me7info generate --5120 auto image.bin   # 5120 / mbar scaling belongs here (nee
 me7info generate --full-xdf image-full.xdf image.bin
 me7info place ref.json ref.bin dst.bin   # model on stdout, counts on stderr
 me7logger usb                 # list FTDI/CH340 cables (index type description serial)
-me7logger session.cfg         # sole cable, or pass --usb N / -p <port>
-me7logger --usb 0 session.cfg
-me7logger -p /dev/cu.usbserial-A6000001 session.cfg
-# logs/session_<date>_<time>.csv; --tag suffix; -o overrides (append); -o - stdout
+me7logger examples/pull.cfg   # sole cable, or pass --usb N / -p <port>
+me7logger -g Fuel examples/pull.cfg
+me7logger --one examples/oneshot.cfg
+# logs/<cfg>_<date>_<time>.csv; --tag suffix; -o overrides (append); -o - stdout
 # -c 0 = connect/ident only (no handler; CSV still 10400/HM0)
 # --abs-time / --align / --no-header optional
-# no flash bin: ECUCharacteristics=.ecu is the contract
+# no flash bin. The .ecu is the full list; the cfg chooses channels.
 ```
 
 Always run `me7info generate` on a known-good ORI bin of your own ECU. Do not
@@ -95,15 +96,21 @@ Notes:
 - `place` keeps a body that still matches on `dst.bin`. One code pointer moves
   the object; anything else is left out. `-o` names the model (`origin` `auto`).
 
-## session.cfg
+## What to log
 
-```ini
-ECUCharacteristics=ecus/image.ecu
-SamplesPerSecond=10
-nmot
-rl
-```
+Start from [examples/pull.cfg](examples/pull.cfg). Point `ECUCharacteristics`
+at the `.ecu` `me7info generate` wrote. That file lists every measurement.
+The cfg, not the `.ecu`, chooses channels. A Bosch name logs that channel.
+`@Boost` logs the group. `@Fuel` logs the wideband lambda and the narrowband
+sensor voltage, and keeps whichever this ECU has. A name the `.ecu` does not
+have is skipped. `-v` names a required one. A line that starts with `;` is
+skipped. `[Configuration]` and `[LogVariables]` are ignored.
+
+A cfg with no channels logs `@Typical`. `me7logger -g Fuel examples/pull.cfg`
+adds `@Fuel` for that run. `--one` on a cfg with no channels logs `@LTTrims`
+once. `--one` on a cfg that already has channels takes one sample of those
+channels. `--all`, or `@All`, logs every measurement in the `.ecu`.
 
 `-1` / `--one` or `-c N` stop after samples (`-c 0` = connect/ident only, no
 handler install; omit `-c` = until Ctrl-C). `--abs-time`, `--align`, and
-`--no-header` adjust TIME and CSV headers.
+`--no-header` adjust TIME and CSV headers. See [examples/README.md](examples/README.md).

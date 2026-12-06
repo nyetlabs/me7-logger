@@ -1,0 +1,83 @@
+package config
+
+import (
+	"strings"
+	"testing"
+
+	"go.nyet.org/me7-logger/mapfile"
+)
+
+func TestLogGroups(t *testing.T) {
+	g, err := LoadGroups("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	fuel := names(g, "Fuel")
+	if !strings.Contains(fuel, "nmot_w") || !strings.Contains(fuel, "mshfm_w") || !strings.Contains(fuel, "fr_w") || !strings.Contains(fuel, "lamsoni_w") || !strings.Contains(fuel, "usvk") {
+		t.Fatalf("Fuel %s", fuel)
+	}
+	lt := names(g, "LTTrims")
+	if strings.Contains(lt, "fr_w") || !strings.Contains(lt, "fra_w") || !strings.Contains(lt, "frau_w") {
+		t.Fatalf("LTTrims %s", lt)
+	}
+	if strings.Contains(names(g, "LTFT"), "frau_w") || !strings.Contains(names(g, "LTFT"), "fra_w") {
+		t.Fatalf("LTFT %s", names(g, "LTFT"))
+	}
+	st := names(g, "STTrims")
+	if !strings.Contains(st, "fr_w") || !strings.Contains(st, "frm_w") || strings.Contains(st, "fra_w") {
+		t.Fatalf("STTrims %s", st)
+	}
+	if strings.Contains(names(g, "STFT"), "frm_w") || !strings.Contains(names(g, "STFT"), "fr_w") {
+		t.Fatalf("STFT %s", names(g, "STFT"))
+	}
+	typical := names(g, "Typical")
+	if !strings.Contains(typical, "dmar_w") || !strings.Contains(typical, "miistoar_w") || strings.Contains(typical, "rkrn_w_0") {
+		t.Fatalf("Typical %s", typical)
+	}
+	if !g.Quiet["Typical"] || !g.Every["All"] {
+		t.Fatalf("quiet %v every %v", g.Quiet, g.Every)
+	}
+	if !optional(g, "Fuel", "te2_w") || optional(g, "Fuel", "te_w") {
+		t.Fatal("te2_w")
+	}
+	if !optional(g, "Fuel", "lamsoni_w") || !optional(g, "Fuel", "usvk") || !optional(g, "Fuel", "usvk2") {
+		t.Fatal("lambda sensors")
+	}
+	if !optional(g, "Timing", "wkr_4") || optional(g, "Timing", "wkr_0") {
+		t.Fatal("wkr")
+	}
+	if !optional(g, "LTTrims", "fra2_w") || optional(g, "LTTrims", "fra_w") {
+		t.Fatal("fra2")
+	}
+	b, err := Read("", AliasFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, err := mapfile.ParseAliases(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a["ps_w"] != "ME7L ps_w" {
+		t.Fatalf("ps_w %q", a["ps_w"])
+	}
+}
+
+func names(g Groups, group string) string {
+	var b strings.Builder
+	for _, m := range g.By[group] {
+		if b.Len() > 0 {
+			b.WriteByte(',')
+		}
+		b.WriteString(m.Name)
+	}
+	return b.String()
+}
+
+func optional(g Groups, group, name string) bool {
+	for _, m := range g.By[group] {
+		if m.Name == name {
+			return m.Optional
+		}
+	}
+	return false
+}

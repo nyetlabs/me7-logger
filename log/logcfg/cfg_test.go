@@ -14,6 +14,13 @@ func TestParse(t *testing.T) {
 	if f.Vars[1].Name != "rl" || f.Vars[1].Alias != "EngineLoad" {
 		t.Fatalf("%+v", f.Vars[1])
 	}
+	g, err := Parse("[Configuration]\n[LogVariables]\n@Boost\n@ Fuel\nnmot\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(g.Vars) != 1 || g.Vars[0].Name != "nmot" || len(g.Groups) != 2 || g.Groups[0] != "Boost" || g.Groups[1] != "Fuel" {
+		t.Fatalf("%+v", g)
+	}
 	if _, err := Parse("SamplesPerSecond = 0\n"); err == nil {
 		t.Fatal("expected range error")
 	}

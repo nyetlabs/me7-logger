@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"go.nyet.org/me7-logger/config"
 	"go.nyet.org/me7-logger/internal/kwptest"
 	"go.nyet.org/me7-logger/log/csvlog"
 	"go.nyet.org/me7-logger/log/kwp"
@@ -32,6 +33,104 @@ func TestPlanMergesNeighbors(t *testing.T) {
 	}
 	if cols[0].Name != "c" || cols[2].Alias != "Bee" {
 		t.Fatalf("%+v", cols)
+	}
+}
+
+func testGroups(t *testing.T) config.Groups {
+	t.Helper()
+	g, err := config.ParseGroups([]byte(`
+groups:
+  MAF: [nmot_w, mshfm_w]
+  Fuel: [nmot_w, mshfm_w, te_w, te2_w]
+  Boost: [nmot_w, plsol_w]
+  LTTrims: [fra_w, nmot_w]
+  Typical: [nmot_w]
+  All: ["*"]
+optional: [te2_w]
+`), "t")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return g
+}
+
+func namesOf(vars []logcfg.Var) []string {
+	out := make([]string, len(vars))
+	for i, v := range vars {
+		out[i] = v.Name
+	}
+	return out
+}
+
+func TestExpand(t *testing.T) {
+	items := []record.Item{
+		{Name: "nmot_w", Alias: "RPM"},
+		{Name: "mshfm_w"},
+		{Name: "te_w"},
+		{Name: "plsol_w"},
+		{Name: "fra_w"},
+	}
+	g := testGroups(t)
+	vars, warns, err := expand(items, logcfg.File{
+		Vars:   []logcfg.Var{{Name: "nmot_w", Alias: "Mine"}},
+		Groups: []string{"MAF"},
+	}, g, []string{"Fuel"}, false, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Join(namesOf(vars), ",") != "nmot_w,mshfm_w,te_w" || vars[0].Alias != "Mine" {
+		t.Fatalf("%+v", vars)
+	}
+	if len(warns) != 0 {
+		t.Fatalf("%v", warns)
+	}
+	_, warns, err = expand(items[:2], logcfg.File{Groups: []string{"Fuel"}}, g, nil, false, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(warns) != 1 || !strings.Contains(warns[0], "te_w") || strings.Contains(warns[0], "te2_w") {
+		t.Fatalf("%v", warns)
+	}
+	if _, _, err := expand(items, logcfg.File{}, g, []string{"NoSuch"}, false, false); err == nil || !strings.Contains(err.Error(), "unknown group") {
+		t.Fatal(err)
+	}
+	if _, _, err := expand(items, logcfg.File{Vars: []logcfg.Var{{Name: "Boost"}}}, g, nil, false, false); err == nil || !strings.Contains(err.Error(), "@Boost") {
+		t.Fatal(err)
+	}
+	_, warns, err = expand(items[:1], logcfg.File{Groups: []string{"Boost"}}, g, nil, false, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(warns) != 1 || !strings.Contains(warns[0], "plsol_w") || strings.Contains(warns[0], "te2_w") {
+		t.Fatalf("%v", warns)
+	}
+	vars, _, err = expand(items, logcfg.File{}, g, nil, false, false)
+	if err != nil || strings.Join(namesOf(vars), ",") != "nmot_w" {
+		t.Fatalf("%v %+v", err, vars)
+	}
+	vars, _, err = expand(items, logcfg.File{}, g, nil, true, false)
+	if err != nil || strings.Join(namesOf(vars), ",") != "fra_w,nmot_w" {
+		t.Fatalf("%v %+v", err, vars)
+	}
+	vars, _, err = expand(items, logcfg.File{}, g, nil, false, true)
+	if err != nil || strings.Join(namesOf(vars), ",") != "nmot_w,mshfm_w,te_w,plsol_w,fra_w" {
+		t.Fatalf("%v %+v", err, vars)
+	}
+	vars, _, err = expand(items, logcfg.File{Groups: []string{"All"}}, g, nil, false, false)
+	if err != nil || strings.Join(namesOf(vars), ",") != "nmot_w,mshfm_w,te_w,plsol_w,fra_w" {
+		t.Fatalf("%v %+v", err, vars)
+	}
+	vars, _, err = expand(items, logcfg.File{Vars: []logcfg.Var{{Name: "te_w"}}}, g, nil, true, false)
+	if err != nil || strings.Join(namesOf(vars), ",") != "te_w" {
+		t.Fatalf("%v %+v", err, vars)
+	}
+	vars, warns, err = expand(items, logcfg.File{Groups: []string{"MAF", "MAF"}}, g, nil, false, false)
+	if err != nil || strings.Join(namesOf(vars), ",") != "nmot_w,mshfm_w" || len(warns) != 1 || !strings.Contains(warns[0], "added no columns") {
+		t.Fatalf("%v %v %+v", err, warns, vars)
+	}
+	stampGroups(items, g)
+	if strings.Join(items[0].Groups, ",") != "MAF,Fuel,Boost,LTTrims,Typical" {
+		t.Fatalf("%v", items[0].Groups)
 	}
 }
 
@@ -125,11 +224,11 @@ func TestLogDialsAfterConnect(t *testing.T) {
 		called = true
 		return nil, os.ErrNotExist
 	}, ioDiscard{})
-	if !called {
-		t.Fatal("expected dial after Connect was chosen")
+	if called {
+		t.Fatal("dialed with no channels")
 	}
-	if err == nil {
-		t.Fatal("expected dial error")
+	if err == nil || !strings.Contains(err.Error(), "no variables selected") {
+		t.Fatal(err)
 	}
 }
 

@@ -23,7 +23,7 @@ import (
 	"go.nyet.org/me7-logger/needle"
 )
 
-//go:embed units.yaml needles.yaml measurements.yaml catalog aliases.yaml maps.yaml signatures.yaml mapsigs.d/*.yaml categories.json descriptions.yaml sets.yaml storage.yaml layouts.yaml layouts-priority.yaml mapsig-shards.yaml eskonf.yaml romsys.yaml
+//go:embed units.yaml needles.yaml measurements.yaml catalog aliases.yaml maps.yaml signatures.yaml mapsigs.d/*.yaml categories.json descriptions.yaml sets.yaml storage.yaml layouts.yaml layouts-priority.yaml mapsig-shards.yaml eskonf.yaml romsys.yaml groups.yaml
 var embedded embed.FS
 
 const (
@@ -39,6 +39,8 @@ const (
 	MapDir = "catalog"
 	// AliasFile is the alias list, aliases.yaml.
 	AliasFile = "aliases.yaml"
+	// GroupsFile is the log-channel groups, groups.yaml.
+	GroupsFile = "groups.yaml"
 	// MapsFile is the caller-slot list, maps.yaml.
 	MapsFile = "maps.yaml"
 	// SigFile is the RAM signature list, signatures.yaml.
