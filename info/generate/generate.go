@@ -38,8 +38,6 @@ type Options struct {
 	Scale string
 	// Connect overrides the value chosen from the slow-init needle.
 	Connect string
-	// UserDir is an optional directory of overlay YAML. Empty means no overlay.
-	UserDir string
 }
 
 // Result is the generated definition. File is never nil.
@@ -73,15 +71,15 @@ func Generate(opt Options) (*Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	measures, err := config.LoadMeasures(opt.MeasPath, opt.NamesPath, opt.UserDir)
+	measures, err := config.LoadMeasures(opt.MeasPath, opt.NamesPath)
 	if err != nil {
 		return nil, err
 	}
-	ns, err := config.LoadNeedles(opt.CorePath, opt.UserDir)
+	ns, err := config.LoadNeedles(opt.CorePath)
 	if err != nil {
 		return nil, err
 	}
-	scales, err := config.LoadScales(opt.MeasPath, opt.NamesPath, opt.UserDir)
+	scales, err := config.LoadScales(opt.MeasPath, opt.NamesPath)
 	if err != nil {
 		return nil, err
 	}
@@ -93,7 +91,7 @@ func Generate(opt Options) (*Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	calls, err := config.LoadMaps("", opt.UserDir)
+	calls, err := config.LoadMaps("")
 	if err != nil {
 		return nil, err
 	}
@@ -760,7 +758,7 @@ func stubNote(ms []config.Measure) string {
 	if n == 0 {
 		return ""
 	}
-	return fmt.Sprintf("%d measurement stubs not written; add needle_hex on the measurement in config/user", n)
+	return fmt.Sprintf("%d measurement stubs not written; add needle_hex on the measurement", n)
 }
 
 // vagKeyTablePrefix is the first two LE dwords of the ASW VAG security table.

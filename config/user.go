@@ -2,9 +2,8 @@ package config
 
 import (
 	"fmt"
-	"os"
 	"path/filepath"
-	"sort"
+	"reflect"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -13,37 +12,16 @@ import (
 	"go.nyet.org/me7-logger/needle"
 )
 
-// ResolveUserDir returns dir when it exists. An empty dir means no overlay.
-// The default directory may be absent. An explicit path that does not exist is an error.
-func ResolveUserDir(dir string, explicit bool) (string, error) {
-	if dir == "" {
-		return "", nil
-	}
-	st, err := os.Stat(dir)
-	if err != nil {
-		if os.IsNotExist(err) && !explicit {
-			return "", nil
-		}
-		return "", err
-	}
-	if !st.IsDir() {
-		return "", fmt.Errorf("%s is not a directory", dir)
-	}
-	return dir, nil
-}
-
-// LoadMeasures reads the measurement list, then user YAML in dir.
-// Conversions come from units.yaml, then this file, then user YAML.
-// userDir empty skips the overlay. A non-empty missing directory is an error.
+// LoadMeasures reads the measurement list.
+// Conversions come from units.yaml, then this file.
 // A row with an address is an error. Omitted size, bitmask, unit, signed,
 // inverse, factor, and offset are DefaultSize, 0, "", false, false, 1, and 0.
-// After every file is merged, a named conversion fills the omitted fields
-// it sets. A size and unit then fill omitted signed, inverse, factor, and
-// offset. A named conversion is not that size+unit default, so its unit may
-// be "". A single-bit bitmask does not use the size+unit table.
-// needle_hex on the row locates the mem operand. A row with no needle is a
-// stub. stub: true in a user file drops the needle and keeps the scale.
-func LoadMeasures(measPath, namesPath, userDir string) ([]Measure, error) {
+// A named conversion fills the omitted fields it sets. A size and unit then
+// fill omitted signed, inverse, factor, and offset. A named conversion is
+// not that size+unit default, so its unit may be "". A single-bit bitmask
+// does not use the size+unit table.
+// needle_hex on the row locates the mem operand. A row with no needle is a stub.
+func LoadMeasures(measPath, namesPath string) ([]Measure, error) {
 	label := configLabel(measPath, MeasuresFile)
 	b, err := Read(measPath, MeasuresFile)
 	if err != nil {
@@ -53,84 +31,35 @@ func LoadMeasures(measPath, namesPath, userDir string) ([]Measure, error) {
 	if err != nil {
 		return nil, err
 	}
-	if _, ok := root["functions"]; ok {
-		return nil, fmt.Errorf("%s: functions belong in a needle file or in config/user", label)
-	}
-	if _, ok := root["data"]; ok {
-		return nil, fmt.Errorf("%s: data belongs in a needle file or in config/user", label)
-	}
 	measNode, ok := root["measurements"]
 	if !ok {
 		return nil, fmt.Errorf("%s: missing measurements list", label)
 	}
-	rows, err := applyMeasurements(nil, measNode, label, false)
+	rows, err := applyMeasurements(measNode, label)
 	if err != nil {
 		return nil, err
 	}
-	convs, err := conversionTable(measPath, namesPath, userDir)
+	convs, err := conversionTable(measPath, namesPath)
 	if err != nil {
 		return nil, err
-	}
-	files, err := userFiles(userDir)
-	if err != nil {
-		return nil, err
-	}
-	for _, f := range files {
-		raw, err := os.ReadFile(f)
-		if err != nil {
-			return nil, err
-		}
-		doc, err := parseRoot(raw, f)
-		if err != nil {
-			return nil, err
-		}
-		if n, ok := doc["measurements"]; ok {
-			rows, err = applyMeasurements(rows, n, f, true)
-			if err != nil {
-				return nil, err
-			}
-		}
 	}
 	if err := fillConversions(rows, convs); err != nil {
 		return nil, err
 	}
 	out := make([]Measure, len(rows))
 	for i := range rows {
-		rows[i].m.Stub = rows[i].m.Needle == nil
-		out[i] = rows[i].m
+		out[i] = rows[i].done()
 	}
 	return out, nil
 }
 
-// LoadNeedles reads the needle file, then data and functions from user YAML in dir.
-// userDir empty skips the overlay. A non-empty missing directory is an error.
-func LoadNeedles(path, userDir string) ([]needle.Needle, error) {
+// LoadNeedles reads the needle file.
+func LoadNeedles(path string) ([]needle.Needle, error) {
 	b, err := Read(path, NeedlesFile)
 	if err != nil {
 		return nil, err
 	}
-	ns, err := needle.Parse(b, NeedlesFile)
-	if err != nil {
-		return nil, err
-	}
-	files, err := userFiles(userDir)
-	if err != nil {
-		return nil, err
-	}
-	for _, f := range files {
-		raw, err := os.ReadFile(f)
-		if err != nil {
-			return nil, err
-		}
-		if _, err := parseRoot(raw, f); err != nil {
-			return nil, err
-		}
-		ns, err = needle.ApplyOverlay(ns, raw, f)
-		if err != nil {
-			return nil, err
-		}
-	}
-	return ns, nil
+	return needle.Parse(b, NeedlesFile)
 }
 
 func configLabel(path, name string) string {
@@ -140,24 +69,25 @@ func configLabel(path, name string) string {
 	return path
 }
 
-// LoadScales reads the shared conversions from units.yaml, the measurement
-// file, and user YAML. A catalog row uses a scale only when its size matches.
-func LoadScales(measPath, namesPath, userDir string) (map[mapfile.ScaleKey]mapfile.Scale, error) {
-	tab, err := conversionTable(measPath, namesPath, userDir)
+// LoadScales reads the shared conversions from units.yaml and the measurement
+// file. A catalog row uses a scale only when its size matches.
+func LoadScales(measPath, namesPath string) (map[mapfile.ScaleKey]mapfile.Scale, error) {
+	tab, err := conversionTable(measPath, namesPath)
 	if err != nil {
 		return nil, err
 	}
 	out := make(map[mapfile.ScaleKey]mapfile.Scale, len(tab.byScale))
 	for k, c := range tab.byScale {
 		out[mapfile.ScaleKey{Size: k.size, Unit: k.unit}] = mapfile.Scale{
-			Signed: c.signed, Inverse: c.inverse, A: c.factor, B: c.offset,
-			SetSigned: c.set.signed, SetInverse: c.set.inverse, SetA: c.set.factor, SetB: c.set.offset,
+			Signed: c.v.Signed, Inverse: c.v.Inverse, A: c.v.Factor, B: c.v.Offset,
+			SetSigned: c.set&bitSigned != 0, SetInverse: c.set&bitInverse != 0,
+			SetA: c.set&bitFactor != 0, SetB: c.set&bitOffset != 0,
 		}
 	}
 	return out, nil
 }
 
-func conversionTable(measPath, namesPath, userDir string) (convTable, error) {
+func conversionTable(measPath, namesPath string) (convTable, error) {
 	namesLabel := configLabel(namesPath, NamesFile)
 	nb, err := Read(namesPath, NamesFile)
 	if err != nil {
@@ -173,7 +103,7 @@ func conversionTable(measPath, namesPath, userDir string) (convTable, error) {
 		n, ok = namesDoc["conversions"]
 	}
 	if ok {
-		tab, err = applyConversions(tab, n, namesLabel, false)
+		tab, err = applyConversions(tab, n, namesLabel)
 		if err != nil {
 			return convTable{}, err
 		}
@@ -188,66 +118,12 @@ func conversionTable(measPath, namesPath, userDir string) (convTable, error) {
 		return convTable{}, err
 	}
 	if n, ok := measDoc["conversions"]; ok {
-		tab, err = applyConversions(tab, n, measLabel, false)
+		tab, err = applyConversions(tab, n, measLabel)
 		if err != nil {
 			return convTable{}, err
-		}
-	}
-	files, err := userFiles(userDir)
-	if err != nil {
-		return convTable{}, err
-	}
-	for _, f := range files {
-		raw, err := os.ReadFile(f)
-		if err != nil {
-			return convTable{}, err
-		}
-		doc, err := parseRoot(raw, f)
-		if err != nil {
-			return convTable{}, err
-		}
-		if n, ok := doc["conversions"]; ok {
-			tab, err = applyConversions(tab, n, f, true)
-			if err != nil {
-				return convTable{}, err
-			}
 		}
 	}
 	return tab, nil
-}
-
-func userFiles(dir string) ([]string, error) {
-	if dir == "" {
-		return nil, nil
-	}
-	st, err := os.Stat(dir)
-	if err != nil {
-		return nil, err
-	}
-	if !st.IsDir() {
-		return nil, fmt.Errorf("%s is not a directory", dir)
-	}
-	ents, err := os.ReadDir(dir)
-	if err != nil {
-		return nil, err
-	}
-	var out []string
-	for _, e := range ents {
-		info, err := e.Info()
-		if err != nil {
-			return nil, err
-		}
-		if info.IsDir() {
-			continue
-		}
-		ext := strings.ToLower(filepath.Ext(e.Name()))
-		if ext != ".yaml" && ext != ".yml" {
-			continue
-		}
-		out = append(out, filepath.Join(dir, e.Name()))
-	}
-	sort.Strings(out)
-	return out, nil
 }
 
 func parseRoot(b []byte, name string) (map[string]*yaml.Node, error) {
@@ -255,12 +131,8 @@ func parseRoot(b []byte, name string) (map[string]*yaml.Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	for k := range fields {
-		switch k {
-		case "conversions", "measurements", "data", "functions", "maps":
-		default:
-			return nil, fmt.Errorf("%s: unknown field %s", name, k)
-		}
+	if k := stray(fields, []string{"conversions", "measurements"}); k != "" {
+		return nil, fmt.Errorf("%s: unknown field %s", name, k)
 	}
 	return fields, nil
 }
@@ -295,21 +167,37 @@ type convKey struct {
 	unit string
 }
 
-type convSet struct {
-	size, unit, signed, inverse, factor, offset, min, max bool
+// vals field order is the bit index. copyBits walks the fields in that order.
+type vals struct {
+	Size            int
+	Unit            string
+	Signed, Inverse bool
+	Factor, Offset  float64
+	Min, Max        float64
 }
+
+type bits uint
+
+const (
+	bitSize bits = 1 << iota
+	bitUnit
+	bitSigned
+	bitInverse
+	bitFactor
+	bitOffset
+	bitMin
+	bitMax
+)
+
+const measureBits = bitSize | bitUnit | bitSigned | bitInverse | bitFactor | bitOffset
 
 // conversion is one scale. A name is selected by a row. A conversion
 // without a name is the size+unit default. A named conversion is not
 // also that default, so unit "" can be the torque word and the speed word.
 type conversion struct {
-	name            string
-	size            int
-	unit            string
-	signed, inverse bool
-	factor, offset  float64
-	min, max        float64
-	set             convSet
+	name string
+	v    vals
+	set  bits
 	// scaleOnly is a second factor for tuner maps. It does not replace the
 	// measurement row for this width and unit.
 	scaleOnly bool
@@ -320,7 +208,7 @@ type convTable struct {
 	byName  map[string]conversion
 }
 
-func applyConversions(dst convTable, n *yaml.Node, file string, allowDrop bool) (convTable, error) {
+func applyConversions(dst convTable, n *yaml.Node, file string) (convTable, error) {
 	if n.Kind != yaml.SequenceNode {
 		return convTable{}, fmt.Errorf("%s: conversions must be a list", file)
 	}
@@ -331,7 +219,7 @@ func applyConversions(dst convTable, n *yaml.Node, file string, allowDrop bool) 
 		dst.byName = map[string]conversion{}
 	}
 	for _, item := range n.Content {
-		key, conv, drop, err := parseConversion(item, file)
+		key, conv, err := parseConversion(item, file)
 		if err != nil {
 			return convTable{}, err
 		}
@@ -339,27 +227,7 @@ func applyConversions(dst convTable, n *yaml.Node, file string, allowDrop bool) 
 			continue
 		}
 		if conv.name != "" {
-			if drop {
-				if !allowDrop {
-					return convTable{}, fmt.Errorf("%s: drop is only valid in config/user", file)
-				}
-				if _, ok := dst.byName[conv.name]; !ok {
-					return convTable{}, fmt.Errorf("%s: drop conversion %s: no such conversion", file, conv.name)
-				}
-				delete(dst.byName, conv.name)
-				continue
-			}
 			dst.byName[conv.name] = mergeConversion(dst.byName[conv.name], conv)
-			continue
-		}
-		if drop {
-			if !allowDrop {
-				return convTable{}, fmt.Errorf("%s: drop is only valid in config/user", file)
-			}
-			if _, ok := dst.byScale[key]; !ok {
-				return convTable{}, fmt.Errorf("%s: drop size %d unit %q: no such conversion", file, key.size, key.unit)
-			}
-			delete(dst.byScale, key)
 			continue
 		}
 		dst.byScale[key] = mergeConversion(dst.byScale[key], conv)
@@ -371,194 +239,106 @@ func mergeConversion(dst, src conversion) conversion {
 	if src.name != "" {
 		dst.name = src.name
 	}
-	if src.set.size {
-		dst.size = src.size
-		dst.set.size = true
-	}
-	if src.set.unit {
-		dst.unit = src.unit
-		dst.set.unit = true
-	}
-	if src.set.signed {
-		dst.signed = src.signed
-		dst.set.signed = true
-	}
-	if src.set.inverse {
-		dst.inverse = src.inverse
-		dst.set.inverse = true
-	}
-	if src.set.factor {
-		dst.factor = src.factor
-		dst.set.factor = true
-	}
-	if src.set.offset {
-		dst.offset = src.offset
-		dst.set.offset = true
-	}
-	if src.set.min {
-		dst.min = src.min
-		dst.set.min = true
-	}
-	if src.set.max {
-		dst.max = src.max
-		dst.set.max = true
-	}
+	copyBits(&dst.v, &src.v, src.set)
+	dst.set |= src.set
 	return dst
 }
 
-func parseConversion(n *yaml.Node, file string) (convKey, conversion, bool, error) {
+func copyBits(dst, src *vals, which bits) {
+	dv := reflect.ValueOf(dst).Elem()
+	sv := reflect.ValueOf(src).Elem()
+	for i := 0; i < dv.NumField(); i++ {
+		if which&bits(1<<i) == 0 {
+			continue
+		}
+		dv.Field(i).Set(sv.Field(i))
+	}
+}
+
+var convKeys = []string{
+	"name", "size", "bits", "unit", "signed", "inverse", "factor", "offset", "min", "max",
+	"z", "x", "y", "precision", "radix", "clock", "reciprocal", "maps",
+}
+
+func parseConversion(n *yaml.Node, file string) (convKey, conversion, error) {
 	fields, err := needle.MappingFields(n)
 	if err != nil {
-		return convKey{}, conversion{}, false, fmt.Errorf("%s: %w", file, err)
+		return convKey{}, conversion{}, fmt.Errorf("%s: %w", file, err)
 	}
-	for k := range fields {
-		switch k {
-		case "name", "size", "bits", "unit", "signed", "inverse", "factor", "offset", "min", "max", "drop",
-			"z", "x", "y", "precision", "radix", "clock", "reciprocal", "maps":
-		default:
-			return convKey{}, conversion{}, false, fmt.Errorf("%s: conversion: unknown field %s", file, k)
-		}
+	if k := stray(fields, convKeys); k != "" {
+		return convKey{}, conversion{}, fmt.Errorf("%s: conversion: unknown field %s", file, k)
 	}
 	var c conversion
 	if node, ok := fields["name"]; ok {
-		c.name, err = scalarString(node)
-		if err != nil || c.name == "" {
-			return convKey{}, conversion{}, false, fmt.Errorf("%s: conversion needs a name", file)
+		if err = decodeScalar(node, &c.name); err != nil || c.name == "" {
+			return convKey{}, conversion{}, fmt.Errorf("%s: conversion needs a name", file)
 		}
 	}
 	if _, ok := fields["unit"]; !ok && c.name == "" {
-		return convKey{}, conversion{}, false, fmt.Errorf("%s: conversion needs a unit", file)
+		return convKey{}, conversion{}, fmt.Errorf("%s: conversion needs a unit", file)
 	}
 	size := DefaultSize
-	if node, ok := fields["bits"]; ok {
-		bits, berr := scalarInt(node)
-		if berr != nil || bits%8 != 0 {
-			return convKey{}, conversion{}, false, fmt.Errorf("%s: conversion bits must be a multiple of 8", file)
+	if node, fromBits, ok := widthKey(fields); ok {
+		var width int
+		if err = decodeScalar(node, &width); err != nil || (fromBits && width%8 != 0) {
+			if fromBits {
+				return convKey{}, conversion{}, fmt.Errorf("%s: conversion bits must be a multiple of 8", file)
+			}
+			return convKey{}, conversion{}, fmt.Errorf("%s: conversion size: %w", file, err)
 		}
-		size = bits / 8
-		c.size = size
-		c.set.size = true
-	} else if node, ok := fields["size"]; ok {
-		size, err = scalarInt(node)
-		if err != nil {
-			return convKey{}, conversion{}, false, fmt.Errorf("%s: conversion size: %w", file, err)
+		if fromBits {
+			width /= 8
 		}
-		c.size = size
-		c.set.size = true
+		size = width
+		c.v.Size = size
+		c.set |= bitSize
 	}
 	if c.name == "" {
-		c.size = size
+		c.v.Size = size
 	}
-	if node, ok := fields["unit"]; ok {
-		c.unit, err = scalarString(node)
-		if err != nil {
-			return convKey{}, conversion{}, false, fmt.Errorf("%s: conversion unit: %w", file, err)
-		}
-		c.set.unit = true
+	got, err := assign(fields, []slot{
+		{"unit", bitUnit, &c.v.Unit},
+		{"maps", 0, &c.scaleOnly},
+		{"signed", bitSigned, &c.v.Signed},
+		{"inverse", bitInverse, &c.v.Inverse},
+		{"factor", bitFactor, &c.v.Factor},
+		{"offset", bitOffset, &c.v.Offset},
+		{"min", bitMin, &c.v.Min},
+		{"max", bitMax, &c.v.Max},
+	})
+	if err != nil {
+		return convKey{}, conversion{}, fmt.Errorf("%s: conversion %w", file, err)
 	}
-	key := convKey{size: size, unit: c.unit}
-	if node, ok := fields["maps"]; ok {
-		c.scaleOnly, err = scalarBool(node)
-		if err != nil {
-			return convKey{}, conversion{}, false, fmt.Errorf("%s: conversion maps: %w", file, err)
-		}
-	}
-	if node, ok := fields["drop"]; ok {
-		drop, err := scalarBool(node)
-		if err != nil {
-			return convKey{}, conversion{}, false, fmt.Errorf("%s: conversion drop: %w", file, err)
-		}
-		if drop {
-			return key, c, true, nil
-		}
-	}
-	if node, ok := fields["signed"]; ok {
-		c.signed, err = scalarBool(node)
-		if err != nil {
-			return convKey{}, conversion{}, false, fmt.Errorf("%s: conversion signed: %w", file, err)
-		}
-		c.set.signed = true
-	}
-	if node, ok := fields["inverse"]; ok {
-		c.inverse, err = scalarBool(node)
-		if err != nil {
-			return convKey{}, conversion{}, false, fmt.Errorf("%s: conversion inverse: %w", file, err)
-		}
-		c.set.inverse = true
-	}
-	if node, ok := fields["factor"]; ok {
-		c.factor, err = scalarFloat(node)
-		if err != nil {
-			return convKey{}, conversion{}, false, fmt.Errorf("%s: conversion factor: %w", file, err)
-		}
-		c.set.factor = true
-	}
-	if node, ok := fields["offset"]; ok {
-		c.offset, err = scalarFloat(node)
-		if err != nil {
-			return convKey{}, conversion{}, false, fmt.Errorf("%s: conversion offset: %w", file, err)
-		}
-		c.set.offset = true
-	}
-	if node, ok := fields["min"]; ok {
-		c.min, err = scalarFloat(node)
-		if err != nil {
-			return convKey{}, conversion{}, false, fmt.Errorf("%s: conversion min: %w", file, err)
-		}
-		c.set.min = true
-	}
-	if node, ok := fields["max"]; ok {
-		c.max, err = scalarFloat(node)
-		if err != nil {
-			return convKey{}, conversion{}, false, fmt.Errorf("%s: conversion max: %w", file, err)
-		}
-		c.set.max = true
-	}
-	return key, c, false, nil
-}
-
-type measureSet struct {
-	stub, note, size, bitmask, unit, signed, inverse, factor, offset, alias, comment, conversion, bit bool
+	c.set |= got
+	return convKey{size: size, unit: c.v.Unit}, c, nil
 }
 
 type measureDraft struct {
 	m          Measure
-	set        measureSet
+	v          vals
+	set        bits
 	conversion string
-	needleItem *yaml.Node
 }
 
-func applyMeasurements(rows []measureDraft, n *yaml.Node, file string, allowDrop bool) ([]measureDraft, error) {
+func (d measureDraft) done() Measure {
+	m := d.m
+	m.Size = d.v.Size
+	m.Unit = d.v.Unit
+	m.Signed = d.v.Signed
+	m.Inverse = d.v.Inverse
+	m.A = d.v.Factor
+	m.B = d.v.Offset
+	m.Stub = m.Needle == nil
+	return m
+}
+
+func applyMeasurements(n *yaml.Node, file string) ([]measureDraft, error) {
 	if n.Kind != yaml.SequenceNode {
 		return nil, fmt.Errorf("%s: measurements must be a list", file)
 	}
+	var rows []measureDraft
 	for _, item := range n.Content {
-		d, drop, err := parseMeasurement(item, file)
-		if err != nil {
-			return nil, err
-		}
-		if drop {
-			if !allowDrop {
-				return nil, fmt.Errorf("%s: drop is only valid in config/user", file)
-			}
-			next, found := dropMeasure(rows, d.m.Name)
-			if !found {
-				return nil, fmt.Errorf("%s: drop %s: no such measurement", file, d.m.Name)
-			}
-			rows = next
-			continue
-		}
-		if allowDrop {
-			if i := measureIndex(rows, d.m.Name); i >= 0 {
-				merged, err := mergeMeasure(rows[i], d, file)
-				if err != nil {
-					return nil, err
-				}
-				rows[i] = merged
-				continue
-			}
-		}
-		d, err = attachNeedle(d, nil, file)
+		d, err := parseMeasurement(item, file)
 		if err != nil {
 			return nil, err
 		}
@@ -567,303 +347,77 @@ func applyMeasurements(rows []measureDraft, n *yaml.Node, file string, allowDrop
 	return rows, nil
 }
 
-func measureIndex(rows []measureDraft, name string) int {
-	for i := range rows {
-		if rows[i].m.Name == name {
-			return i
-		}
-	}
-	return -1
+var measKeys = []string{
+	"name", "note", "size", "bitmask", "unit", "signed", "inverse",
+	"factor", "offset", "alias", "comment", "address", "conversion",
+	"needle_hex", "mask_hex", "back_up", "unique", "entry_after", "bit",
 }
 
-func dropMeasure(rows []measureDraft, name string) ([]measureDraft, bool) {
-	out := make([]measureDraft, 0, len(rows))
-	found := false
-	for _, r := range rows {
-		if r.m.Name == name {
-			found = true
-			continue
-		}
-		out = append(out, r)
-	}
-	return out, found
-}
-
-func mergeMeasure(dst, src measureDraft, file string) (measureDraft, error) {
-	if src.set.stub && src.m.Stub && src.needleItem != nil {
-		return measureDraft{}, fmt.Errorf("%s: %s: stub: true drops the needle", file, src.m.Name)
-	}
-	if src.needleItem != nil {
-		var err error
-		dst, err = attachNeedle(dst, src.needleItem, file)
-		if err != nil {
-			return measureDraft{}, err
-		}
-	}
-	if src.set.stub && src.m.Stub {
-		dst.m.Needle = nil
-		dst.m.Stub = true
-		dst.set.stub = true
-	}
-	if src.set.stub && !src.m.Stub {
-		if dst.m.Needle == nil {
-			return measureDraft{}, fmt.Errorf("%s: %s: stub: false needs needle_hex", file, src.m.Name)
-		}
-		dst.m.Stub = false
-		dst.set.stub = true
-	}
-	if src.set.note {
-		dst.m.Note = src.m.Note
-		dst.set.note = true
-	}
-	if src.set.size {
-		dst.m.Size = src.m.Size
-		dst.set.size = true
-	}
-	if src.set.bitmask {
-		dst.m.Bitmask = src.m.Bitmask
-		dst.set.bitmask = true
-	}
-	if src.set.unit {
-		dst.m.Unit = src.m.Unit
-		dst.set.unit = true
-	}
-	if src.set.signed {
-		dst.m.Signed = src.m.Signed
-		dst.set.signed = true
-	}
-	if src.set.inverse {
-		dst.m.Inverse = src.m.Inverse
-		dst.set.inverse = true
-	}
-	if src.set.factor {
-		dst.m.A = src.m.A
-		dst.set.factor = true
-	}
-	if src.set.offset {
-		dst.m.B = src.m.B
-		dst.set.offset = true
-	}
-	if src.set.alias {
-		dst.m.Alias = src.m.Alias
-		dst.set.alias = true
-	}
-	if src.set.comment {
-		dst.m.Comment = src.m.Comment
-		dst.set.comment = true
-	}
-	if src.set.bit {
-		dst.m.Bit = src.m.Bit
-		dst.set.bit = true
-	}
-	if src.set.conversion {
-		dst.conversion = src.conversion
-		dst.set.conversion = true
-	}
-	dst.m.Stub = dst.m.Needle == nil
-	return dst, nil
-}
-
-// attachNeedle compiles item onto dst. A nil item compiles dst.needleItem
-// onto an empty base, which is a new row.
-func attachNeedle(dst measureDraft, item *yaml.Node, file string) (measureDraft, error) {
-	if item == nil {
-		item = dst.needleItem
-	}
-	if item == nil {
-		if dst.set.stub && !dst.m.Stub && dst.m.Needle == nil {
-			return measureDraft{}, fmt.Errorf("%s: %s: stub: false needs needle_hex", file, dst.m.Name)
-		}
-		dst.m.Stub = dst.m.Needle == nil
-		return dst, nil
-	}
-	var base *needle.Needle
-	if dst.m.Needle != nil {
-		cp := *dst.m.Needle
-		base = &cp
-	}
-	n, err := needle.Revise(base, item, file, false)
-	if err != nil {
-		return measureDraft{}, err
-	}
-	if measureBackUpOmitted(item) {
-		n.BackUp = DefaultMeasureBackUp
-	}
-	dst.m.Needle = &n
-	dst.m.Stub = false
-	dst.needleItem = nil
-	return dst, nil
-}
-
-func parseMeasurement(n *yaml.Node, file string) (measureDraft, bool, error) {
+func parseMeasurement(n *yaml.Node, file string) (measureDraft, error) {
 	fields, err := needle.MappingFields(n)
 	if err != nil {
-		return measureDraft{}, false, fmt.Errorf("%s: %w", file, err)
+		return measureDraft{}, fmt.Errorf("%s: %w", file, err)
 	}
-	for k := range fields {
-		switch k {
-		case "name", "stub", "note", "size", "bitmask", "unit", "signed", "inverse",
-			"factor", "offset", "alias", "comment", "drop", "address", "conversion",
-			"needle_hex", "mask_hex", "back_up", "unique", "entry_after", "bit":
-		default:
-			return measureDraft{}, false, fmt.Errorf("%s: measurement: unknown field %s", file, k)
-		}
+	if k := stray(fields, measKeys); k != "" {
+		return measureDraft{}, fmt.Errorf("%s: measurement: unknown field %s", file, k)
 	}
 	nameNode, ok := fields["name"]
 	if !ok {
-		return measureDraft{}, false, fmt.Errorf("%s: measurement missing name", file)
+		return measureDraft{}, fmt.Errorf("%s: measurement missing name", file)
 	}
-	name, err := scalarString(nameNode)
-	if err != nil || name == "" {
-		return measureDraft{}, false, fmt.Errorf("%s: measurement missing name", file)
+	var name string
+	if err = decodeScalar(nameNode, &name); err != nil || name == "" {
+		return measureDraft{}, fmt.Errorf("%s: measurement missing name", file)
 	}
 	if _, ok := fields["address"]; ok {
-		return measureDraft{}, false, fmt.Errorf("%s: %s: fixed address is not accepted; add needle_hex or leave the row a stub", file, name)
-	}
-	if node, ok := fields["drop"]; ok {
-		drop, err := scalarBool(node)
-		if err != nil {
-			return measureDraft{}, false, fmt.Errorf("%s: %s: drop: %w", file, name, err)
-		}
-		if drop {
-			return measureDraft{m: Measure{Name: name}}, true, nil
-		}
+		return measureDraft{}, fmt.Errorf("%s: %s: fixed address is not accepted; add needle_hex or leave the row a stub", file, name)
 	}
 	// Omitted size, bitmask, unit, signed, inverse, factor, and offset are
 	// DefaultSize, 0, "", false, false, 1, and 0. set stays false so a
 	// size+unit pair can still replace signed, inverse, factor, and offset.
-	d := measureDraft{m: Measure{Name: name, Size: DefaultSize, A: 1}}
-	if node, ok := fields["stub"]; ok {
-		d.m.Stub, err = scalarBool(node)
-		if err != nil {
-			return measureDraft{}, false, fmt.Errorf("%s: %s: stub: %w", file, name, err)
-		}
-		d.set.stub = true
-	}
-	if node, ok := fields["note"]; ok {
-		d.m.Note, err = scalarString(node)
-		if err != nil {
-			return measureDraft{}, false, fmt.Errorf("%s: %s: note: %w", file, name, err)
-		}
-		d.set.note = true
-	}
-	if node, ok := fields["size"]; ok {
-		d.m.Size, err = scalarInt(node)
-		if err != nil {
-			return measureDraft{}, false, fmt.Errorf("%s: %s: size: %w", file, name, err)
-		}
-		d.set.size = true
-	}
-	if node, ok := fields["bitmask"]; ok {
-		mask, err := scalarBitmask(node)
-		if err != nil {
-			return measureDraft{}, false, fmt.Errorf("%s: %s: bitmask: %w", file, name, err)
-		}
-		d.m.Bitmask = mask
-		d.set.bitmask = true
-	}
-	if node, ok := fields["unit"]; ok {
-		d.m.Unit, err = scalarString(node)
-		if err != nil {
-			return measureDraft{}, false, fmt.Errorf("%s: %s: unit: %w", file, name, err)
-		}
-		d.set.unit = true
-	}
-	if node, ok := fields["signed"]; ok {
-		d.m.Signed, err = scalarBool(node)
-		if err != nil {
-			return measureDraft{}, false, fmt.Errorf("%s: %s: signed: %w", file, name, err)
-		}
-		d.set.signed = true
-	}
-	if node, ok := fields["inverse"]; ok {
-		d.m.Inverse, err = scalarBool(node)
-		if err != nil {
-			return measureDraft{}, false, fmt.Errorf("%s: %s: inverse: %w", file, name, err)
-		}
-		d.set.inverse = true
-	}
-	if node, ok := fields["factor"]; ok {
-		d.m.A, err = scalarFloat(node)
-		if err != nil {
-			return measureDraft{}, false, fmt.Errorf("%s: %s: factor: %w", file, name, err)
-		}
-		d.set.factor = true
-	}
-	if node, ok := fields["offset"]; ok {
-		d.m.B, err = scalarFloat(node)
-		if err != nil {
-			return measureDraft{}, false, fmt.Errorf("%s: %s: offset: %w", file, name, err)
-		}
-		d.set.offset = true
-	}
-	if node, ok := fields["alias"]; ok {
-		d.m.Alias, err = scalarString(node)
-		if err != nil {
-			return measureDraft{}, false, fmt.Errorf("%s: %s: alias: %w", file, name, err)
-		}
-		d.set.alias = true
-	}
-	if node, ok := fields["comment"]; ok {
-		d.m.Comment, err = scalarString(node)
-		if err != nil {
-			return measureDraft{}, false, fmt.Errorf("%s: %s: comment: %w", file, name, err)
-		}
-		d.set.comment = true
-	}
-	if node, ok := fields["bit"]; ok {
-		d.m.Bit, err = scalarBool(node)
-		if err != nil {
-			return measureDraft{}, false, fmt.Errorf("%s: %s: bit: %w", file, name, err)
-		}
-		d.set.bit = true
-	}
-	if node, ok := fields["conversion"]; ok {
-		d.conversion, err = scalarString(node)
-		if err != nil || d.conversion == "" {
-			return measureDraft{}, false, fmt.Errorf("%s: %s: conversion needs a name", file, name)
-		}
-		d.set.conversion = true
-	}
-	d.needleItem = needleItem(fields)
-	if d.needleItem != nil && d.set.stub && d.m.Stub {
-		return measureDraft{}, false, fmt.Errorf("%s: %s: stub: true drops the needle", file, name)
-	}
-	return d, false, nil
-}
-
-// measureBackUpOmitted reports a new needle that does not set back_up.
-// A patch that leaves the pattern alone keeps the back_up it already has.
-func measureBackUpOmitted(item *yaml.Node) bool {
-	fields, err := needle.MappingFields(item)
+	d := measureDraft{m: Measure{Name: name}, v: vals{Size: DefaultSize, Factor: 1}}
+	got, err := assign(fields, []slot{
+		{"note", 0, &d.m.Note},
+		{"size", bitSize, &d.v.Size},
+		{"bitmask", 0, &d.m.Bitmask},
+		{"unit", bitUnit, &d.v.Unit},
+		{"signed", bitSigned, &d.v.Signed},
+		{"inverse", bitInverse, &d.v.Inverse},
+		{"factor", bitFactor, &d.v.Factor},
+		{"offset", bitOffset, &d.v.Offset},
+		{"alias", 0, &d.m.Alias},
+		{"comment", 0, &d.m.Comment},
+		{"bit", 0, &d.m.Bit},
+	})
 	if err != nil {
-		return false
+		return measureDraft{}, fmt.Errorf("%s: %s: %w", file, name, err)
 	}
-	_, hex := fields["needle_hex"]
-	_, back := fields["back_up"]
-	return hex && !back
+	d.set = got
+	if node, ok := fields["conversion"]; ok {
+		if err = decodeScalar(node, &d.conversion); err != nil || d.conversion == "" {
+			return measureDraft{}, fmt.Errorf("%s: %s: conversion needs a name", file, name)
+		}
+	}
+	if hasNeedle(fields) {
+		compiled, err := needle.FromYAML(n, file)
+		if err != nil {
+			return measureDraft{}, err
+		}
+		if _, ok := fields["back_up"]; !ok {
+			compiled.BackUp = DefaultMeasureBackUp
+		}
+		d.m.Needle = &compiled
+	}
+	return d, nil
 }
 
-// needleItem is the needle fields on a measurement row.
-// Nil means the row does not change the needle.
-func needleItem(fields map[string]*yaml.Node) *yaml.Node {
-	keys := []string{"name", "needle_hex", "mask_hex", "back_up", "unique", "entry_after"}
-	n := &yaml.Node{Kind: yaml.MappingNode}
-	found := false
-	for _, k := range keys {
-		v, ok := fields[k]
-		if !ok {
-			continue
+func hasNeedle(fields map[string]*yaml.Node) bool {
+	for _, k := range []string{"needle_hex", "mask_hex", "back_up", "unique", "entry_after"} {
+		if _, ok := fields[k]; ok {
+			return true
 		}
-		if k != "name" {
-			found = true
-		}
-		n.Content = append(n.Content, &yaml.Node{Kind: yaml.ScalarNode, Value: k}, v)
 	}
-	if !found {
-		return nil
-	}
-	return n
+	return false
 }
 
 // fillConversions writes a named conversion onto omitted fields, then the
@@ -882,56 +436,24 @@ func fillConversions(rows []measureDraft, tab convTable) error {
 			applyNamed(&rows[i], c)
 		}
 		if singleBit(rows[i].m.Bitmask) {
-			if !rows[i].set.factor {
-				rows[i].m.A = 1
+			if rows[i].set&bitFactor == 0 {
+				rows[i].v.Factor = 1
 			}
 			continue
 		}
-		c, ok := tab.byScale[convKey{rows[i].m.Size, rows[i].m.Unit}]
+		c, ok := tab.byScale[convKey{rows[i].v.Size, rows[i].v.Unit}]
 		if !ok {
 			continue
 		}
-		if !rows[i].set.signed && c.set.signed {
-			rows[i].m.Signed = c.signed
-		}
-		if !rows[i].set.inverse && c.set.inverse {
-			rows[i].m.Inverse = c.inverse
-		}
-		if !rows[i].set.factor && c.set.factor {
-			rows[i].m.A = c.factor
-		}
-		if !rows[i].set.offset && c.set.offset {
-			rows[i].m.B = c.offset
-		}
+		copyBits(&rows[i].v, &c.v, (bitSigned|bitInverse|bitFactor|bitOffset)&^rows[i].set&c.set)
 	}
 	return nil
 }
 
 func applyNamed(row *measureDraft, c conversion) {
-	if !row.set.size && c.set.size {
-		row.m.Size = c.size
-		row.set.size = true
-	}
-	if !row.set.unit && c.set.unit {
-		row.m.Unit = c.unit
-		row.set.unit = true
-	}
-	if !row.set.signed && c.set.signed {
-		row.m.Signed = c.signed
-		row.set.signed = true
-	}
-	if !row.set.inverse && c.set.inverse {
-		row.m.Inverse = c.inverse
-		row.set.inverse = true
-	}
-	if !row.set.factor && c.set.factor {
-		row.m.A = c.factor
-		row.set.factor = true
-	}
-	if !row.set.offset && c.set.offset {
-		row.m.B = c.offset
-		row.set.offset = true
-	}
+	take := measureBits & c.set &^ row.set
+	copyBits(&row.v, &c.v, take)
+	row.set |= take
 }
 
 func singleBit(mask uint16) bool {
@@ -956,33 +478,83 @@ func scalarBitmask(n *yaml.Node) (uint16, error) {
 	return uint16(v), nil
 }
 
-func scalarString(n *yaml.Node) (string, error) {
-	var v string
-	if err := n.Decode(&v); err != nil {
-		return "", err
-	}
-	return v, nil
+// slot is one YAML key. A zero bit is stored and not tracked as set.
+type slot struct {
+	key string
+	bit bits
+	dst any
 }
 
-func scalarBool(n *yaml.Node) (bool, error) {
-	var v bool
-	if err := n.Decode(&v); err != nil {
-		return false, err
+func assign(fields map[string]*yaml.Node, slots []slot) (bits, error) {
+	var set bits
+	for _, s := range slots {
+		n, ok := fields[s.key]
+		if !ok {
+			continue
+		}
+		if err := decodeScalar(n, s.dst); err != nil {
+			return 0, fmt.Errorf("%s: %w", s.key, err)
+		}
+		set |= s.bit
 	}
-	return v, nil
+	return set, nil
 }
 
-func scalarInt(n *yaml.Node) (int, error) {
-	var v int
-	if err := n.Decode(&v); err != nil {
-		return 0, err
+func stray(fields map[string]*yaml.Node, allow []string) string {
+	ok := make(map[string]struct{}, len(allow))
+	for _, k := range allow {
+		ok[k] = struct{}{}
 	}
-	return v, nil
+	for k := range fields {
+		if _, yes := ok[k]; !yes {
+			return k
+		}
+	}
+	return ""
 }
 
-func scalarFloat(n *yaml.Node) (float64, error) {
+// widthKey is bits when that key is present, otherwise size.
+func widthKey(fields map[string]*yaml.Node) (n *yaml.Node, fromBits, ok bool) {
+	if n, ok = fields["bits"]; ok {
+		return n, true, true
+	}
+	n, ok = fields["size"]
+	return n, false, ok
+}
+
+func decodeScalar(n *yaml.Node, dst any) error {
+	switch p := dst.(type) {
+	case *string, *bool, *int, *[]string:
+		return n.Decode(dst)
+	case *float64:
+		return decodeRatio(n, p)
+	case **float64:
+		var v float64
+		if err := decodeRatio(n, &v); err != nil {
+			return err
+		}
+		*p = &v
+		return nil
+	case *uint16:
+		v, err := scalarBitmask(n)
+		if err != nil {
+			return err
+		}
+		*p = v
+		return nil
+	default:
+		return fmt.Errorf("bad field")
+	}
+}
+
+func decodeRatio(n *yaml.Node, dst *float64) error {
 	if n.Kind != yaml.ScalarNode {
-		return 0, fmt.Errorf("expected a number")
+		return fmt.Errorf("expected a number")
 	}
-	return mapfile.ParseRatio(n.Value)
+	v, err := mapfile.ParseRatio(n.Value)
+	if err != nil {
+		return err
+	}
+	*dst = v
+	return nil
 }

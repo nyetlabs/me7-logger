@@ -262,38 +262,6 @@ func TestBackUpRange(t *testing.T) {
 	}
 }
 
-func TestApplyOverlay(t *testing.T) {
-	base, err := Parse([]byte("functions:\n- name: a\n  needle_hex: \"AA BB\"\n  back_up: 4\n  unique: true\n"), "t")
-	if err != nil {
-		t.Fatal(err)
-	}
-	got, err := ApplyOverlay(base, []byte("measurements:\n- name: x\n  size: 1\n"), "u")
-	if err != nil || len(got) != 1 || got[0].BackUp != 4 {
-		t.Fatalf("%v %+v", err, got)
-	}
-	got, err = ApplyOverlay(base, []byte("functions:\n- name: a\n  back_up: -2\n  mask_hex: \"FF 00\"\n"), "u")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got[0].BackUp != -2 || !got[0].Unique || got[0].Mask[0] != 0xFF || got[0].Mask[1] != 0 || got[0].Pattern[0] != 0xAA {
-		t.Fatalf("%+v", got[0])
-	}
-	if _, err := ApplyOverlay(base, []byte("functions:\n- name: nope\n  unique: true\n"), "u"); err == nil {
-		t.Fatal("new needle without needle_hex was accepted")
-	}
-	bare, err := Parse([]byte("functions:\n- name: bare\n  needle_hex: \"AA\"\n- name: plain\n  needle_hex: \"BB\"\n  unique: false\n"), "t")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if bare[0].BackUp != DefaultBackUp || !bare[0].Unique || bare[1].BackUp != 0 || bare[1].Unique {
-		t.Fatalf("%+v %+v", bare[0], bare[1])
-	}
-	got, err = ApplyOverlay(base, []byte("functions:\n- name: a\n  drop: true\n"), "u")
-	if err != nil || len(got) != 0 {
-		t.Fatalf("%v %+v", err, got)
-	}
-}
-
 func TestNeedleList(t *testing.T) {
 	raw := []byte(`
 functions:
@@ -313,13 +281,12 @@ functions:
 	if _, err := Parse([]byte("functions:\n- name: f\n  needle_hex: AA\n  needles:\n  - needle_hex: BB\n"), "t"); err == nil {
 		t.Fatal("accepted needle_hex and needles")
 	}
-	base, err := Parse([]byte("functions:\n- name: f\n  needle_hex: \"AA BB\"\n- name: g\n  needle_hex: \"11 22\"\n"), "t")
+	bare, err := Parse([]byte("functions:\n- name: bare\n  needle_hex: \"AA\"\n- name: plain\n  needle_hex: \"BB\"\n  unique: false\n"), "t")
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := ApplyOverlay(base, []byte("functions:\n- name: f\n  needles:\n  - needle_hex: \"CC\"\n  - needle_hex: \"DD\"\n    unique: false\n"), "u")
-	if err != nil || len(got) != 3 || got[0].Pattern[0] != 0xCC || got[1].Unique || got[2].Name != "g" {
-		t.Fatalf("%v %+v", err, got)
+	if bare[0].BackUp != DefaultBackUp || !bare[0].Unique || bare[1].BackUp != 0 || bare[1].Unique {
+		t.Fatalf("%+v %+v", bare[0], bare[1])
 	}
 }
 

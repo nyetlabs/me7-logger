@@ -2,7 +2,6 @@
 // A file in config/ beside the executable, symlinks resolved, overrides the
 // copy embedded at build time.
 // An explicit path that does not exist is an error.
-// config/user is an optional overlay; an empty user directory skips it.
 package config
 
 import (
@@ -388,8 +387,8 @@ func LoadNames(path string) (Names, error) {
 			if err != nil {
 				return Names{}, fmt.Errorf("clock factor %q: %w", k, err)
 			}
-			v, err := scalarFloat(node)
-			if err != nil {
+			var v float64
+			if err = decodeScalar(node, &v); err != nil {
 				return Names{}, fmt.Errorf("clock factor %s: %w", k, err)
 			}
 			n.Clock.Factors[mhz] = v

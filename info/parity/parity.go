@@ -814,7 +814,7 @@ func disagreements(image string, tuner []string, scored map[string]record.Map, r
 }
 
 func catalogNames() ([]string, error) {
-	scales, err := config.LoadScales("", "", "")
+	scales, err := config.LoadScales("", "")
 	if err != nil {
 		return nil, err
 	}
@@ -833,7 +833,7 @@ func catalogNames() ([]string, error) {
 }
 
 func measurementNames() ([]string, error) {
-	ms, err := config.LoadMeasures("", "", "")
+	ms, err := config.LoadMeasures("", "")
 	if err != nil {
 		return nil, err
 	}

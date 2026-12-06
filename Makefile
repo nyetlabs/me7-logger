@@ -2,12 +2,12 @@
 #
 #   make                  test, then build the binaries
 #   make test             go test ./...; ME7_BENCH=1 runs K-line benches one package at a time with -v (image tests skip without ecu-corpus/)
-#   make build            build/me7info, build/me7logger, build/me7parity, and build/config (user/ is kept)
+#   make build            build/me7info, build/me7logger, build/me7parity, and build/config
 #   make version          git describe (tags vX.Y.Z and vX.Y.Z-rcN)
 #   make package          dist archives; each OS on itself, Darwin on a Mac
 #   make install          after make build: me7info, me7logger, and config/ in PREFIX/lib/me7-logger, links in PREFIX/bin
 #                         (PREFIX=/usr/local; DESTDIR stages a package). me7parity is not installed.
-#   make uninstall        remove those and the links that point into them; config/user/ is kept
+#   make uninstall        remove those and the links that point into them
 #   make ecu-corpus       move the ecu-corpus submodule to its head and copy its
 #                         categories.json to config/ (commit them yourself). corpus-bump is the same.
 #   make go.work          gitignored go.work that builds against ../xdfkit
@@ -32,9 +32,8 @@ STATICCHECK := honnef.co/go/tools/cmd/staticcheck@latest
 PLATFORMS := darwin/amd64 darwin/arm64 linux/amd64 linux/arm64 windows/amd64
 HOST_GOOS ?= $(shell go env GOHOSTOS)
 
-# The binaries read config/ beside themselves. user/ is the reader's own, so
-# --delete leaves it alone.
-CONFIG_EXCLUDE := --exclude '*.go' --exclude 'user/' --exclude '.DS_Store'
+# The binaries read config/ beside themselves.
+CONFIG_EXCLUDE := --exclude '*.go' --exclude '.DS_Store'
 CONFIG_SYNC := rsync -a --delete $(CONFIG_EXCLUDE) config/
 
 # install: binaries and config/ in LIBDIR, symlinks in BINDIR. DESTDIR stages
@@ -93,15 +92,11 @@ package:
 		name=me7-logger-$(VERSION)-$$os-$$arch; \
 		stage=dist/$$name; \
 		rm -rf "$$stage"; \
-		mkdir -p "$$stage/config/user"; \
+		mkdir -p "$$stage"; \
 		CGO_ENABLED=$$cgo GOOS=$$goos GOARCH=$$arch go build -ldflags "-X main.version=$(VERSION)" -o "$$stage/me7info$$ext" ./cmd/me7info; \
 		CGO_ENABLED=$$cgo GOOS=$$goos GOARCH=$$arch go build -ldflags "-X main.version=$(VERSION)" -o "$$stage/me7logger$$ext" ./cmd/me7logger; \
 		cp README.md QUICKSTART.md DEVELOPER.md LICENSE "$$stage/"; \
 		$(CONFIG_SYNC) "$$stage/config/"; \
-		awk 'NF && substr($$1,1,1) != "#" { exit } { print }' config/measurements.yaml > "$$stage/config/user/measurements.yaml"; \
-		printf '%s\n' 'measurements: []' >> "$$stage/config/user/measurements.yaml"; \
-		awk 'NF && substr($$1,1,1) != "#" { exit } { print }' config/maps.yaml > "$$stage/config/user/maps.yaml"; \
-		printf '%s\n' 'maps: []' >> "$$stage/config/user/maps.yaml"; \
 		if [[ $$goos == windows ]]; then \
 			( cd dist && COPYFILE_DISABLE=1 zip -r -q -X "$$name.zip" "$$name" ); \
 		else \
@@ -151,16 +146,15 @@ install:
 	chmod -R u=rwX,go=rX "$(DESTDIR)$(LIBDIR)/config"
 	for p in $(PROGRAMS); do ln -sfn "$(LIBDIR)/$$p" "$(DESTDIR)$(BINDIR)/$$p"; done
 
-# uninstall removes only the BINDIR links that point into LIBDIR, and keeps
-# config/user/.
+# uninstall removes only the BINDIR links that point into LIBDIR.
 uninstall:
 	@case "$(LIBDIR)" in */me7-logger) ;; *) echo "LIBDIR must end in /me7-logger" >&2; exit 1;; esac
 	for p in $(PROGRAMS); do \
 		if [[ "$$(readlink "$(DESTDIR)$(BINDIR)/$$p")" == "$(LIBDIR)/$$p" ]]; then rm -f "$(DESTDIR)$(BINDIR)/$$p"; fi; \
 		rm -f "$(DESTDIR)$(LIBDIR)/$$p"; \
 	done
-	if [[ -d "$(DESTDIR)$(LIBDIR)/config" ]]; then find "$(DESTDIR)$(LIBDIR)/config" -mindepth 1 -maxdepth 1 ! -name user -exec rm -rf {} +; fi
-	rmdir "$(DESTDIR)$(LIBDIR)/config" "$(DESTDIR)$(LIBDIR)" 2>/dev/null || echo "kept $(DESTDIR)$(LIBDIR)/config/user"
+	rm -rf "$(DESTDIR)$(LIBDIR)/config"
+	rmdir "$(DESTDIR)$(LIBDIR)" 2>/dev/null || true
 
 clean:
 	rm -rf build dist

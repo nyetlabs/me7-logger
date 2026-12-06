@@ -654,17 +654,17 @@ func unitScale(bits int, unit string) (model.Value, bool) {
 	if bits == 0 || bits%8 != 0 || unit == "" {
 		return model.Value{}, false
 	}
-	unitOnce.Do(func() { unitTab, unitErr = conversionTable("", "", "") })
+	unitOnce.Do(func() { unitTab, unitErr = conversionTable("", "") })
 	if unitErr != nil {
 		return model.Value{}, false
 	}
 	c, ok := unitTab.byScale[convKey{size: bits / 8, unit: unit}]
-	if !ok || !c.set.factor {
+	if !ok || c.set&bitFactor == 0 {
 		return model.Value{}, false
 	}
-	v := model.Value{Units: unit, Conversion: model.Conversion{Factor: c.factor, Offset: -c.offset}}
-	if c.set.min && c.set.max {
-		lo, hi := c.min, c.max
+	v := model.Value{Units: unit, Conversion: model.Conversion{Factor: c.v.Factor, Offset: -c.v.Offset}}
+	if c.set&bitMin != 0 && c.set&bitMax != 0 {
+		lo, hi := c.v.Min, c.v.Max
 		v.Min, v.Max = &lo, &hi
 	}
 	return v, true
@@ -1082,107 +1082,40 @@ func parseHand(n *yaml.Node) (handUnit, error) {
 		return handUnit{}, err
 	}
 	var h handUnit
-	if node, ok := fields["name"]; ok {
-		h.name, err = scalarString(node)
-		if err != nil {
-			return handUnit{}, err
-		}
+	got, err := assign(fields, []slot{
+		{"name", 0, &h.name},
+		{"unit", 0, &h.unit},
+		{"factor", bitFactor, &h.factor},
+		{"offset", bitOffset, &h.offset},
+		{"signed", 0, &h.signed},
+		{"reciprocal", 0, &h.recip},
+		{"maps", 0, &h.maps},
+		{"clock", 0, &h.clock},
+		{"precision", 0, &h.precision},
+		{"radix", 0, &h.radix},
+		{"min", 0, &h.min},
+		{"max", 0, &h.max},
+		{"z", 0, &h.z},
+		{"x", 0, &h.x},
+		{"y", 0, &h.y},
+	})
+	if err != nil {
+		return handUnit{}, err
 	}
-	if node, ok := fields["unit"]; ok {
-		h.unit, err = scalarString(node)
-		if err != nil {
-			return handUnit{}, err
-		}
-	}
-	if node, ok := fields["bits"]; ok {
-		h.bits, err = scalarInt(node)
-		if err != nil {
-			return handUnit{}, err
-		}
-		h.bitsSet = true
-	} else if node, ok := fields["size"]; ok {
-		n, err := scalarInt(node)
-		if err != nil {
-			return handUnit{}, err
-		}
-		h.bits, h.bitsSet = n*8, true
-	}
+	h.factorSet = got&bitFactor != 0
+	h.offsetSet = got&bitOffset != 0
 	if node, ok := fields["factor"]; ok {
 		h.factorText = node.Value
-		h.factor, err = scalarFloat(node)
-		if err != nil {
-			return handUnit{}, err
-		}
-		h.factorSet = true
 	}
-	if node, ok := fields["offset"]; ok {
-		h.offset, err = scalarFloat(node)
-		if err != nil {
+	if node, fromBits, ok := widthKey(fields); ok {
+		var width int
+		if err = decodeScalar(node, &width); err != nil {
 			return handUnit{}, err
 		}
-		h.offsetSet = true
-	}
-	if node, ok := fields["signed"]; ok {
-		h.signed, err = scalarBool(node)
-		if err != nil {
-			return handUnit{}, err
+		if !fromBits {
+			width *= 8
 		}
-	}
-	if node, ok := fields["reciprocal"]; ok {
-		h.recip, err = scalarBool(node)
-		if err != nil {
-			return handUnit{}, err
-		}
-	}
-	if node, ok := fields["maps"]; ok {
-		h.maps, err = scalarBool(node)
-		if err != nil {
-			return handUnit{}, err
-		}
-	}
-	if node, ok := fields["clock"]; ok {
-		h.clock, err = scalarString(node)
-		if err != nil {
-			return handUnit{}, err
-		}
-	}
-	if node, ok := fields["precision"]; ok {
-		h.precision, err = scalarInt(node)
-		if err != nil {
-			return handUnit{}, err
-		}
-	}
-	if node, ok := fields["radix"]; ok {
-		h.radix, err = scalarInt(node)
-		if err != nil {
-			return handUnit{}, err
-		}
-	}
-	if node, ok := fields["min"]; ok {
-		v, err := scalarFloat(node)
-		if err != nil {
-			return handUnit{}, err
-		}
-		h.min = &v
-	}
-	if node, ok := fields["max"]; ok {
-		v, err := scalarFloat(node)
-		if err != nil {
-			return handUnit{}, err
-		}
-		h.max = &v
-	}
-	for _, role := range []struct {
-		k string
-		d *[]string
-	}{{"z", &h.z}, {"x", &h.x}, {"y", &h.y}} {
-		node, ok := fields[role.k]
-		if !ok {
-			continue
-		}
-		if err := node.Decode(role.d); err != nil {
-			return handUnit{}, err
-		}
+		h.bits, h.bitsSet = width, true
 	}
 	return h, nil
 }

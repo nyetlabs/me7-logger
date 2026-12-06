@@ -115,20 +115,14 @@ func cmdCorpus(args []string) error {
 	if err != nil {
 		return err
 	}
-	var userDir string
 	var cats *model.CategoryTable
-	prepare := func() (string, *model.CategoryTable, error) {
+	prepare := func() (*model.CategoryTable, error) {
 		if cats != nil {
-			return userDir, cats, nil
+			return cats, nil
 		}
 		var err error
-		if userDir, err = locate.UserDir(fs, *d.User); err != nil {
-			return "", nil, err
-		}
-		if cats, err = config.LoadCategories(""); err != nil {
-			return "", nil, err
-		}
-		return userDir, cats, nil
+		cats, err = config.LoadCategories("")
+		return cats, err
 	}
 	selected, err := matchStems(c.Names(), fs.Args())
 	if err != nil {
@@ -377,11 +371,11 @@ func cmdCorpus(args []string) error {
 			if err != nil {
 				return err
 			}
-			userDir, cats, err := prepare()
+			cats, err := prepare()
 			if err != nil {
 				return err
 			}
-			res, err := d.Generate(imgPath, img, userDir, 0, "auto", "")
+			res, err := d.Generate(imgPath, img, 0, "auto", "")
 			if err != nil {
 				return err
 			}
@@ -1535,8 +1529,8 @@ func readModel(path string) (*model.Model, error) {
 	return &m, nil
 }
 
-func located(d locate.Defs, prepare func() (string, *model.CategoryTable, error), c *ecucorpus.Corpus, name string) (*model.Model, error) {
-	userDir, cats, err := prepare()
+func located(d locate.Defs, prepare func() (*model.CategoryTable, error), c *ecucorpus.Corpus, name string) (*model.Model, error) {
+	cats, err := prepare()
 	if err != nil {
 		return nil, err
 	}
@@ -1548,7 +1542,7 @@ func located(d locate.Defs, prepare func() (string, *model.CategoryTable, error)
 	if err != nil {
 		return nil, err
 	}
-	res, err := d.Generate(imgPath, img, userDir, 0, "auto", "")
+	res, err := d.Generate(imgPath, img, 0, "auto", "")
 	if err != nil {
 		return nil, err
 	}

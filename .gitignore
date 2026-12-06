@@ -18,6 +18,4 @@
 /testdata/local/
 /go.work
 /go.work.sum
-/config/user/*.yaml
-/config/user/*.yml
 /logs/

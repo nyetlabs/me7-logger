@@ -42,7 +42,7 @@ If connect fails with the generated `.ecu` (no sync / keywords), see [QUICKSTART
 
 Do not copy or log against files under `testdata/`. They are internal parity fixtures only and are deprecated for users. Always generate from an original (ORI) bin of your own ECU.
 
-Commands, the `session.cfg` format and user overrides: [QUICKSTART.md](QUICKSTART.md).
+Commands and the `session.cfg` format: [QUICKSTART.md](QUICKSTART.md).
 
 ## What `me7info generate` does
 
@@ -51,8 +51,6 @@ flowchart TD
   bin[image.bin] --> id["Identify<br/>part number, DPP block"]
   id --> needles["Needles<br/>config/needles.yaml"]
   id --> sigs["Map signatures<br/>config/mapsigs.d/"]
-  user["config/user/*.yaml<br/>your overrides"] -.-> needles
-  user -.-> sigs
   needles --> items["Measurements<br/>RAM addresses, conversions"]
   sigs --> maps["Calibration maps<br/>addresses, axes"]
   items --> ecuw[".ecu writer"] --> ecufile[ecus/image.ecu]
@@ -88,13 +86,11 @@ With `Session=0x86` in the `.ecu`, the default path matches ME7Logger (embedded
 
 ```mermaid
 flowchart LR
-  shipped["config/<br/>shipped definitions"] --> merged[loaded config]
-  user["config/user/*.yaml<br/>added or replaced rows"] --> merged
-  embedded["embedded copy<br/>when config/ lacks the file"] -.-> merged
-  merged --> tools[me7info, me7logger]
+  shipped["config/<br/>beside the executable"] --> info[me7info]
+  embedded["embedded copy<br/>when config/ lacks the file"] -.-> info
 ```
 
-The programs read `config/` beside the executable, symlinks resolved, so a symlink in `/usr/local/bin` works: the unpacked release, `build/` after `make`, or the `make install` directory. Each file documents its fields in its header. Rows in `config/user/` with the same name replace the shipped ones; `--user` or `ME7_USER` picks another directory.
+`me7info` reads `config/` beside the executable, symlinks resolved, so a symlink in `/usr/local/bin` works: the unpacked release, `build/` after `make`, or the `make install` directory. Each file documents its fields in its header. `--core`, `--names`, `--meas`, `--map`, or `--alias` (or `ME7_*`) replaces one file. `me7logger` reads only the `.ecu`.
 
 ## Install
 
@@ -108,7 +104,7 @@ sudo make install    # /usr/local/lib/me7-logger, links in /usr/local/bin
 make help            # all targets
 ```
 
-`PREFIX` moves the install (`PREFIX=/usr` gives `/usr/lib/me7-logger` and `/usr/bin`). `DESTDIR` stages it for a package. The installed `config/` is root-owned, so put your rows elsewhere and point `ME7_USER` at them. `make uninstall` removes the install and the links that point into it, and keeps any `config/user/` there.
+`PREFIX` moves the install (`PREFIX=/usr` gives `/usr/lib/me7-logger` and `/usr/bin`). `DESTDIR` stages it for a package. The installed `config/` is root-owned. Change a definition in a checkout and rebuild. `make uninstall` removes the install and the links that point into it.
 
 ## Development
 

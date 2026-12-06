@@ -20,7 +20,7 @@ import (
 
 // Defs are the definition file flags shared by generate, probe, and corpus.
 type Defs struct {
-	Core, Names, Meas, MapPath, Alias, User *string
+	Core, Names, Meas, MapPath, Alias *string
 }
 
 // Flags registers those flags on fs.
@@ -31,23 +31,17 @@ func Flags(fs *pflag.FlagSet) Defs {
 		Meas:    fs.String("meas", config.Path("ME7_MEAS", config.MeasuresFile), "per-part measurement YAML `<file>`"),
 		MapPath: fs.String("map", config.Path("ME7_MAP", config.MapDir), "result-type catalog `<dir>`"),
 		Alias:   fs.StringP("alias", "a", config.Path("ME7_ALIAS", config.AliasFile), "alias `<file>`"),
-		User:    fs.StringP("user", "u", config.Path("ME7_USER", "user"), "`<dir>` of user needles, measurements, and conversions"),
 	}
 }
 
 // Generate locates measurements and maps with the flag paths.
-func (d Defs) Generate(imgPath string, img []byte, userDir string, clock int, scale, conn string) (*generate.Result, error) {
+func (d Defs) Generate(imgPath string, img []byte, clock int, scale, conn string) (*generate.Result, error) {
 	return generate.Generate(generate.Options{
 		Image: img, ImageName: filepath.Base(imgPath),
 		CorePath: *d.Core, NamesPath: *d.Names, MeasPath: *d.Meas,
 		MapPath: *d.MapPath, AliasPath: *d.Alias,
-		Clock: clock, Scale: scale, Connect: conn, UserDir: userDir,
+		Clock: clock, Scale: scale, Connect: conn,
 	})
-}
-
-// UserDir resolves --user. An explicit flag or ME7_USER wins over the default.
-func UserDir(fs *pflag.FlagSet, dir string) (string, error) {
-	return config.ResolveUserDir(dir, os.Getenv("ME7_USER") != "" || fs.Changed("user"))
 }
 
 // Model is the model of the maps for the tuner XDF (the table's maps and

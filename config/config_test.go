@@ -279,11 +279,11 @@ func TestShippedNeedles(t *testing.T) {
 }
 
 func TestShippedMaps(t *testing.T) {
-	calls, err := LoadMaps("", "")
+	calls, err := LoadMaps("")
 	if err != nil {
 		t.Fatal(err)
 	}
-	ns, err := LoadNeedles("", "")
+	ns, err := LoadNeedles("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -356,6 +356,9 @@ func TestShippedMaps(t *testing.T) {
 	if _, err := ParseMaps([]byte("maps:\n- name: KFZW\n  caller: ign_zw\n  at: '0x5'\n  interp: map_interp_table8\n"), "t"); err == nil {
 		t.Fatal("odd at accepted")
 	}
+	if _, err := ParseMaps([]byte("maps:\n- name: A\n  caller: ign_zw\n  at: '0x22'\n  interp: map_interp_table8\n- name: B\n  caller: ign_zw\n  at: '0x22'\n  interp: map_interp_table8\n"), "t"); err == nil {
+		t.Fatal("repeated caller and distance was accepted")
+	}
 	listed, err := ParseMaps([]byte("maps:\n- name: KFZW\n  caller: ign_zw\n  at: ['0x22', '0x48']\n  interp: map_interp_table8\n"), "t")
 	if err != nil || len(listed) != 2 || listed[0].At != 0x22 || listed[1].At != 0x48 {
 		t.Fatalf("%v %+v", err, listed)
@@ -363,7 +366,7 @@ func TestShippedMaps(t *testing.T) {
 }
 
 func TestShippedCatalog(t *testing.T) {
-	scales, err := LoadScales("", "", "")
+	scales, err := LoadScales("", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -456,7 +459,7 @@ func TestShippedMeasures(t *testing.T) {
 	if strings.Contains(string(raw), "address:") {
 		t.Fatal("measurement file contains an address")
 	}
-	ms, err := LoadMeasures("", "", "")
+	ms, err := LoadMeasures("", "")
 	if err != nil {
 		t.Fatal(err)
 	}

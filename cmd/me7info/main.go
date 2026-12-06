@@ -86,8 +86,8 @@ in config/ beside this executable (symlinks resolved).
 `, version)
 }
 
-// image parses args, wants one flash image, and resolves --user.
-func image(fs *pflag.FlagSet, d locate.Defs, args []string) (path string, img []byte, userDir string, err error) {
+// image parses args and wants one flash image.
+func image(fs *pflag.FlagSet, args []string) (path string, img []byte, err error) {
 	if err = fs.Parse(args); err != nil {
 		return
 	}
@@ -96,10 +96,7 @@ func image(fs *pflag.FlagSet, d locate.Defs, args []string) (path string, img []
 		return
 	}
 	path = fs.Arg(0)
-	if img, err = os.ReadFile(path); err != nil {
-		return
-	}
-	userDir, err = locate.UserDir(fs, *d.User)
+	img, err = os.ReadFile(path)
 	return
 }
 
@@ -128,11 +125,11 @@ func cmdGenerate(args []string) error {
 	scale := fs.String("5120", "auto", "mbar scaling `<mode>`: auto reads located PUMN, PUMX, and PUE; on doubles; off leaves factors")
 	clock := fs.Int("clock", 0, "CPU clock `<MHz>`: 20, 24, 32, or 40; 0 uses config/units.yaml")
 	conn := fs.String("connect", "", "override Connect with `<mode>`, for example SLOW-0x11")
-	imgPath, img, userDir, err := image(fs, d, args)
+	imgPath, img, err := image(fs, args)
 	if err != nil {
 		return err
 	}
-	res, err := d.Generate(imgPath, img, userDir, *clock, *scale, *conn)
+	res, err := d.Generate(imgPath, img, *clock, *scale, *conn)
 	if err != nil {
 		return err
 	}
@@ -212,11 +209,11 @@ func cmdProbe(args []string) error {
 	fs := cli.NewFlagSet("me7info", "probe", "[flags] <image.bin>", "")
 	d := locate.Flags(fs)
 	maps := fs.Bool("maps", false, "also count the calibration maps generate would write to the XDF")
-	imgPath, img, userDir, err := image(fs, d, args)
+	imgPath, img, err := image(fs, args)
 	if err != nil {
 		return err
 	}
-	ns, err := config.LoadNeedles(*d.Core, userDir)
+	ns, err := config.LoadNeedles(*d.Core)
 	if err != nil {
 		return err
 	}
@@ -234,7 +231,7 @@ func cmdProbe(args []string) error {
 	if !*maps {
 		return nil
 	}
-	res, err := d.Generate(imgPath, img, userDir, 0, "auto", "")
+	res, err := d.Generate(imgPath, img, 0, "auto", "")
 	if err != nil {
 		return err
 	}

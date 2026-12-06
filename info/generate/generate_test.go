@@ -249,15 +249,16 @@ func TestSFRBitRow(t *testing.T) {
 	}
 }
 
-func TestUserNeedle(t *testing.T) {
+func TestMeasureNeedle(t *testing.T) {
 	dir := t.TempDir()
-	body := "measurements:\n  - name: dzwb\n    needle_hex: \"39 A0 F7 FA XX XX 49 A0 DD 02\"\n    back_up: -4\n"
-	if err := os.WriteFile(filepath.Join(dir, "dzwb.yaml"), []byte(body), 0o644); err != nil {
+	body := "measurements:\n  - name: dzwb\n    size: 1\n    conversion: retard\n    needle_hex: \"39 A0 F7 FA XX XX 49 A0 DD 02\"\n    back_up: -4\n"
+	path := filepath.Join(dir, "meas.yaml")
+	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	img := make([]byte, 16)
 	copy(img, []byte{0x39, 0xA0, 0xF7, 0xFA, 0xAD, 0x8C, 0x49, 0xA0, 0xDD, 0x02})
-	res, err := Generate(Options{Image: img, ImageName: "t.bin", Scale: "off", UserDir: dir})
+	res, err := Generate(Options{Image: img, ImageName: "t.bin", Scale: "off", MeasPath: path})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -276,7 +277,8 @@ func TestUserNeedle(t *testing.T) {
 func TestExtpOperandPage(t *testing.T) {
 	dir := t.TempDir()
 	body := "measurements:\n  - name: dzwb\n    needle_hex: \"E1 00 F6 8E XX XX\"\n"
-	if err := os.WriteFile(filepath.Join(dir, "extp.yaml"), []byte(body), 0o644); err != nil {
+	path := filepath.Join(dir, "meas.yaml")
+	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	// F6 8E FC 07 is 0x3847FC when EXTP #0xE1 precedes it, else a DPP0 operand.
@@ -287,7 +289,7 @@ func TestExtpOperandPage(t *testing.T) {
 		{[]byte{0xD7, 0x40, 0xE1, 0x00, 0xF6, 0x8E, 0xFC, 0x07}, 0x3847FC},
 		{[]byte{0xE1, 0x00, 0xF6, 0x8E, 0xFC, 0x07}, 0x8107FC},
 	} {
-		res, err := Generate(Options{Image: tc.img, ImageName: "t.bin", Scale: "off", UserDir: dir})
+		res, err := Generate(Options{Image: tc.img, ImageName: "t.bin", Scale: "off", MeasPath: path})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -306,12 +308,13 @@ func TestExtpOperandPage(t *testing.T) {
 func TestMeasureBitWord(t *testing.T) {
 	dir := t.TempDir()
 	body := "measurements:\n  - name: B_ar\n    bitmask: \"0x0200\"\n    bit: true\n    needle_hex: \"F0 94 9A XX 04 50\"\n    back_up: -2\n"
-	if err := os.WriteFile(filepath.Join(dir, "bit.yaml"), []byte(body), 0o644); err != nil {
+	path := filepath.Join(dir, "meas.yaml")
+	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	img := make([]byte, 16)
 	copy(img, []byte{0xF0, 0x94, 0x9A, 0x4E, 0x04, 0x50})
-	res, err := Generate(Options{Image: img, ImageName: "t.bin", Scale: "off", UserDir: dir})
+	res, err := Generate(Options{Image: img, ImageName: "t.bin", Scale: "off", MeasPath: path})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -327,11 +330,13 @@ func TestMeasureBitWord(t *testing.T) {
 	t.Fatal("B_ar missing")
 }
 
-func TestUserConversion(t *testing.T) {
+func TestMeasureConversion(t *testing.T) {
 	dir := t.TempDir()
 	body := `
 measurements:
   - name: dzwb
+    size: 1
+    signed: true
     factor: -0.5
     needle_hex: "39 A0 F7 FA XX XX 49 A0 DD 02"
     back_up: -4
@@ -348,14 +353,15 @@ measurements:
     back_up: -4
     unique: true
 `
-	if err := os.WriteFile(filepath.Join(dir, "10-user.yaml"), []byte(body), 0o644); err != nil {
+	path := filepath.Join(dir, "meas.yaml")
+	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	img := make([]byte, 48)
 	copy(img, []byte{0x39, 0xA0, 0xF7, 0xFA, 0xAD, 0x8C, 0x49, 0xA0, 0xDD, 0x02})
 	copy(img[16:], []byte{0xAA, 0x55, 0xBB, 0x66, 0x00, 0x10, 0xCC, 0x11, 0xDD, 0x22})
 	copy(img[32:], []byte{0x11, 0x22, 0x33, 0x44, 0x02, 0x00, 0x55, 0x66, 0x77, 0x88})
-	res, err := Generate(Options{Image: img, ImageName: "t.bin", Scale: "off", UserDir: dir})
+	res, err := Generate(Options{Image: img, ImageName: "t.bin", Scale: "off", MeasPath: path})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -474,7 +480,7 @@ func TestPressureConsts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	scales, err := config.LoadScales("", "", "")
+	scales, err := config.LoadScales("", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -529,7 +535,8 @@ func TestPressureConsts(t *testing.T) {
 func TestScaleFlag(t *testing.T) {
 	dir := t.TempDir()
 	body := "measurements:\n  - name: pu_scale\n    unit: mbar\n    needle_hex: \"DE AD F2 F4 XX XX BE EF\"\n    back_up: -4\n    unique: true\n"
-	if err := os.WriteFile(filepath.Join(dir, "scale.yaml"), []byte(body), 0o644); err != nil {
+	path := filepath.Join(dir, "meas.yaml")
+	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	img := []byte{0xDE, 0xAD, 0xF2, 0xF4, 0x34, 0x12, 0xBE, 0xEF}
@@ -542,7 +549,7 @@ func TestScaleFlag(t *testing.T) {
 		"off":  {10.0 / 256, "override off"},
 	}
 	for scale, exp := range want {
-		res, err := Generate(Options{Image: img, ImageName: "t.bin", Scale: scale, UserDir: dir})
+		res, err := Generate(Options{Image: img, ImageName: "t.bin", Scale: scale, MeasPath: path})
 		if err != nil {
 			t.Fatal(err)
 		}

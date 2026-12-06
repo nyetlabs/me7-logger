@@ -1,8 +1,8 @@
 # Quickstart
 
-The programs read `config/` beside the executable (symlinks resolved): unpacked
+`me7info` reads `config/` beside the executable (symlinks resolved): unpacked
 release, `build/` after `make`, or `make install` (`/usr/local/lib/me7-logger`).
-A missing file uses the built-in copy.
+A missing file uses the built-in copy. `me7logger` reads only the `.ecu`.
 
 ```bash
 me7info probe image.bin       # one line per needle; --maps counts XDF maps
@@ -106,6 +106,4 @@ rl
 
 `-1` / `--one` or `-c N` stop after samples (`-c 0` = connect/ident only, no
 handler install; omit `-c` = until Ctrl-C). `--abs-time`, `--align`, and
-`--no-header` adjust TIME and CSV headers. Add rows in
-`config/user/measurements.yaml` and `config/user/maps.yaml`; the comments
-there list the fields.
+`--no-header` adjust TIME and CSV headers.

@@ -11,27 +11,27 @@ func TestParse(t *testing.T) {
 		ok   bool
 	}{
 		{[]string{"--maps", "-o", "x", "img"}, true},
-		{[]string{"-u", "d", "--core=a", "img"}, true},
-		{[]string{"--user", "d", "img"}, true},
+		{[]string{"-a", "d", "--core=a", "img"}, true},
+		{[]string{"--alias", "d", "img"}, true},
 		{[]string{"-o", "-maps", "img"}, true},
 		{[]string{"img", "--maps"}, true},
 		{[]string{"--", "-maps"}, true},
 		{[]string{"-maps", "img"}, false},
 		{[]string{"-core=a", "img"}, false},
-		{[]string{"--u", "d", "img"}, false},
+		{[]string{"--a", "d", "img"}, false},
 	} {
 		fs := NewFlagSet("t", "t", "", "")
 		fs.SetOutput(io.Discard)
 		fs.Bool("maps", false, "")
 		fs.String("core", "", "")
 		fs.StringP("output", "o", "", "")
-		user := fs.StringP("user", "u", "", "")
+		alias := fs.StringP("alias", "a", "", "")
 		err := fs.Parse(tc.args)
 		if (err == nil) != tc.ok {
 			t.Fatalf("%q: err %v, want ok %v", tc.args, err, tc.ok)
 		}
-		if err == nil && *user != "" && !fs.Changed("user") {
-			t.Fatalf("%q: --user %q not marked changed", tc.args, *user)
+		if err == nil && *alias != "" && !fs.Changed("alias") {
+			t.Fatalf("%q: --alias %q not marked changed", tc.args, *alias)
 		}
 	}
 }

@@ -50,11 +50,11 @@ Out of scope: `.kp`, OLS, DAMOS, WinOLS, ecuxplot, `mapdump`. Do not copy NefMot
 
 ## Config
 
-Each file in `config/` documents its fields in its header. `units.yaml`, `storage.yaml`, and `sets.yaml` group conversions, cell shapes, and map forms of one Bosch name; tier and axis count stay in `testdata/parity/names/tuner.yaml`. `config/user/*.yaml` overlays them in filename order; a row of the same name replaces the shipped one, and `drop: true` removes a needle. `--user`/`ME7_USER` picks another directory.
+Each file in `config/` documents its fields in its header. `units.yaml`, `storage.yaml`, and `sets.yaml` group conversions, cell shapes, and map forms of one Bosch name; tier and axis count stay in `testdata/parity/names/tuner.yaml`.
 
-Files load from `config/` beside the executable (symlinks resolved) when present, else the embedded copy. `make build` mirrors `config/` into `build/config/` with `rsync --delete`, leaving `build/config/user/` alone, so edits reach `build/me7info` on the next build. `go run` and `go test` binaries have no `config/` beside them and use the embedded copy. `--core`, `--names`, `--meas`, `--map`, `--alias` (or `ME7_*`) replace one file.
+`me7info` loads files from `config/` beside the executable (symlinks resolved) when present, else the embedded copy. `me7logger` reads only the `.ecu`. `make build` mirrors `config/` into `build/config/` with `rsync --delete`, so edits reach `build/me7info` on the next build. `go run` and `go test` binaries have no `config/` beside them and use the embedded copy. `--core`, `--names`, `--meas`, `--map`, `--alias` (or `ME7_*`) replace one file.
 
-Flags use pflag (`internal/cli`): a long name takes two hyphens (`--user`), its one-letter short name one (`-u`), and `-user` is an error.
+Flags use pflag (`internal/cli`): a long name takes two hyphens (`--names`), its one-letter short name one (`-n`), and `-names` is an error.
 
 `signatures.yaml` and the selected `mapsigs.d/` shards run top to bottom (common first, then the block's list), RAM first, and the first row that hits fills a name. Prepended axis counts become rows and columns only when they account for every byte up to the body; never invent a count of 1. Only named maps reach the XDF.
 
@@ -171,7 +171,7 @@ Session and Connect (developer rules):
 | [docs/layout-blocks.md](docs/layout-blocks.md) | Code-layout blocks and finder priority |
 | [docs/ghidra/](docs/ghidra/) | Ghidra-backed analysis workflow (process/method) |
 | [publish/README.md](publish/README.md) | Definition zip stage and upload |
-| [QUICKSTART.md](QUICKSTART.md) | Commands, `session.cfg`, user overrides |
+| [QUICKSTART.md](QUICKSTART.md) | Commands and `session.cfg` |
 
 ## Version
 
