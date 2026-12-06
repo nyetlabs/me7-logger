@@ -274,7 +274,7 @@ func TestShippedNeedles(t *testing.T) {
 		t.Fatal("measurement needles belong on the measurement row")
 	}
 	if _, ok := needle.ByName(ns, "CrcTableRef"); ok {
-		t.Fatal("checksum needles belong in config/examples")
+		t.Fatal("checksum needles are not shipped")
 	}
 }
 
@@ -359,38 +359,6 @@ func TestShippedMaps(t *testing.T) {
 	listed, err := ParseMaps([]byte("maps:\n- name: KFZW\n  caller: ign_zw\n  at: ['0x22', '0x48']\n  interp: map_interp_table8\n"), "t")
 	if err != nil || len(listed) != 2 || listed[0].At != 0x22 || listed[1].At != 0x48 {
 		t.Fatalf("%v %+v", err, listed)
-	}
-}
-
-func TestExampleNeedles(t *testing.T) {
-	b, err := os.ReadFile("examples/needles.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	ns, err := needle.Parse(b, "examples/needles.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if strings.Contains(string(b), "ref_offset") {
-		t.Fatal("ref_offset is not a needle field")
-	}
-	if strings.Contains(string(b), "function:") {
-		t.Fatal("function is the list, not a field")
-	}
-	if len(ns) != 9 {
-		t.Fatalf("needles %d", len(ns))
-	}
-	xor, ok := needle.ByName(ns, "XORChkSumGenerate")
-	if !ok || xor.BackUp != 0x14 || !xor.Unique || !xor.Function {
-		t.Fatalf("%+v", xor)
-	}
-	crc, ok := needle.ByName(ns, "CrcTableRef")
-	if !ok || crc.BackUp != 0 || crc.Unique || crc.Function {
-		t.Fatalf("%+v", crc)
-	}
-	k27, ok := needle.ByName(ns, "k_27_SecurityAccess")
-	if !ok || k27.BackUpMax == nil || *k27.BackUpMax != 0x188 {
-		t.Fatalf("%+v", k27)
 	}
 }
 

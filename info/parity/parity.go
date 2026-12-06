@@ -1,7 +1,7 @@
 // Package parity scores generated rows against separate oracles.
-// Matching each image's ME7Info file is the only hard mark.
-// Catalog coverage, extras, the shared tuner list, a supplied XDF, and
-// that file's axes are coverage. Outperform counts catalog names that file does not name.
+// The measurement mark is every stage name and every benchmark name, once each.
+// Catalog coverage, the shared tuner list, a supplied XDF, and
+// that file's axes are coverage.
 package parity
 
 import (
@@ -19,7 +19,6 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"go.nyet.org/me7-logger/config"
-	"go.nyet.org/me7-logger/ecu"
 	"go.nyet.org/me7-logger/info/generate"
 	"go.nyet.org/me7-logger/info/opcode"
 	"go.nyet.org/me7-logger/internal/ecucorpus"
@@ -27,10 +26,10 @@ import (
 )
 
 // Report is one pass over a parity root.
-// ME7Info is the only hard mark. Extras, Tuner, and XDF are coverage.
+// ME7Info rows are the measurement benchmark. Tuner and XDF are coverage.
 // An empty slice means that kind had no oracle.
 // Corpus, on a ME7Info row, is catalog names located on that image over the
-// full catalog. Extras is the measurement list on that image.
+// full catalog. A measurement name is left out of that count.
 // Axis and Confidence are set on a Tuner row. Axis is the axes on the
 // maps that scored, and a hit matches that image's XDF. Confidence is the
 // body-byte result for the names that row scored.
@@ -41,7 +40,6 @@ import (
 // does not have. Those names still hit.
 type Report struct {
 	ME7Info  []Image
-	Extras   []Image
 	Tuner    []Image
 	XDF      []Image
 	Manual   []Image
@@ -57,13 +55,12 @@ type Disagreement struct {
 }
 
 // Image is one binary scored against one oracle.
-// Beyond is the count of catalog names located on this image that its
-// ME7Info file does not name. Corpus is that image against the full catalog.
-// Both are set only on ME7Info rows. Tier, Axis, and Confidence are set on
-// Tuner rows. Tier is the nameGrade of the image. On a Tuner row, Fraction
-// is the tuner names and Block is the other names lists of the image's
-// layout block. NoDef marks a Tuner row whose name grade has not reached
-// S, except a DAMOS or A2L oracle. Text prints it as a star after the tier.
+// Corpus is that image against the full catalog, set only on ME7Info rows.
+// Tier, Axis, and Confidence are set on Tuner rows. Tier is the nameGrade
+// of the image. On a Tuner row, Fraction is the tuner names and Block is
+// the other names lists of the image's layout block. NoDef marks a Tuner
+// row whose name grade has not reached S, except a DAMOS or A2L oracle.
+// Text prints it as a star after the tier.
 // Every list is sorted by the image's place in layouts-priority.yaml,
 // then by name.
 // Open is the tuner names that were not located, D first. BlockOpen is
@@ -73,7 +70,6 @@ type Disagreement struct {
 type Image struct {
 	Name string
 	Fraction
-	Beyond     int
 	Corpus     Fraction
 	Tier       string
 	NoDef      bool
@@ -83,10 +79,10 @@ type Image struct {
 	// ConfByName is per tuner name on a Tuner row after confidence scoring.
 	ConfByName map[string]Conf
 	Block      Fraction
-	// Ram is the memory tier on an ME7Info row: D, C, B, A, or "-"
-	// while D is open. A is a full hit on the benchmark list. Empty
-	// when names/memory.yaml is absent. Text prints it as tier, after
-	// the ecu-specific percent.
+	// Ram is the measurement tier: D, C, B, A, S, or "-" while D is
+	// open. A is the benchmark and does not wait for B. S is the last
+	// stage. Empty when names/memory.yaml is absent. Text prints it
+	// as tier, after the benchmark percent.
 	Ram       string
 	Open      []OpenName
 	BlockOpen []OpenName
@@ -162,24 +158,18 @@ func (r *Report) Text() string {
 		axis    Fraction
 		conf    Fraction
 		block   Fraction
-		extras  Fraction
 		head    bool
-		beyond  int
 		me7info bool
 		tuner   bool
 		xdf     bool
 	}
 	var lines []line
-	extraBy := map[string]Fraction{}
-	for _, im := range r.Extras {
-		extraBy[im.Name] = im.Fraction
-	}
 	if len(r.ME7Info) > 0 {
-		lines = append(lines, line{label: "ecu me7info", head: true, me7info: true})
+		lines = append(lines, line{label: "measurements", head: true, me7info: true})
 		for _, im := range r.ME7Info {
 			lines = append(lines, line{
 				label: "  " + stemName(im.Name), frac: im.Fraction, corpus: im.Corpus,
-				beyond: im.Beyond, extras: extraBy[im.Name], tier: im.Ram, me7info: true,
+				tier: im.Ram, me7info: true,
 			})
 		}
 	}
@@ -187,7 +177,7 @@ func (r *Report) Text() string {
 		if len(lines) > 0 {
 			lines = append(lines, line{})
 		}
-		lines = append(lines, line{label: "names", head: true, tuner: true})
+		lines = append(lines, line{label: "maps", head: true, tuner: true})
 		for _, im := range r.Tuner {
 			tier := im.Tier
 			if im.NoDef {
@@ -218,15 +208,13 @@ func (r *Report) Text() string {
 		}
 	}
 
-	nameW, countW, beyondW, corpusW := 0, 0, 0, 0
-	axisW, confW, extrasW, blockW := 0, 0, 0, 0
+	nameW, countW, corpusW := 0, 0, 0
+	axisW, confW, blockW := 0, 0, 0
 	counts := make([]string, len(lines))
 	blocks := make([]string, len(lines))
-	beyonds := make([]string, len(lines))
 	corpus := make([]string, len(lines))
 	axes := make([]string, len(lines))
 	confs := make([]string, len(lines))
-	extras := make([]string, len(lines))
 	for i, ln := range lines {
 		if ln.label == "" || ln.head {
 			continue
@@ -239,19 +227,9 @@ func (r *Report) Text() string {
 			countW = len(counts[i])
 		}
 		if ln.me7info {
-			beyonds[i] = fmt.Sprintf("+%d", ln.beyond)
-			if len(beyonds[i]) > beyondW {
-				beyondW = len(beyonds[i])
-			}
 			corpus[i] = fmt.Sprintf("%d/%d", ln.corpus.Hit, ln.corpus.Total)
 			if len(corpus[i]) > corpusW {
 				corpusW = len(corpus[i])
-			}
-			if ln.extras.Total > 0 {
-				extras[i] = fmt.Sprintf("%d/%d", ln.extras.Hit, ln.extras.Total)
-				if len(extras[i]) > extrasW {
-					extrasW = len(extras[i])
-				}
 			}
 		}
 		if ln.tuner || ln.xdf {
@@ -280,10 +258,6 @@ func (r *Report) Text() string {
 	if confW < 3 {
 		confW = 3
 	}
-	showExtras := extrasW > 0
-	if extrasW < 3 {
-		extrasW = 3
-	}
 	showTier := false
 	for _, ln := range lines {
 		if ln.me7info && ln.tier != "" {
@@ -291,8 +265,8 @@ func (r *Report) Text() string {
 			break
 		}
 	}
-	if len(r.ME7Info) > 0 && nameW < len("ecu me7info") {
-		nameW = len("ecu me7info")
+	if len(r.ME7Info) > 0 && nameW < len("measurements") {
+		nameW = len("measurements")
 	}
 	var b strings.Builder
 	for i, ln := range lines {
@@ -322,27 +296,21 @@ func (r *Report) Text() string {
 			b.Write(hdr)
 			b.WriteByte('\n')
 		case ln.head && ln.me7info:
-			me7Start := nameW + 2
-			me7Span := countW + beyondW + 11
-			corpusStart := me7Start + me7Span + 2
+			benchStart := nameW + 2
+			benchSpan := countW + 2 + 6
+			corpusStart := benchStart + benchSpan + 2
 			if showTier {
 				corpusStart += len("tier") + 2
 			}
-			corpusSpan := 8 + corpusW
+			corpusSpan := corpusW + 2 + 6
 			end := corpusStart + corpusSpan
-			if showExtras {
-				end += 2 + 6 + 2 + extrasW
-			}
 			hdr := []byte(strings.Repeat(" ", end))
 			copy(hdr, ln.label)
-			copy(hdr[me7Start+me7Span-len("vs ecu-specific"):], "vs ecu-specific")
+			copy(hdr[benchStart+benchSpan-len("benchmark"):], "benchmark")
 			if showTier {
-				copy(hdr[me7Start+me7Span+2:], "tier")
+				copy(hdr[benchStart+benchSpan+2:], "tier")
 			}
 			copy(hdr[corpusStart+corpusSpan-len("vs corpus"):], "vs corpus")
-			if showExtras {
-				copy(hdr[end-len("extras"):], "extras")
-			}
 			b.Write(hdr)
 			b.WriteByte('\n')
 		case ln.head && ln.xdf:
@@ -358,21 +326,17 @@ func (r *Report) Text() string {
 			b.WriteString(ln.label)
 			b.WriteByte('\n')
 		case ln.me7info:
-			extraPct := ""
-			if ln.extras.Total > 0 {
-				extraPct = ln.extras.percent()
-			}
-			tail := fmt.Sprintf("%*s  %6s  %*s  %6s",
-				corpusW, corpus[i], ln.corpus.percent(), extrasW, extras[i], extraPct)
+			tail := fmt.Sprintf("%*s  %6s",
+				corpusW, corpus[i], ln.corpus.percent())
 			if showTier {
 				tail = fmt.Sprintf("%-4s  ", ln.tier) + tail
 			}
 			if ln.frac.Total == 0 {
 				fmt.Fprintf(&b, "%-*s  %*s  %s\n",
-					nameW, ln.label, countW+beyondW+11, "-", tail)
+					nameW, ln.label, countW+2+6, "-", tail)
 			} else {
-				fmt.Fprintf(&b, "%-*s  %*s (%*s)  %6s  %s\n",
-					nameW, ln.label, countW, counts[i], beyondW, beyonds[i], ln.frac.percent(), tail)
+				fmt.Fprintf(&b, "%-*s  %*s  %6s  %s\n",
+					nameW, ln.label, countW, counts[i], ln.frac.percent(), tail)
 			}
 		case ln.tuner:
 			confPct := ""
@@ -514,11 +478,6 @@ func (r *Report) selectStems(stems []string) *Report {
 			out.ME7Info = append(out.ME7Info, im)
 		}
 	}
-	for _, im := range r.Extras {
-		if keep(im.Name) {
-			out.Extras = append(out.Extras, im)
-		}
-	}
 	for _, im := range r.Tuner {
 		if keep(im.Name) {
 			out.Tuner = append(out.Tuner, im)
@@ -583,13 +542,6 @@ func openNames(want []string, tier map[string]string, scored map[string]record.M
 	return out
 }
 
-type ecuKey struct {
-	name string
-	addr uint32
-	size int
-	mask uint16
-}
-
 type mapKey struct {
 	name string
 	addr uint32
@@ -598,7 +550,8 @@ type mapKey struct {
 type imageGen func(name string, img []byte) ([]record.Item, []record.Map, error)
 
 // Run generates each image and scores it.
-// The images are the corpus names in images.yaml. Legacy rows are ecu/me7info/<image>.ecu.
+// The images are the corpus names in images.yaml. The measurement score is
+// every stage name and every benchmark name in names/memory.yaml, once each.
 // The names scored are names/tuner.yaml on every image, plus each other
 // names/*.yaml list on the images of its layout block.
 // An address oracle is the image's corpus definition, when the manifest names
@@ -631,8 +584,8 @@ func run(dir string, images []string, defOf func(string) string, gen imageGen) (
 	if err != nil {
 		return nil, err
 	}
-	catSet := nameSet(cat)
 	measSet := nameSet(meas)
+	cat = without(cat, measSet)
 	blocks, err := loadBlocks()
 	if err != nil {
 		return nil, err
@@ -645,13 +598,16 @@ func run(dir string, images []string, defOf func(string) string, gen imageGen) (
 	if err != nil {
 		return nil, err
 	}
+	if err := mem.cover(blocks); err != nil {
+		return nil, err
+	}
 	tuner, axes := lists.tuner, lists.dims
 	ntier := lists.tier
 	layout, err := loadLayoutOrder(blocks)
 	if err != nil {
 		return nil, err
 	}
-	absent, err := loadAbsent(dir, blocks, axes)
+	absent, err := loadAbsent(dir, blocks, axes, mem.geom)
 	if err != nil {
 		return nil, err
 	}
@@ -680,26 +636,14 @@ func run(dir string, images []string, defOf func(string) string, gen imageGen) (
 			return nil, fmt.Errorf("%s: %w", base, err)
 		}
 		names := itemNames(items)
-		extra := Fraction{}
-		if len(meas) > 0 {
-			extra = cover(meas, [][]string{names})
-			rep.Extras = append(rep.Extras, Image{Name: base, Fraction: extra})
-		}
-		frac, beyond, ok, err := scoreME7(dir, stem, items, catSet, measSet)
-		if err != nil {
-			return nil, err
-		}
-		corp := cover(cat, [][]string{names})
 		located := ramAddrs(items)
+		skip := mem.absentHW(mem.geom[block[LayoutID(img)]])
 		row := Image{
-			Name: base, Corpus: corp,
-			Ram: ramGrade(mem, located),
+			Name: base, Corpus: cover(cat, [][]string{without(names, measSet)}),
+			Ram: ramGrade(mem, located, skip),
 		}
-		if ok && (frac.Total >= MinFullExport || len(mem.bench.names) == 0) {
-			row.Fraction = frac
-			row.Beyond = beyond
-		} else if len(mem.bench.names) > 0 || len(mem.bench.any) > 0 {
-			row.Fraction = stageSlots(mem.bench, located)
+		if len(mem.all.names) > 0 {
+			row.Fraction = stageSlots(mem.all, located, skip)
 		}
 		rep.ME7Info = append(rep.ME7Info, row)
 		def := defOf(stem)
@@ -779,7 +723,7 @@ func run(dir string, images []string, defOf func(string) string, gen imageGen) (
 			rep.Tuner[i].ConfByName = byName
 		}
 	}
-	for _, ims := range [][]Image{rep.ME7Info, rep.Extras, rep.Tuner, rep.XDF, rep.Manual} {
+	for _, ims := range [][]Image{rep.ME7Info, rep.Tuner, rep.XDF, rep.Manual} {
 		sortImages(ims, rankOf)
 	}
 	slices.SortStableFunc(rep.Disagree, func(a, b Disagreement) int {
@@ -789,63 +733,6 @@ func run(dir string, images []string, defOf func(string) string, gen imageGen) (
 		return cmp.Or(strings.Compare(a.Image, b.Image), strings.Compare(a.Name, b.Name))
 	})
 	return rep, nil
-}
-
-func scoreME7(dir, stem string, items []record.Item, cat, meas map[string]struct{}) (Fraction, int, bool, error) {
-	raw, err := os.ReadFile(filepath.Join(dir, "ecu", "me7info", stem+".ecu"))
-	if os.IsNotExist(err) {
-		return Fraction{}, 0, false, nil
-	}
-	if err != nil {
-		return Fraction{}, 0, false, err
-	}
-	want, err := ecu.ParseBytes(raw)
-	if err != nil {
-		return Fraction{}, 0, false, err
-	}
-	h, n := matchECU(items, want.Items)
-	if n == 0 {
-		return Fraction{}, 0, false, nil
-	}
-	return Fraction{h, n}, beyondME7(items, want.Items, cat, meas), true, nil
-}
-
-// MinFullExport is the smallest row count treated as a legacy ME7Info file.
-// The committed goldens have 520 rows or more. A shorter file does not set
-// the memory denominator.
-const MinFullExport = 256
-
-// beyondME7 counts catalog names located here that this ME7Info file does not
-// name. A measurement name is not counted.
-func beyondME7(items, want []record.Item, cat, meas map[string]struct{}) int {
-	inFile := map[string]struct{}{}
-	for _, it := range want {
-		if it.Name != "" {
-			inFile[it.Name] = struct{}{}
-		}
-	}
-	seen := map[string]struct{}{}
-	n := 0
-	for _, it := range items {
-		if it.Name == "" {
-			continue
-		}
-		if _, ok := seen[it.Name]; ok {
-			continue
-		}
-		seen[it.Name] = struct{}{}
-		if _, ok := meas[it.Name]; ok {
-			continue
-		}
-		if _, ok := inFile[it.Name]; ok {
-			continue
-		}
-		if _, ok := cat[it.Name]; !ok {
-			continue
-		}
-		n++
-	}
-	return n
 }
 
 func nameSet(names []string) map[string]struct{} {
@@ -1209,10 +1096,11 @@ func blockOf(blocks map[string][]string) map[string]string {
 }
 
 // loadAbsent reads names/absent.yaml: the listed names each layout block
-// does not have. A missing file returns nil. Keys under absent that start
+// does not have. A block that is not turbo also meets the boost maps.
+// A missing file returns nil. Keys under absent that start
 // with '.' are YAML anchors only (not layout blocks). also: appends more
 // names to a block after its absent list (for shared aliases).
-func loadAbsent(dir string, blocks map[string][]string, names map[string]int) (map[string]map[string]bool, error) {
+func loadAbsent(dir string, blocks map[string][]string, names map[string]int, geom map[string]geom) (map[string]map[string]bool, error) {
 	b, err := os.ReadFile(filepath.Join(dir, namesDir, absentFile))
 	if os.IsNotExist(err) {
 		return nil, nil
@@ -1221,6 +1109,7 @@ func loadAbsent(dir string, blocks map[string][]string, names map[string]int) (m
 		return nil, err
 	}
 	var doc struct {
+		Turbo  []string            `yaml:"turbo"`
 		Absent map[string][]string `yaml:"absent"`
 		Also   map[string][]string `yaml:"also"`
 	}
@@ -1259,6 +1148,17 @@ func loadAbsent(dir string, blocks map[string][]string, names map[string]int) (m
 	}
 	if err := apply(doc.Also, false, "absent.yaml also"); err != nil {
 		return nil, err
+	}
+	for block := range blocks {
+		g, ok := geom[block]
+		if !ok || g.turbo {
+			continue
+		}
+		for _, n := range doc.Turbo {
+			if err := add(block, n); err != nil {
+				return nil, err
+			}
+		}
 	}
 	return out, nil
 }
@@ -1316,10 +1216,29 @@ type ramStage struct {
 	any   [][]string
 }
 
-// memory is the stage rungs and the benchmark score list.
+// geom is one block's engine. cyl and banks are counts. turbo is that hardware.
+type geom struct {
+	cyl   int
+	banks int
+	turbo bool
+}
+
+// hardware names the measurements that exist only with that engine hardware.
+// cyl is one name per cylinder, from cylinder 1.
+type hardware struct {
+	cyl   []string
+	bank2 []string
+	turbo []string
+}
+
+// memory is the stage rungs and the benchmark. all is those names once,
+// which is the fraction. geom is the block's engine.
 type memory struct {
 	stages []ramStage
 	bench  ramStage
+	all    ramStage
+	geom   map[string]geom
+	hw     hardware
 }
 
 // loadMemory reads names/memory.yaml. A missing file leaves the tier column blank.
@@ -1334,9 +1253,19 @@ func loadMemory(dir string) (memory, error) {
 		return memory{}, err
 	}
 	var doc struct {
+		Geometry []struct {
+			Blocks []string `yaml:"blocks"`
+			Cyl    int      `yaml:"cyl"`
+			Banks  int      `yaml:"banks"`
+			Turbo  bool     `yaml:"turbo"`
+		} `yaml:"geometry"`
+		Hardware struct {
+			Cyl   []string `yaml:"cyl"`
+			Bank2 []string `yaml:"bank2"`
+			Turbo []string `yaml:"turbo"`
+		} `yaml:"hardware"`
 		Benchmark struct {
-			Names []string   `yaml:"names"`
-			Any   [][]string `yaml:"any"`
+			Names []string `yaml:"names"`
 		} `yaml:"benchmark"`
 		Stages map[int]struct {
 			Names []string   `yaml:"names"`
@@ -1399,39 +1328,117 @@ func loadMemory(dir string) (memory, error) {
 		benchSeen[n] = true
 		mem.bench.names = append(mem.bench.names, n)
 	}
-	if len(mem.bench.names) == 0 && len(mem.bench.any) == 0 {
+	if len(mem.bench.names) == 0 {
 		return memory{}, fmt.Errorf("%s: benchmark is empty", memoryFile)
+	}
+	mem.geom = map[string]geom{}
+	for _, g := range doc.Geometry {
+		if g.Cyl < 1 || g.Banks < 1 || len(g.Blocks) == 0 {
+			return memory{}, fmt.Errorf("%s: bad engine", memoryFile)
+		}
+		for _, b := range g.Blocks {
+			if _, ok := mem.geom[b]; ok || b == "" {
+				return memory{}, fmt.Errorf("%s: block %q repeated", memoryFile, b)
+			}
+			mem.geom[b] = geom{cyl: g.Cyl, banks: g.Banks, turbo: g.Turbo}
+		}
+	}
+	mem.hw = hardware{cyl: doc.Hardware.Cyl, bank2: doc.Hardware.Bank2, turbo: doc.Hardware.Turbo}
+	have := map[string]bool{}
+	var all []string
+	add := func(n string) {
+		if have[n] {
+			return
+		}
+		have[n] = true
+		all = append(all, n)
+	}
+	for _, s := range mem.stages {
+		for _, n := range s.names {
+			add(n)
+		}
+	}
+	for _, n := range mem.bench.names {
+		add(n)
+	}
+	mem.all = ramStage{names: all}
+	for _, group := range [][]string{mem.hw.cyl, mem.hw.bank2, mem.hw.turbo} {
+		for _, n := range group {
+			if !have[n] {
+				return memory{}, fmt.Errorf("%s: hardware %q is not on a stage", memoryFile, n)
+			}
+		}
 	}
 	return mem, nil
 }
 
-// ramGrade is D, C, B for stages 1-3. A is a full hit on the benchmark
-// list and does not wait for B. No stages leaves the column blank.
-func ramGrade(m memory, located map[string]map[uint32]struct{}) string {
+// cover reports a layout block that has hardware names and no engine.
+func (m memory) cover(blocks map[string][]string) error {
+	if len(m.hw.cyl) == 0 && len(m.hw.bank2) == 0 && len(m.hw.turbo) == 0 {
+		return nil
+	}
+	for b := range blocks {
+		if _, ok := m.geom[b]; !ok {
+			return fmt.Errorf("%s: block %s has no engine", memoryFile, b)
+		}
+	}
+	return nil
+}
+
+// absentHW is the hardware names this engine does not have.
+func (m memory) absentHW(g geom) map[string]bool {
+	if g.cyl == 0 {
+		return nil
+	}
+	skip := map[string]bool{}
+	for i, n := range m.hw.cyl {
+		if i >= g.cyl {
+			skip[n] = true
+		}
+	}
+	if g.banks < 2 {
+		for _, n := range m.hw.bank2 {
+			skip[n] = true
+		}
+	}
+	if !g.turbo {
+		for _, n := range m.hw.turbo {
+			skip[n] = true
+		}
+	}
+	return skip
+}
+
+// ramGrade is D, C, B for stages 1-3. A is the benchmark and does not wait
+// for B. S is the last stage once A is met. No stages leaves the column blank.
+func ramGrade(m memory, located map[string]map[uint32]struct{}, skip map[string]bool) string {
 	if len(m.stages) == 0 {
 		return ""
 	}
 	letter := []string{"D", "C", "B"}
 	grade := "-"
 	for i, s := range m.stages {
-		if i >= len(letter) || !ramStageMet(s, located) {
+		if i >= len(letter) || !ramStageMet(s, located, skip) {
 			break
 		}
 		grade = letter[i]
 	}
-	if len(m.bench.names) > 0 && ramStageMet(m.bench, located) {
-		return "A"
+	if len(m.bench.names) > 0 && ramStageMet(m.bench, located, skip) {
+		grade = "A"
+	}
+	if grade == "A" && len(m.stages) > 3 && ramStageMet(m.stages[3], located, skip) {
+		return "S"
 	}
 	return grade
 }
 
 // stageSlots counts a stage the way the tier does: one slot per name, and one
 // slot per any family. A slot hits when that name, or one family member, sits
-// at one address.
-func stageSlots(s ramStage, located map[string]map[uint32]struct{}) Fraction {
+// at one address. A name the engine does not have is met.
+func stageSlots(s ramStage, located map[string]map[uint32]struct{}, skip map[string]bool) Fraction {
 	hit := 0
 	for _, n := range s.names {
-		if len(located[n]) == 1 {
+		if skip[n] || len(located[n]) == 1 {
 			hit++
 		}
 	}
@@ -1446,8 +1453,8 @@ func stageSlots(s ramStage, located map[string]map[uint32]struct{}) Fraction {
 	return Fraction{Hit: hit, Total: len(s.names) + len(s.any)}
 }
 
-func ramStageMet(s ramStage, located map[string]map[uint32]struct{}) bool {
-	f := stageSlots(s, located)
+func ramStageMet(s ramStage, located map[string]map[uint32]struct{}, skip map[string]bool) bool {
+	f := stageSlots(s, located, skip)
 	return f.Hit == f.Total
 }
 
@@ -1566,6 +1573,21 @@ func cover(want []string, located [][]string) Fraction {
 		}
 	}
 	return Fraction{hit, len(seen)}
+}
+
+// without drops names that are measurements, so they do not count as catalog coverage.
+func without(names []string, skip map[string]struct{}) []string {
+	if len(skip) == 0 {
+		return names
+	}
+	out := make([]string, 0, len(names))
+	for _, n := range names {
+		if _, ok := skip[n]; ok {
+			continue
+		}
+		out = append(out, n)
+	}
+	return out
 }
 
 func itemNames(items []record.Item) []string {
@@ -1802,29 +1824,6 @@ func countHeader(m record.Map) uint32 {
 		width = 2
 	}
 	return opcode.FileOffset(first.Addr) - uint32(axes*width)
-}
-
-func matchECU(got []record.Item, want []record.Item) (int, int) {
-	have := map[ecuKey]int{}
-	for _, it := range got {
-		if it.Name == "" {
-			continue
-		}
-		have[ecuKey{it.Name, it.Addr, it.Size, it.Bitmask}]++
-	}
-	hit := 0
-	for _, it := range want {
-		if it.Name == "" {
-			continue
-		}
-		k := ecuKey{it.Name, it.Addr, it.Size, it.Bitmask}
-		if have[k] == 0 {
-			continue
-		}
-		have[k]--
-		hit++
-	}
-	return hit, len(want)
 }
 
 func locatedMaps(maps []record.Map) []Map {

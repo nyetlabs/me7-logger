@@ -37,7 +37,14 @@ func GradePacked(dir string, packed []Packed) ([]Image, error) {
 	if len(lists.tuner) == 0 {
 		return nil, nil
 	}
-	absent, err := loadAbsent(dir, blocks, lists.dims)
+	mem, err := loadMemory(dir)
+	if err != nil {
+		return nil, err
+	}
+	if err := mem.cover(blocks); err != nil {
+		return nil, err
+	}
+	absent, err := loadAbsent(dir, blocks, lists.dims, mem.geom)
 	if err != nil {
 		return nil, err
 	}

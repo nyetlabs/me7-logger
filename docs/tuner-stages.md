@@ -2,7 +2,7 @@
 
 Guidance for `testdata/parity/names/tuner.yaml` (parity scoring only; not a user sample pack — see [testdata/README.md](../testdata/README.md)). Names are filed under the section of <https://s4wiki.com/wiki/Tuning> that tunes them; when a name appears in several sections, it goes to the lowest stage that needs it.
 
-`tuner.yaml` maps an axis count to Bosch names. An `any` entry is one slot met by any of its forms. The report `tier` is the highest complete tier, counted up from D. A tier is complete when every name outside an `any` family is located or listed in `absent.yaml`. A family is met when one form is located, or every form is absent.
+`tuner.yaml` maps an axis count to Bosch names. An `any` entry is one slot met by any of its forms. The report `tier` is the highest complete tier, counted up from D. A tier is complete when every name outside an `any` family is located or listed in `absent.yaml`. A family is met when one form is located, or every form is absent. A `turbo` name in `absent.yaml` is met on a block that is not turbo, and still misses in the maps percent.
 
 | Stage | Tier | Scope |
 | --- | --- | --- |

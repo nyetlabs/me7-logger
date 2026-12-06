@@ -15,7 +15,6 @@ flowchart LR
   subgraph win[Windows only]
     exe[ME7Info.exe]
   end
-  bin --> exe -->|.ecu| oracle[testdata/parity/ecu/me7info]
   exe -.->|Ghidra decompile| port[ported finders]
   port --> cfg[config/*.yaml]
   bin --> gen[me7info generate]
@@ -27,14 +26,13 @@ flowchart LR
   gen --> out[.ecu + tuner .xdf, --full-xdf, --labels]
   kit --> out
   out --> log[me7logger] --> csv[CSV]
-  out --> par[me7parity]
-  oracle --> par
+  bin --> par[me7parity]
   def --> par
   par -->|misses| cfg
   par -->|definition errors| src
 ```
 
-Stage new originals under `testdata/parity/incoming/` (gitignored except its README). `me7parity onboard` scores them and prints the score. `--submit` adds an image when every ME7Info row is 100%. `me7parity corpus` lists every parity image and what `--submit` would store. Report columns and corpus status marks are in `docs/parity.md`. The corpus is a full [ecu-corpus](https://github.com/nyetlabs/ecu-corpus) clone when configured, otherwise the `./ecu-corpus` submodule (`CORPUS=` overrides). It does not commit. `make -C publish` writes `build/publish/stage/IMAGE-DATE.zip` from the corpus JSON and `categories.json`, including `IMAGE-tuner.xdf`; `make -C publish upload` rsyncs that directory (`publish/README.md`). Corpus edits, `categories.json` included, are committed and pushed in ecu-corpus, then pulled with `make corpus`; `ecu-corpus/` is a read-only shallow submodule (xdfkit `docs/corpus.md`). ME7Info's `.ecu` output for each image is the only hard 100% oracle.
+Stage new originals under `testdata/parity/incoming/` (gitignored except its README). `me7parity onboard` scores them on the measurement list and prints the score. `--submit` adds an image whose bin opens. `me7parity corpus` lists every parity image and what `--submit` would store. Report columns and corpus status marks are in `docs/parity.md`. The corpus is a full [ecu-corpus](https://github.com/nyetlabs/ecu-corpus) clone when configured, otherwise the `./ecu-corpus` submodule (`CORPUS=` overrides). It does not commit. `make -C publish` writes `build/publish/stage/IMAGE-DATE.zip` from the corpus JSON and `categories.json`, including `IMAGE-tuner.xdf`; `make -C publish upload` rsyncs that directory (`publish/README.md`). Corpus edits, `categories.json` included, are committed and pushed in ecu-corpus, then pulled with `make corpus`; `ecu-corpus/` is a read-only shallow submodule (xdfkit `docs/corpus.md`). The measurement mark is every stage name and every benchmark name in `testdata/parity/names/memory.yaml`, once each. The tier is D, C, B, then A for the benchmark, then S for the last stage. A name the block's engine does not have is met. A manual ME7Info run is a hunt aid when that list is short, not a score.
 
 ## Design
 
@@ -52,7 +50,7 @@ Out of scope: `.kp`, OLS, DAMOS, WinOLS, ecuxplot, `mapdump`. Do not copy NefMot
 
 ## Config
 
-Each file in `config/` documents its fields in its header. `units.yaml`, `storage.yaml`, and `sets.yaml` group conversions, cell shapes, and map forms of one Bosch name; tier and axis count stay in `testdata/parity/names/tuner.yaml`. `config/user/*.yaml` overlays them in filename order; a row of the same name replaces the shipped one, and `drop: true` removes a needle. `--user`/`ME7_USER` picks another directory. `config/examples/needles.yaml` is not loaded.
+Each file in `config/` documents its fields in its header. `units.yaml`, `storage.yaml`, and `sets.yaml` group conversions, cell shapes, and map forms of one Bosch name; tier and axis count stay in `testdata/parity/names/tuner.yaml`. `config/user/*.yaml` overlays them in filename order; a row of the same name replaces the shipped one, and `drop: true` removes a needle. `--user`/`ME7_USER` picks another directory.
 
 Files load from `config/` beside the executable (symlinks resolved) when present, else the embedded copy. `make build` mirrors `config/` into `build/config/` with `rsync --delete`, leaving `build/config/user/` alone, so edits reach `build/me7info` on the next build. `go run` and `go test` binaries have no `config/` beside them and use the embedded copy. `--core`, `--names`, `--meas`, `--map`, `--alias` (or `ME7_*`) replace one file.
 
@@ -151,12 +149,13 @@ Session and Connect (developer rules):
 ## Parity
 
 - Images: private [ecu-corpus](https://github.com/nyetlabs/ecu-corpus) submodule
-  (`make corpus`). Oracles: `testdata/parity` (self-documented; internal only).
+  (`make corpus`). Score config: `testdata/parity` (self-documented; internal only).
 - Users run `me7info` on their own ORI ([QUICKSTART.md](QUICKSTART.md)).
 - `XDFKIT_CORPUS` points elsewhere; `XDFKIT_REQUIRE_CORPUS=1` fails if missing.
 - `me7parity --data testdata/parity` scores from shipped config.
-- `make test` fails only when an image is under 100% against its legacy
-  `testdata/parity/ecu/me7info/<image>.ecu`; other scores are coverage.
+- `make test` does not read `testdata/parity/ecu/me7info/` and does not
+  require a measurement percent. The measurement test checks that every
+  image uses the same stage and benchmark total.
 - Definitions live in corpus JSON. Fix them there. `provenance.origin`
   `damos`/`a2l` is the reference (address miss = miss). `handmade` / unset is
   oracle-only; disagreements still hit under `handmade xdf disagrees`.

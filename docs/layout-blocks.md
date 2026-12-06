@@ -9,8 +9,8 @@ A near match stays in the block. The layout id is the Bosch software number from
 - `config/layouts-priority.yaml` — finder block order (authoritative)
 - `config/mapsig-shards.yaml` — `mapsigs.d/` shards after `common.yaml`
 
-`me7parity onboard` assigns a new image to the scored image with the longest
-shared name prefix. Tiers: [tuner-stages.md](tuner-stages.md). Engine codes:
+`me7parity onboard` does not assign a layout. A new id is an edit to
+`config/layouts.yaml`. Tiers: [tuner-stages.md](tuner-stages.md). Engine codes:
 `publish/vehicles.yaml` when a row exists.
 
 Generate loads `common.yaml` plus the block's shards via `config.SelectMapSigs`,
@@ -38,15 +38,15 @@ can sit in more than one block.
 | 24G | 1.8T (AWT, BFB) | 4B0906018DH, 8E0909518AA — SNM16OPUW in DAMOS/generate; no NMAXF |
 | 24KS | 1.8T (AWM, AVJ, BEX) | 4B0906018DQ, 8E0909518 (AK, AS), 8E0909559E — neither NMAXF nor SNM16OPUW in DAMOS |
 | 25A | 2.7T (BEL) | 4Z7907551 (AA, Q, R, S, T) |
-| 05A | 4.2 (no code) | 006410010A0 — same needles as 24E/24G/24KS; LDR finders do not open |
+| 05A | 4.2 NA | 006410010A0, 022906032DF — same needles as 24E/24G/24KS; LDR finders do not open |
 | 23g | 2.7T (ASJ, AZR) | 8D0907551 (F=ASJ; K, Q=AZR) |
 | 25C | 4.2T (BCY) | 4D1907558 |
 | 25E | 4.2T (BCY) | 4D0907559E — no E6FD0A02/plsol; LDR finders do not open |
 | X22ka | 2.7T (AZB) | 8D0907551 (A, B) — `result_selector_sub`; N is in 22m |
 | F19x6 | 1.8T | 8L0906018M — `result_selector_sub`; EPK F19x6; not X22/X22ka mapsig |
 | X22 | 1.8T (APH) | 06A906032 (S=APH), 4B0906018 (Q) — `result_selector_sub` |
-| 24M | 3.2 / 07K | 07K906032B — full-flash; shard `24m` (emissions CD/CLA + CWMSRCAN) |
-| S11038 | 3.2 / 07K | 07K906032 (AA, BQ) — external EPROM; shard `s11038` |
+| 24M | 2.5 NA (BPS) | 07K906032B — full-flash; shard `24m` (emissions CD/CLA + CWMSRCAN) |
+| S11038 | 2.5 NA (BPR) | 07K906032 (AA, BQ) — external EPROM; shard `s11038` |
 
 Membership is whatever `layouts.yaml` lists; this table is a readable view.
 EPK does not separate blocks. The `datasets.yaml` token is calibration contents,

@@ -112,7 +112,7 @@ make help            # all targets
 
 ## Development
 
-[AGENTS.md](AGENTS.md) is for coding agents and is the commit / style guide for developers. [DEVELOPER.md](DEVELOPER.md) covers the design, the config files, the parity scoring against legacy ME7Info output, and the private image corpus the tests use.
+[AGENTS.md](AGENTS.md) is for coding agents and is the commit / style guide for developers. [DEVELOPER.md](DEVELOPER.md) covers the design, the config files, the parity benchmark, and the private image corpus the tests use.
 
 Related projects:
 
@@ -127,7 +127,7 @@ Related projects:
 
 Under heavy development, and history is rewritten often. Expect to `git reset --hard origin/master`. Nothing is a public contract yet: config formats, flags and output can change without notice.
 
-`testdata/` (including `testdata/parity/ecu/me7info/*.ecu`) is not a sample pack. It is for internal parity testing only and is deprecated for any other use. Run `me7info` on your own ORI bin.
+`testdata/` (including leftover `testdata/parity/ecu/me7info/*.ecu`) is not a sample pack. It is for internal parity testing only and is deprecated for any other use. Run `me7info` on your own ORI bin.
 
 ## License
 

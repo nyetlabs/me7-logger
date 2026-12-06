@@ -2,7 +2,8 @@
 # that omits the name is evidence. Without one, the comment says why the name
 # is listed, and the entry stays until a DAMOS export settles it. An image in
 # that block counts the name as hit for the tier grade. It still misses in the
-# tuner count. A name in an any family counts as absent only for that form.
+# tuner count. A name under turbo is met the same way on a block that is not
+# turbo. A name in an any family counts as absent only for that form.
 # The family is met when one form is located, or when every form is listed.
 #
 # Every entry needs a same-line rationale: located equivalent (_0_A / sibling
@@ -16,6 +17,11 @@
 # is not SAI. Do not split layout blocks for manual vs AT in this pass.
 # Keys under absent that start with '.' are YAML anchors only. also: appends
 # a shared list onto a block after its absent: entries.
+turbo: [KFLDIMX, LDIATA, LDHIA, NLDIAPU, MDIMX, KFWPLGTA, KFFLLDE, KFLDHBN,
+  KFLDIOPU, KFLDRAPP, KFLDRL, LDPBN, LDRXN, KFVPLGU, DSLOFS, EDLDRP, LDEIAP,
+  LDRQ0S, SDLDRL, TDLDRA, UMDYLDR, LDRQ0DY, LDRQ1DY, LDRQ1ST, NDLDRAPU,
+  TLDIAPN, WDKUGDN, KFLDRQ1, KFLDRQ2, KFMSNWDK, KFVPDKSD, KFVPDKSE, KFWDKMSN,
+  TDLDRA2, LDORXN, LDRXNZK, KFLDRXO, KFVPDKLD]
 absent:
   # Shared EVAP/SAI (CWGC miss, no trusted defs). CDLDP/CDTES extras sit on
   # the block's own list; also: appends this anchor.
@@ -171,15 +177,7 @@ absent:
     - CDLDP # CWGC not located; no trusted defs
     - CDTES # CWGC not located; no trusted defs
     - DLBTS # TABGBTS located; lambts non-store arm
-    - KFFLLDE # NA V8; no turbo LDR/lamfa finders
-    - KFLDHBN # NA V8; no turbo
-    - KFLDIOPU # NA V8; no turbo
-    - KFLDRAPP # NA V8; no turbo
-    - KFLDRL # NA V8; no turbo
     - KFMIZUOF # no knock KFMIZU frame
-    - KFVPLGU # no DA 00 42 76 reader
-    - LDPBN # NA V8; no turbo
-    - LDRXN # NA V8; no turbo
     - NMAX # NMAXF located; def has NMAXF only
     - SNM16OPUW # NMAXF located; no SNM16 reader
     - VMAXNB # NMAXF located; def has NMAXF only
@@ -267,11 +265,8 @@ absent:
     - DLAMTANS # not in AA/BQ DAMOS
     - DLBTS # not in AA/BQ DAMOS
     - DPUPS # not in AA/BQ DAMOS
-    - DSLOFS # not in AA/BQ DAMOS
-    - EDLDRP # not in AA/BQ DAMOS
     - KFDMDADP # not in AA/BQ DAMOS
     - KFDMDARO # not in AA/BQ DAMOS
-    - KFFLLDE # not in AA/BQ DAMOS
     - KFFWL_0_A # KFFWL in AA/BQ DAMOS
     - KFFWL_1_A # KFFWL in AA/BQ DAMOS
     - KFFWTBR # not in AA/BQ DAMOS
@@ -279,15 +274,7 @@ absent:
     - KFLAMKR # not in AA/BQ DAMOS
     - KFLAMKRL # not in AA/BQ DAMOS
     - KFLBTS_0_A # not in AA/BQ DAMOS
-    - KFLDHBN # not in AA/BQ DAMOS
-    - KFLDIMX # not in AA/BQ DAMOS
-    - KFLDIOPU # not in AA/BQ DAMOS
-    - KFLDRAPP # not in AA/BQ DAMOS
-    - KFLDRL # not in AA/BQ DAMOS
-    - KFLDRQ1 # not in AA/BQ DAMOS
-    - KFLDRQ2 # not in AA/BQ DAMOS
     - KFMLDMX # not in AA/BQ DAMOS
-    - KFMSNWDK # not in AA/BQ DAMOS
     - KFNW # not in AA/BQ DAMOS
     - KFNWWL # not in AA/BQ DAMOS
     - KFPBRK # not in AA/BQ DAMOS
@@ -295,31 +282,15 @@ absent:
     - KFPRG # not in AA/BQ DAMOS
     - KFTARX # not in AA/BQ DAMOS
     - KFURL # not in AA/BQ DAMOS
-    - KFVPDKSD # not in AA/BQ DAMOS
-    - KFVPDKSE # not in AA/BQ DAMOS
-    - KFVPLGU # not in AA/BQ DAMOS
-    - KFWDKMSN # not in AA/BQ DAMOS
-    - KFWPLGTA # not in AA/BQ DAMOS
     - KFZW2_0_A # KFZW2 in AA/BQ DAMOS
     - KFZW2_1_A # KFZW2 in AA/BQ DAMOS
     - KIFZGHG # not in AA/BQ DAMOS
-    - LDEIAP # not in AA/BQ DAMOS
-    - LDHIA # not in AA/BQ DAMOS
-    - LDIATA # not in AA/BQ DAMOS
-    - LDPBN # not in AA/BQ DAMOS
-    - LDRQ0DY # not in AA/BQ DAMOS
-    - LDRQ0S # not in AA/BQ DAMOS
-    - LDRQ1DY # not in AA/BQ DAMOS
-    - LDRQ1ST # not in AA/BQ DAMOS
-    - LDRXN # not in AA/BQ DAMOS
     - MLHFM # not in AA/BQ DAMOS
     - MLMAX # not in AA/BQ DAMOS
     - MLOFS # not in AA/BQ DAMOS
-    - NDLDRAPU # not in AA/BQ DAMOS
     - NFS2M_0_A # NFS2M in AA/BQ DAMOS
     - NFS2M_1_A # NFS2M in AA/BQ DAMOS
     - NFSM # NFS2M in AA/BQ DAMOS
-    - NLDIAPU # not in AA/BQ DAMOS
     - NLLM # not in AA/BQ DAMOS
     - NLLM_0_A # not in AA/BQ DAMOS
     - NLLM_1_A # not in AA/BQ DAMOS
@@ -329,12 +300,8 @@ absent:
     - PUMX # not in AA/BQ DAMOS
     - RLSALULL # not in AA/BQ DAMOS
     - RLSALUN # not in AA/BQ DAMOS
-    - SDLDRL # not in AA/BQ DAMOS
     - TABGSS # not in AA/BQ DAMOS
     - TABGSS2 # not in AA/BQ DAMOS
-    - TDLDRA # not in AA/BQ DAMOS
-    - TLDIAPN # not in AA/BQ DAMOS
-    - UMDYLDR # not in AA/BQ DAMOS
     - VMAXNB_0_A # VMAXNB in AA/BQ DAMOS
     - VMAXNB_1_A # VMAXNB in AA/BQ DAMOS
     - ZKWLAFWL # not in AA/BQ DAMOS

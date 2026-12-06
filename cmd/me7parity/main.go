@@ -77,9 +77,9 @@ Prints the parity report. Each score is hits/total and a percent.
 With no arguments every image is listed. me7parity report NAME
 limits the report and lists the names that missed.
 
-ecu me7info   ME7Info rows, and the memory tier (D, C, B, A).
-              100% is the only hard mark. An image with no file is still listed.
-names         tuner map names: tier, axis, confidence, block.
+measurements  every stage name and the benchmark, and the tier (D, C, B, A, S).
+              A is the benchmark. S is the last stage and does not open D.
+maps          tuner maps: tier, axis, confidence, block.
 xdf damos     DAMOS or A2L maps at the same address.
 xdf handmade  the same columns for a handmade definition.
 
@@ -99,7 +99,7 @@ func parityFlags(cmd string) (*pflag.FlagSet, *string, *string) {
 		synopsis = "[NAME...]"
 	}
 	fs := cli.NewFlagSet("me7parity", cmd, synopsis, reportHelp)
-	dir := fs.StringP("data", "d", "testdata/parity", "parity root `<dir>`: images.yaml, ecu/me7info, names")
+	dir := fs.StringP("data", "d", "testdata/parity", "parity root `<dir>`: images.yaml, names")
 	corpus := fs.String("corpus", ecucorpus.Dir("."), "ecu-corpus checkout `<dir>`; XDFKIT_CORPUS sets the default")
 	return fs, dir, corpus
 }

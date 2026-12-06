@@ -1,6 +1,5 @@
 # Byte patterns that label functions and data tables. Edit this file.
-# Checksum and flash-kernel patterns are in config/examples/needles.yaml.
-# Copy a row from there into config/user to use it.
+# Checksum and flash-kernel patterns are in ghidra-me7-analyzer/patterns/me7-core.yaml.
 #
 # In data, keep 5-baud, then fast-init, then the selector.
 # Keep map_interp_* in the order written. Sort the other functions by name.

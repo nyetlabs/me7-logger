@@ -110,37 +110,6 @@ func TestInsertImageKeepsComments(t *testing.T) {
 	}
 }
 
-func TestInsertLayout(t *testing.T) {
-	in := "# blocks\n25A:\n  - \"1037366370\" # 4Z7907551R\n24KS:\n  - \"1037366497\" # 4B0906018DH\n  - \"1037369307\" # 8E0909518AK\n"
-	got, err := insertLayout(in, "24KS", "1037369044", "4B0906018DQ")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(got, "  - \"1037369044\" # 4B0906018DQ\n  - \"1037369307\" # 8E0909518AK\n") {
-		t.Fatalf("got\n%s", got)
-	}
-	if !strings.Contains(got, "# blocks\n25A:\n") {
-		t.Fatalf("header dropped\n%s", got)
-	}
-	if _, err := insertLayout(got, "24KS", "1037369044", "4B0906018DQ"); err == nil {
-		t.Fatal("duplicate id accepted")
-	}
-	bare, err := insertLayout(in, "24KS", "1037369044", "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(bare, "  - \"1037369044\"\n  - \"1037369307\" # 8E0909518AK\n") {
-		t.Fatalf("bare\n%s", bare)
-	}
-}
-
-func TestNearestName(t *testing.T) {
-	scored := []string{"4B0906018CM-0008", "4B0906018Q-0008", "06A906032NL-0003"}
-	if got := nearestName("4B0906018DH-0004", scored); got != "4B0906018CM-0008" {
-		t.Fatalf("nearest %s", got)
-	}
-}
-
 func TestGateReason(t *testing.T) {
 	high := parity.Fraction{Hit: 73, Total: 74}
 	half := parity.Fraction{Hit: 37, Total: 74}

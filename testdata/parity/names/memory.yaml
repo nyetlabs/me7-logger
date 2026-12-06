@@ -1,18 +1,60 @@
-# Stages 1, 2, 3 are D, C, B. any is one slot.
-# benchmark is the score when no full legacy file exists. One name each.
-# The floor, then the critical extras. S names are not on this list.
+# Stages 1, 2, 3 are D, C, B. Stage 4 is S and does not open D.
+# any is one slot. The benchmark is tier A. It repeats stage names.
+# geometry is the block's cylinders, banks, and turbo. A name that
+# hardware does not have is met. The score counts stages and the benchmark.
+geometry:
+  - {blocks: [22m, 22N, 23g, 25A, X22ka], cyl: 6, banks: 2, turbo: true}
+  - {blocks: [24BCD, 24bH, 24b0, 24E, 24G, 24KS, X22, F19x6], cyl: 4, banks: 1, turbo: true}
+  - {blocks: [25C, 25E], cyl: 8, banks: 2, turbo: true}
+  - {blocks: [05A], cyl: 8, banks: 2}
+  - {blocks: [24M, S11038], cyl: 5, banks: 1}
+hardware:
+  cyl: [wkr_0, wkr_1, wkr_2, wkr_3, wkr_4, wkr_5, wkr_6, wkr_7]
+  bank2: [ti_b2, te2_w]
+  turbo: [plsol_w, pvdks_w, ldtvm, ldtv, ldtvr_w, ldimx_w, ldimn_w, rlmx_w, lditv_w, ldptv, ldrdtv]
 benchmark:
   names: [nmot_w, gangi, wped_w, wdkba, rl_w, tmot, tans, vfzg, vfil_w, ub, wub,
-    zwout, zwist, wkr_0, wkr_1, wkr_2, wkr_3, lamsbg_w, te_w, ti_b1, mshfm_w,
+    zwout, zwist, wkr_0, wkr_1, wkr_2, wkr_3, wkr_4, wkr_5, wkr_6, wkr_7,
+    lamsbg_w, te_w, te2_w, ti_b1, ti_b2, mshfm_w,
     fho_w, fra_w, fr_w, frm_w, rlsol_w, pvdkds_w,
-    plsol_w, pvdks_w, pu_w, ldtvm, ldtv, ldtvr_w, ldimx_w, ldimn_w, rlmx_w]
+    plsol_w, pvdks_w, pu_w, ldtvm, ldtv, ldtvr_w, ldimx_w, ldimn_w, rlmx_w,
+    lditv_w, ldptv, ldrdtv,
+    B_ehfm, B_ehfm1, B_ar, B_argf, B_gfen, B_hpnmot, B_iniar, B_iniar1, B_iniarv,
+    B_inTMLAST_armd_iniarv, "B_!iniar1_spini_&_ndfil", "B_!cwarmd1_&_kuppl/gw",
+    B_bit2_CWARMD, B_bit3_CWARMD, B_kupgw, B_last_argf, B_tvarss, B_tmot_tmar,
+    B_tpnmot, B_vfzg_hysteresis, B_dash, B_dashv, dmar_w, fdar, fdars, flrar,
+    out_DMARMX_w, out_KFDMDADP_w, out_KFDMDARO_w, out_KFDMDAROS_w,
+    abs_ndfil_w, abs_ndfil_w_ndfil_wk1, ndfil_w, ndfil_wk1, ndfil_wk2,
+    ndfil_high_w, ndfil_low_w, ndfil_B1_high_w, ndfil_B1_low_w, ndfil_B2_high_w,
+    ndfil_B2_low_w, ndiff_A0_high_w, ndiff_A0_low_w, ndiff_A1_high_w,
+    ndiff_A1_low_w, ndiff_A2_high_w, ndiff_A2_low_w, ndiff_high_w, ndiff_low_w,
+    ndiff_wk1, ndiff_wk2, ndiffog_w, nmod_w, nmodiv_w, nmod_int_reset_w,
+    currentT4_w, lastT4_w, kifz_w, kifz_MDH_w, nmot_last_w, nmot_last2_w, nmoti_w,
+    nvquot_w, ndar_w, ndar_init_switch, resetB_argf, SMK08MDSW_w, nasnottm,
+    timerTAREIN, timerTMLAST, timerTVARS, timerTVARSS, timerTVKUPAR, timerTVKUPHS,
+    timerTVKUPRS, timerTZSPINI,
+    nmot, rlmin_w, psmx_w, B_fil, B_ldimxa, B_ldimxp, B_ldipos, ldimxr_w,
+    B_krldya, B_krldyv, wkrdy, dzwb, dzws, etazwb, etazws, zaldy, zwbas,
+    B_llrein, dmllr_w, dmrllr_w, ndiff_w, B_kw, dmrkh, dmrkh_w, etalab, etazaist,
+    B_stend, SGA06MDUB_w]
 stages:
   1:
-    names: [nmot_w, gangi, wped_w, wdkba, rl_w, tmot, tans]
+    names: [nmot_w, gangi, wped_w, wdkba, rl_w, tmot, tans,
+      plsol_w, pvdks_w, ldtvm, ldtv, ldtvr_w, ldimx_w, ldimn_w, rlmx_w]
     any:
       - [vfzg, vfil_w, vfzroh_w]
       - [ub, wub]
   2:
-    names: [zwout, zwist, wkr_0]
+    names: [zwout, zwist, wkr_0, wkr_1, wkr_2, wkr_3, wkr_4, wkr_5, wkr_6, wkr_7]
   3:
-    names: [lamsoni_w, lamsbg_w, te_w, ti_b1, mshfm_w]
+    names: [lamsoni_w, lamsbg_w, te_w, te2_w, ti_b1, ti_b2, mshfm_w,
+      pu_w, lditv_w, ldptv, ldrdtv]
+  4:
+    names: [mibas_w, mibeg_w, mibgr_w, miextv_w, miistoar_w, milres_w, milsol_w,
+      milsolv_w, mimax_w, mimsr_w, minmx_w, miopt_w, misolv_w, miszull_w,
+      mitebg_milres_flag, mitebg_w, mivmx_w, mizsol_w, mizsolv_w, mizwmn_w,
+      mizsol_div_redist_0_w, mizsol_div_redist_ne_0_w, mdzw_max_w, dmzms_w,
+      dmaufn_out_w, dmaufr_w, mdbes_w, mkar_w, mlast_w, B_mdein, B_mdmin, B_lsd,
+      B_clmdb, B_mgbget, B_nozwe, B_msr, B_zwget, B_zwnget, B_zwvs, B_zwvz,
+      B_zwvzvb, TVMIBEG_debounce, TMVER_debounce_w, THDMB_debounce, dmrkt_w,
+      B_asr, B_fgr, B_autget, B_wk, B_last_wk, B_gwhs, B_kupplv, B_lowra, B_syn]

@@ -14,18 +14,6 @@ import (
 	"go.nyet.org/me7-logger/record"
 )
 
-func TestMatchECU(t *testing.T) {
-	got := []record.Item{{Name: "nmot", Addr: 0xF878, Size: 1, Bitmask: 0}}
-	want := []record.Item{
-		{Name: "nmot", Addr: 0xF878, Size: 1},
-		{Name: "rl", Addr: 0x380100, Size: 2},
-	}
-	hit, n := matchECU(got, want)
-	if hit != 1 || n != 2 {
-		t.Fatalf("%d/%d", hit, n)
-	}
-}
-
 func TestMatchMapsFileOffset(t *testing.T) {
 	got := []Map{{Name: "KFZW", Addr: needleBase + 0x1234}}
 	want := []Map{{Name: "KFZW", Addr: 0x1234}, {Name: "LAMFA", Addr: 0x2000}}
@@ -188,11 +176,9 @@ func TestRunLayout(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	ecu := "[Measurements]\nnmot,{},0xF878,1,0,rpm,0,0,40,0,speed\nrl,{},0x380100,2,0,%,0,0,0.01,0,load\n"
 	write("a.bin", "")
 	write("b.bin", "")
-	write("ecu/me7info/a.ecu", ecu)
-	write("ecu/me7info/b.ecu", "")
+	write("names/memory.yaml", "benchmark:\n  names: [nmot]\nstages:\n  1:\n    names: [nmot]\n")
 	write("names/tuner.yaml", "tiers:\n  D:\n    2: [KFZW, LAMFA]\n")
 	write("defs/a.json", modelJSON("damos", 3))
 	defOf := func(stem string) string {
@@ -204,7 +190,7 @@ func TestRunLayout(t *testing.T) {
 	gen := func(name string, _ []byte) ([]record.Item, []record.Map, error) {
 		switch name {
 		case "a.bin":
-			return []record.Item{{Name: "nmot", Addr: 0xF878, Size: 1}},
+			return []record.Item{{Name: "nmot", Addr: 0xF878, Size: 1}, {Name: "ti_avg", Addr: 0x10, Size: 2}},
 				[]record.Map{{Name: "KFZW", Addr: needleBase + 0x10, X: &record.Axis{Addr: needleBase + 0x11, Count: 8, Bits: 8}}}, nil
 		case "b.bin":
 			return []record.Item{{Name: "nmot", Addr: 0xF900, Size: 1}, {Name: "wkrdy", Addr: 1, Size: 1}},
@@ -218,17 +204,14 @@ func TestRunLayout(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got.ME7Info) != 2 || got.ME7Info[0].Name != "a.bin" || got.ME7Info[0].String() != "50.0% (1/2)" {
-		t.Fatalf("me7info %+v", got.ME7Info)
+	if len(got.ME7Info) != 2 || got.ME7Info[0].Name != "a.bin" || got.ME7Info[0].String() != "100.0% (1/1)" || got.ME7Info[0].Ram != "A" {
+		t.Fatalf("benchmark %+v", got.ME7Info)
 	}
 	if got.ME7Info[0].Corpus.Hit != 1 || got.ME7Info[0].Corpus.Total <= 1 {
 		t.Fatalf("catalog %+v", got.ME7Info[0].Corpus)
 	}
-	if got.ME7Info[1].Name != "b.bin" || got.ME7Info[1].Total != 0 || got.ME7Info[1].Corpus.Total == 0 {
-		t.Fatalf("no oracle %+v", got.ME7Info[1])
-	}
-	if len(got.Extras) != 2 || got.Extras[0].Name != "a.bin" || got.Extras[0].Hit != 1 || got.Extras[1].Hit != 2 {
-		t.Fatalf("extras %+v", got.Extras)
+	if got.ME7Info[1].Name != "b.bin" || got.ME7Info[1].String() != "100.0% (1/1)" || got.ME7Info[1].Corpus.Total == 0 {
+		t.Fatalf("benchmark %+v", got.ME7Info[1])
 	}
 	if len(got.Tuner) != 2 || got.Tuner[0].Name != "a.bin" || got.Tuner[1].Name != "b.bin" {
 		t.Fatalf("tuner %+v", got.Tuner)
@@ -256,12 +239,8 @@ func TestSortImages(t *testing.T) {
 func TestReportText(t *testing.T) {
 	rep := &Report{
 		ME7Info: []Image{
-			{Name: "a.bin", Fraction: Fraction{1, 2}, Beyond: 3, Corpus: Fraction{2, 10}, Ram: "A+"},
+			{Name: "a.bin", Fraction: Fraction{1, 2}, Corpus: Fraction{2, 10}, Ram: "A+"},
 			{Name: "b.bin", Corpus: Fraction{1, 10}, Ram: "D"},
-		},
-		Extras: []Image{
-			{Name: "a.bin", Fraction: Fraction{1, 4}},
-			{Name: "b.bin", Fraction: Fraction{2, 4}},
 		},
 		Tuner: []Image{
 			{
@@ -276,19 +255,19 @@ func TestReportText(t *testing.T) {
 	}
 	got := rep.Text()
 	want := "" +
-		"ecu me7info   vs ecu-specific  tier     vs corpus       extras\n" +
-		"  a          1/2 (+3)   50.0%  A+    2/10   20.0%  1/4   25.0%\n" +
-		"  b                         -  D     1/10   10.0%  2/4   50.0%\n" +
+		"measurements    benchmark  tier     vs corpus\n" +
+		"  a           1/2   50.0%  A+    2/10   20.0%\n" +
+		"  b                     -  D     1/10   10.0%\n" +
 		"\n" +
-		"names                     tier         axis   confidence         block\n" +
-		"  a          1/2   50.0%  S     1/2   50.0%  1/1  100.0%  3/40    7.5%\n" +
-		"  bb         0/2    0.0%  *     0/0    0.0%                           \n" +
+		"maps                       tier         axis   confidence         block\n" +
+		"  a           1/2   50.0%  S     1/2   50.0%  1/1  100.0%  3/40    7.5%\n" +
+		"  bb          0/2    0.0%  *     0/0    0.0%                           \n" +
 		"\n" +
-		"xdf damos                        axis\n" +
-		"  a          0/3    0.0%  1/4   25.0%\n" +
+		"xdf damos                         axis\n" +
+		"  a           0/3    0.0%  1/4   25.0%\n" +
 		"\n" +
-		"xdf handmade                     axis\n" +
-		"  bb         2/3   66.7%  0/0    0.0%\n" +
+		"xdf handmade                      axis\n" +
+		"  bb          2/3   66.7%  0/0    0.0%\n" +
 		"\n" +
 		"handmade xdf disagrees\n" +
 		"  bb  KFZW  ours 0x12  xdf 0x13,0x20\n"
@@ -748,55 +727,50 @@ func TestLayoutBlocks(t *testing.T) {
 	}
 }
 
-func TestBeyondME7(t *testing.T) {
-	cat := map[string]struct{}{"ti_avg": {}, "nmot": {}}
-	meas := map[string]struct{}{"wkrdy": {}}
-	items := []record.Item{
-		{Name: "nmot"},
-		{Name: "ti_avg"},
-		{Name: "ti_avg"},
-		{Name: "wkrdy"},
-		{Name: "other"},
-	}
-	want := []record.Item{{Name: "nmot"}}
-	if n := beyondME7(items, want, cat, meas); n != 1 {
-		t.Fatalf("%d", n)
-	}
-}
-
-func TestME7InfoParity(t *testing.T) {
+func TestBenchmarkParity(t *testing.T) {
 	rep, err := Run(filepath.Join("..", "..", "testdata", "parity"), ecucorpus.Open(t))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(rep.ME7Info) == 0 || len(rep.ME7Info) != len(rep.Tuner) {
-		t.Fatalf("me7info %d tuner %d", len(rep.ME7Info), len(rep.Tuner))
+		t.Fatalf("benchmark %d tuner %d", len(rep.ME7Info), len(rep.Tuner))
 	}
 	mem, err := loadMemory(filepath.Join("..", "..", "testdata", "parity"))
 	if err != nil || len(mem.stages) == 0 {
 		t.Fatal(err)
 	}
-	bare := 0
+	want := len(mem.all.names)
+	tuner := map[string]Image{}
+	for _, im := range rep.Tuner {
+		tuner[strings.TrimSuffix(im.Name, ".bin")] = im
+	}
 	for _, im := range rep.ME7Info {
-		stem := strings.TrimSuffix(im.Name, ".bin")
-		st, err := os.Stat(filepath.Join("..", "..", "testdata", "parity", "ecu", "me7info", stem+".ecu"))
-		if err != nil || st.Size() == 0 {
-			bare++
-			if im.Total != len(mem.bench.names) {
-				t.Errorf("%s benchmark %s", im.Name, im.Fraction)
-			}
-			if im.Corpus.Total == 0 {
-				t.Errorf("%s corpus empty", im.Name)
-			}
-			continue
+		if im.Total != want {
+			t.Errorf("%s benchmark %s", im.Name, im.Fraction)
 		}
-		if im.Hit != im.Total {
-			t.Errorf("%s %s", im.Name, im.Fraction)
+		if im.Corpus.Total == 0 {
+			t.Errorf("%s corpus empty", im.Name)
 		}
 	}
-	if bare == 0 {
-		t.Fatal("image with no ME7Info file missing from the table")
+	na, i4, i5 := tuner["006410010A0-0000"], tuner["06A906032DL-0006"], tuner["07K906032B-7615"]
+	if na.Tier != "-" || na.Fraction != (Fraction{33, 203}) || !markedAbsent(na, "KFLDIMX") {
+		t.Fatalf("05A %s %s absent %v", na.Tier, na.Fraction, markedAbsent(na, "KFLDIMX"))
 	}
+	if i4.Name == "" || markedAbsent(i4, "KFLDIMX") {
+		t.Fatalf("1.8T %s", i4.Name)
+	}
+	if i5.Tier != "C" || i5.Fraction != (Fraction{69, 203}) {
+		t.Fatalf("07K %s %s", i5.Tier, i5.Fraction)
+	}
+}
+
+func markedAbsent(im Image, name string) bool {
+	for _, n := range im.Open {
+		if n.Name == name {
+			return n.Absent
+		}
+	}
+	return false
 }
 
 func TestFraction(t *testing.T) {
@@ -813,10 +787,10 @@ func TestRAMGrade(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(mem.stages) != 3 || mem.stages[0].names[0] != "nmot_w" || len(mem.bench.names) != 36 {
+	if len(mem.stages) != 4 || mem.stages[0].names[0] != "nmot_w" || len(mem.all.names) != 204 {
 		t.Fatalf("stages %+v bench %d", mem.stages, len(mem.bench.names))
 	}
-	if g := ramGrade(mem, nil); g != "-" {
+	if g := ramGrade(mem, nil, nil); g != "-" {
 		t.Fatalf("open %q", g)
 	}
 	s := mem.stages[0]
@@ -825,16 +799,16 @@ func TestRAMGrade(t *testing.T) {
 	for _, n := range names[1:] {
 		items = append(items, record.Item{Name: n, Addr: 0x10, ResultType: 1})
 	}
-	if g := ramGrade(mem, ramAddrs(items)); g != "-" {
+	if g := ramGrade(mem, ramAddrs(items), nil); g != "-" {
 		t.Fatalf("partial %q", g)
 	}
 	items = append(items, record.Item{Name: names[0], Addr: 0x10, ResultType: 1})
 	located := ramAddrs(items)
-	if g := ramGrade(mem, located); g != "D" {
+	if g := ramGrade(mem, located, nil); g != "D" {
 		t.Fatalf("stage 1 %q", g)
 	}
 	full := locateStages(mem.stages)
-	if g := ramGrade(mem, full); g != "B" {
+	if g := ramGrade(mem, full, nil); g != "B" {
 		t.Fatalf("stages %q", g)
 	}
 	for _, n := range mem.bench.names {
@@ -842,11 +816,35 @@ func TestRAMGrade(t *testing.T) {
 			full[n] = map[uint32]struct{}{0x10: {}}
 		}
 	}
-	if g := ramGrade(mem, full); g != "A" {
+	if g := ramGrade(mem, full, nil); g != "S" {
 		t.Fatalf("bench %q", g)
 	}
+	for _, n := range mem.stages[3].names {
+		delete(full, n)
+	}
+	if g := ramGrade(mem, full, nil); g != "A" {
+		t.Fatalf("without torque %q", g)
+	}
+	i4 := mem.absentHW(mem.geom["24BCD"])
+	if !i4["wkr_7"] || !i4["te2_w"] || i4["wkr_3"] || i4["ldtv"] || i4["pvdks_w"] || i4["rlmx_w"] {
+		t.Fatalf("1.8T %v", i4)
+	}
+	for n := range i4 {
+		delete(full, n)
+	}
+	if g := ramGrade(mem, full, i4); g != "A" {
+		t.Fatalf("1.8T grade %q", g)
+	}
+	v8 := mem.absentHW(mem.geom["05A"])
+	if v8["wkr_7"] || v8["ti_b2"] || !v8["plsol_w"] || !v8["pvdks_w"] || !v8["rlmx_w"] {
+		t.Fatalf("4.2 %v", v8)
+	}
+	i5 := mem.absentHW(mem.geom["S11038"])
+	if i5["wkr_4"] || !i5["wkr_5"] || !i5["ti_b2"] || !i5["plsol_w"] || !i5["pvdks_w"] || !i5["rlmx_w"] {
+		t.Fatalf("07K %v", i5)
+	}
 	items = append(items, record.Item{Name: names[0], Addr: 0x20, ResultType: 1})
-	if g := ramGrade(mem, ramAddrs(items)); g != "-" {
+	if g := ramGrade(mem, ramAddrs(items), nil); g != "-" {
 		t.Fatalf("second address %q", g)
 	}
 }

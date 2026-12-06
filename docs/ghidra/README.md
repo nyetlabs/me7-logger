@@ -5,8 +5,8 @@ not ME7Info oracle Connect comments or binutils disassembly.
 
 ## Why
 
-- `testdata/` `.ecu` files are measurement oracles; Connect lines are not protocol
-  ground truth.
+- `testdata/` `.ecu` files are leftover ME7Info exports, not the measurement
+  mark. Connect lines are not protocol ground truth.
 - Saved C (stem, address, Bosch name, finder) plus stem notes avoid re-probing.
 - Pattern/twin tools choose a candidate; the decompile confirms before a mapsig
   or needle row is kept.

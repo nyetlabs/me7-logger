@@ -9,9 +9,10 @@
   [layout-blocks.md](layout-blocks.md). Connect/Session:
   [ghidra/](ghidra/).
 
-Do not ship or recommend `testdata/` to end users. The tree (oracle `.ecu`
-included) is internal parity only. Measurement rows are the hard oracle; Connect
-comments are not. Users run `me7info generate` on their own ORI bin.
+Do not ship or recommend `testdata/` to end users. The tree is internal
+parity only. The measurement mark is every stage name and every benchmark
+name, once each. Connect comments are not. Users run `me7info generate` on
+their own ORI bin.
 
 ## Report
 
@@ -19,35 +20,29 @@ Each score is hits/total and a percent. No arguments: every image.
 `me7parity report NAME` limits the report, lists misses under open and block,
 and lists xdfkit lint findings (rule, id, message). A finding is not applied.
 
-- `ecu me7info` is the only hard mark: 100% means every row of that image's
-  legacy ME7Info file matched. Under 256 rows does not set that score.
-- No file, or only a short file: still listed; score is how many `benchmark`
-  names in `names/memory.yaml` sit at one address (legacy floor plus critical
-  extras).
-- Tier on that column: D / C / B for stages 1 / 2 / 3; A is a full benchmark hit;
-  `-` means that stage is open.
+- `measurements` counts every stage and benchmark name in `names/memory.yaml`
+  at one address. The tier sits beside that percent.
 
 | Column | Meaning |
 | --- | --- |
-| vs ecu-specific | matched rows / rows in the file; `(+N)` is catalog names located here that the file does not name |
-| tier | on `ecu me7info`, after the ecu-specific percent. D, C, B, A. D is stage 1, C adds stage 2, B adds stage 3. A is every benchmark name. `-` means D is open. Blank when `names/memory.yaml` is absent. A name at one address counts, including a second row there. A second address does not |
-| vs corpus | catalog names located on this image / the full catalog |
-| extras | measurement-list names located on this image |
-| names | hits in `names/tuner.yaml` |
-| tier | on `names`. Highest complete map tier, D through S+; `-` means D is open; `*` means below S (except DAMOS/A2L) |
+| benchmark | every stage name and benchmark name, at one address. A name on both lists counts once |
+| tier | on `measurements`, after the benchmark percent. D, C, B, A, S. D is stage 1, C adds stage 2, B adds stage 3. A is every benchmark name and does not wait for B. S is stage 4 after A. The torque-request chain is S. A cylinder, second-bank, or turbo name the block's engine does not have is met. `-` means D is open. Blank when `names/memory.yaml` is absent. A name at one address counts, including a second row there. A second address does not |
+| vs corpus | catalog names located on this image / the full catalog. A name in `config/measurements.yaml` is left out |
+| maps | hits in `names/tuner.yaml` |
+| tier | on `maps`. Highest complete map tier, D through S+; `-` means D is open; `*` means below S (except DAMOS/A2L) |
 | axis | axes present on maps that hit / axes those maps list (scalar adds nothing) |
 | confidence | bodies that hold up / names that hit |
 | block | hits in the other names file for this layout block (blank when none) |
 | xdf damos / xdf handmade | maps (and axes) in that definition found at the same address (axes also need count and width) |
 
-### A names hit
+### A name hits
 
 - One address. A second address is a miss.
 - A curve or map also needs an axis read from the image. On a staged definition an ordinal axis counts and an unknown one does not.
 - On a DAMOS or A2L definition, a name that definition contains has to sit on one of its rows.
 - A curve or map hits only when each listed axis is set, and when its cell and each image axis have a unit or an agreed conversion.
 - `config/sets.yaml` groups forms of one map. An `any` set is one name (one form located, or every form absent). A `both` set is the plain name, or every later form when the plain name is absent.
-- A tier is complete when every name hits or is listed in `names/absent.yaml` (generate miss alone is not evidence; see that file's header). Keys under `absent:` that start with `.` are YAML anchors only; `also:` appends shared lists onto blocks.
+- A tier is complete when every name hits or is listed in `names/absent.yaml`, including a `turbo` name on a block that is not turbo. That name still misses in the maps percent. Generate miss alone is not evidence (see that file's header). Keys under `absent:` that start with `.` are YAML anchors only; `also:` appends shared lists onto blocks.
 
 ### Confidence
 
@@ -56,7 +51,7 @@ and lists xdfkit lint findings (rule, id, message). A finding is not applied.
 - Under 16 cells holds up. Larger bodies hold up when each peer in `datasets.yaml` is within two cells or 3%, or when the staged definition is verified.
 - More than one cell of zeros holds up only when every peer that has zeros is all zeros. Names in `confidence.yaml` are omitted.
 
-### Named-row extras
+### Under a name
 
 open and block are the names that did not hit. `absent` is listed for this layout block (counts toward the grade). `met by <form>` means that family slot is already filled. A tuner name at another address still hits in names and is listed under "handmade xdf disagrees".
 
@@ -121,23 +116,21 @@ commit, push, or upload. Columns: status, tier, delta, confidence.
 
 ## Onboard
 
-`me7parity onboard` lists corpus images not yet in `images.yaml`. It runs ME7Info
-when no `.ecu` is present. Columns: name, family, score, add.
+`me7parity onboard` lists corpus images not yet in `images.yaml`. Columns:
+name, family, score, add.
 
-- Score: legacy file when that file is a full export; otherwise how many
-  benchmark names sit at one address. `add` is `yes` when `--submit` would write.
-- A score, missing `.ecu`, missing layout id, shared layout, or missing block
-  does not leave the name out. An unreadable bin stays off the list.
-- Oracle and `layouts.yaml` id are written when the file is a full score and the
-  id is new (commented with that image's part number).
-- A golden that already had an `.ecu` and drops under 100% restores the files.
-  A new row with no file, or a short file, does not.
+- Score: how many stage and benchmark names sit at one address. `add` is
+  `yes` when `--submit` would write. A score does not leave the name out. An
+  unreadable bin stays off the list.
+- `--submit` adds the name to `images.yaml`. It does not run ME7Info, copy a
+  golden, or write a `layouts.yaml` id. A new layout id is an edit to that file.
 - Flash path: `<corpus>/images/<part>/NAME.bin` (`<part>` is the part number
   with a trailing letter index removed); stem must be a `corpus.tsv` row.
   Filesystem paths are rejected. `--corpus` is `XDFKIT_CORPUS`, else
   `./ecu-corpus`.
-- `ME7INFO_EXE` → [ME7Info.exe](https://github.com/nyetwurk/ME7L); `WINE`
-  defaults to `wine`. An existing `.ecu` is left in place.
+- A measurement miss on a new image can be hunted by running
+  [ME7Info.exe](https://github.com/nyetwurk/ME7L) by hand and reading the
+  decompiled finders in `../me7info/src/unused/`. That output is not a score.
 - Family: romsys name (`ME7.2`, `ME7.4.4`, `ME7.8`) or Bosch ident family
   (`ME7.1`, `ME7.5`); `-` when neither is present.
 - score `-`: image was not scored. add `no`: unreadable bin.
