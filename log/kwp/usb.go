@@ -22,11 +22,11 @@ type USBDevice struct {
 	Type, Name, Description, Serial string
 }
 
+// defaultListPorts lists ports without active USB probing. A callback passed
+// to GetDetailedPortsList opens every matching device (macOS USBDeviceOpen,
+// Windows hub descriptor IOCTLs). usbType is the FTDI/CH340 allowlist.
 func defaultListPorts() ([]*enumerator.PortDetails, error) {
-	return enumerator.GetDetailedPortsList(func(vid, _ string) bool {
-		v := strings.ToUpper(vid)
-		return v == "0403" || v == "1A86"
-	})
+	return enumerator.GetDetailedPortsList()
 }
 
 var listPorts = defaultListPorts
