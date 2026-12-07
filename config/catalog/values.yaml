@@ -309,7 +309,7 @@ variables:
 - {rt: '0x016E', name: dmvadko_w, scale: pct_twice, comment: Delta-Motordrehmoment aus Verlustmoment-Adaption (B_ko=1)}
 - {rt: '0x016F', name: dmvadfs_w, scale: pct_twice, comment: Delta-Motordrehmoment aus Verlustmoment-Adaption (B_fs=1)}
 - {rt: '0x0170', name: dmvadfk_w, scale: pct_twice, comment: Delta-Motordrehmoment aus Verlustmoment-Adaption (B_fs=1 & B_ko=1)}
-- {rt: '0x0171', name: mlhfmm_w, scale: air, comment: Luftmassen HFM-Mittelwert 16Bit-Wert}
+- {rt: '0x0171', name: mlhfmm_w, scale: air, comment: 'Luftmassen HFM-Mittelwert 16Bit-Wert. HFM mean before MLOFS is subtracted.'}
 - {rt: '0x0172', name: mldmn_w, unit: g/s, signed: true, factor: 1/36, comment: minimale Luftmasse aus Kennfeld KFMLDMN}
 - {rt: '0x0173', name: mldmx_w, scale: air, comment: maximale Luftmasse aus Kennfeld KFMLDMX}
 - {rt: '0x0174', name: GGFSTbits, comment: ''}
