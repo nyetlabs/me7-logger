@@ -151,17 +151,14 @@ func Run(ctx context.Context, opt Options, dial func() (kwp.Port, error), w io.W
 			len(blocks), dataBytes, len(reqs))
 		opt.warnFastReqs(len(reqs), dataBytes)
 		if baud == 56000 {
-			opt.vlog(1, "request LogSpeed 56000 (session 0x86 baud 0x%02X)", kwp.BaudByte56000)
-			ok, err := raise56000(sess, port)
+			ok, err := raise56000(sess, port, opt)
 			if err != nil {
 				return err
 			}
 			if !ok {
 				note += "ECU refused LogSpeed 56000; logging at 10400\n"
-				opt.vlog(1, "LogSpeed 56000 refused; stay at 10400")
 			} else {
 				logBaud = 56000
-				opt.vlog(1, "host baud 56000")
 			}
 		}
 		inst, err := installHandler(sess, opt)
@@ -170,8 +167,7 @@ func Run(ctx context.Context, opt Options, dial func() (kwp.Port, error), w io.W
 		}
 		defer func() { _ = inst.restore(sess) }()
 		sess.Pace()
-		opt.vlog(1, "write fast arrays")
-		if err := writeFastArrays(sess, reqs); err != nil {
+		if err := writeFastArrays(sess, reqs, opt); err != nil {
 			return err
 		}
 		mode = "HM0-fast"
@@ -275,9 +271,11 @@ func resolveBaud(safe bool, optBaud, logSpeed int) (int, error) {
 }
 
 // raise56000 negotiates LogSpeed 56000. ok false means the ECU refused (stay 10400).
-func raise56000(s *kwp.Session, p kwp.Port) (ok bool, err error) {
+func raise56000(s *kwp.Session, p kwp.Port, opt Options) (ok bool, err error) {
+	opt.vlog(1, "request LogSpeed 56000 (session 0x86 baud 0x%02X)", kwp.BaudByte56000)
 	if err := s.StartSessionBaud(0x86, kwp.BaudByte56000); err != nil {
 		if errors.Is(err, kwp.ErrBaudRefused) {
+			opt.vlog(1, "LogSpeed 56000 refused; stay at 10400")
 			return false, nil
 		}
 		return false, err
@@ -286,6 +284,7 @@ func raise56000(s *kwp.Session, p kwp.Port) (ok bool, err error) {
 		return false, err
 	}
 	s.Tight = true
+	opt.vlog(1, "host baud 56000")
 	return true, nil
 }
 

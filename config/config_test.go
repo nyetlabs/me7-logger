@@ -2,12 +2,14 @@ package config
 
 import (
 	"bytes"
+	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
 	"sort"
 	"strings"
+	"syscall"
 	"testing"
 
 	"go.nyet.org/me7-logger/info/opcode"
@@ -26,14 +28,18 @@ func TestDirFor(t *testing.T) {
 	}
 	link := filepath.Join(t.TempDir(), "me7info")
 	if err := os.Symlink(exe, link); err != nil {
-		t.Fatal(err)
-	}
-	want, err := filepath.EvalSymlinks(real)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := dirFor(func() (string, error) { return link, nil }); got != filepath.Join(want, "config") {
-		t.Errorf("symlinked exe: %s, want %s/config", got, want)
+		if !symlinkPrivilege(err) {
+			t.Fatal(err)
+		}
+		t.Log(err)
+	} else {
+		want, err := filepath.EvalSymlinks(real)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := dirFor(func() (string, error) { return link, nil }); got != filepath.Join(want, "config") {
+			t.Errorf("symlinked exe: %s, want %s/config", got, want)
+		}
 	}
 	if got := dirFor(func() (string, error) { return "", os.ErrNotExist }); got != "config" {
 		t.Errorf("no exe path: %s, want config", got)
@@ -41,6 +47,13 @@ func TestDirFor(t *testing.T) {
 	if got := dirFor(func() (string, error) { return filepath.Join(real, "gone"), nil }); got != filepath.Join(real, "config") {
 		t.Errorf("unresolvable exe: %s, want %s/config", got, real)
 	}
+}
+
+// symlinkPrivilege reports Windows ERROR_PRIVILEGE_NOT_HELD from os.Symlink.
+func symlinkPrivilege(err error) bool {
+	var link *os.LinkError
+	var errno syscall.Errno
+	return errors.As(err, &link) && errors.As(link.Err, &errno) && errno == 1314
 }
 
 // TestReadEmbedded: the default path with no file in Dir() is the embedded copy.

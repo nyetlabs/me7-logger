@@ -52,7 +52,8 @@ func planFast(blocks []block) ([]fastReq, int, error) {
 	return reqs, total, nil
 }
 
-func writeFastArrays(s *kwp.Session, reqs []fastReq) error {
+func writeFastArrays(s *kwp.Session, reqs []fastReq, opt Options) error {
+	opt.vlog(1, "write fast arrays")
 	for i, r := range reqs {
 		if i > 0 {
 			s.Pace()

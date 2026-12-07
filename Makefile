@@ -2,6 +2,7 @@
 #
 #   make                  test, then build the binaries
 #   make test             go test ./...; ME7_BENCH=1 runs K-line benches one package at a time with -v (image tests skip without ecu-corpus/)
+#   make bench-test       live K-line suite: ME7_BENCH=1 go test -v -p 1 ./...
 #   make build            build/me7info, build/me7logger, build/me7parity, and build/config
 #   make version          git describe (tags vX.Y.Z and vX.Y.Z-rcN)
 #   make package          dist archives; each OS on itself, Darwin on a Mac
@@ -25,7 +26,7 @@ SHELL := /bin/bash
 VERSION ?= $(patsubst v%,%,$(shell git describe --tags --match 'v[0-9]*' --dirty --always 2>/dev/null))
 STATICCHECK := honnef.co/go/tools/cmd/staticcheck@latest
 
-.PHONY: all lint test build version package install uninstall bump corpus-bump xdfkit-bump check-pinned parity corpus clean help
+.PHONY: all lint test bench-test build version package install uninstall bump corpus-bump xdfkit-bump check-pinned parity corpus clean help
 
 # Archive name uses macos; the Go port is darwin.
 # Darwin links IOKit, so those archives are built on a Mac. Other targets stay cgo off.
@@ -54,6 +55,9 @@ lint:
 test: lint check-pinned
 	go test ./config -update
 	go test$(if $(filter 1,$(ME7_BENCH)), -v -p 1) ./...
+
+bench-test:
+	ME7_BENCH=1 go test -v -p 1 ./...
 
 build: lint
 	mkdir -p build
@@ -161,4 +165,4 @@ clean:
 	rm -rf build dist
 
 help:
-	@sed -n '2,18p' Makefile
+	@sed -n '2,19p' Makefile

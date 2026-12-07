@@ -10,6 +10,7 @@ Add further on-hand inventory boxes the same way.
 Every prefer/fast bench run does `me7info generate` on the matched ORI (no
 committed `.ecu`). Force a bin with `ME7_BENCH_BIN=…`. Port globs include
 CH340 (`cu.usbserial*`, `cu.wchusbserial*`). `ME7_BENCH_NO_ECHO=1` when the
-adapter does not loop TX.
+adapter does not loop TX. `ME7_BENCH_V` is 0..3 (default 1) and prints the
+same `me7logger:` trace as `-v` / `-vv` / `-vvv`.
 
 Not a user sample pack. See [testdata/README.md](../README.md).

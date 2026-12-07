@@ -118,7 +118,7 @@ Framing in `log/kwp`:
   next wall second; `--no-header` skips the comment block and header rows.
 - User-facing rate / channel expectations: [docs/logging-rate.md](docs/logging-rate.md).
   Re-measure: `ME7_BENCH=1 go test ./log/logger/ -run TestBenchRate` (optional
-  `ME7_BENCH_BIN`).
+  `ME7_BENCH_BIN`; `ME7_BENCH_V` is 0..3, default 1, same as `-v`).
 
 Session and Connect (developer rules):
 

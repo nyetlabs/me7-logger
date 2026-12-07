@@ -68,4 +68,5 @@ same on a short list; sample-to-sample jitter differs more.
   ME7Logger).
 
 Re-measure on hardware: `ME7_BENCH=1 go test ./log/logger/ -run TestBenchRate`
-(optional `ME7_BENCH_BIN`). Developer notes: [DEVELOPER.md](../DEVELOPER.md).
+(optional `ME7_BENCH_BIN`; `ME7_BENCH_V` is 0..3, default 1, same as `-v`).
+Developer notes: [DEVELOPER.md](../DEVELOPER.md).

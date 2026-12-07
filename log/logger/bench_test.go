@@ -26,6 +26,7 @@ import (
 //	ME7_BENCH_PORT      — force port (else first FTDI/CH340 cu.*/ttyUSB*)
 //	ME7_BENCH_BIN       — skip PN probe; flash image for generate
 //	ME7_BENCH_NO_ECHO=1 — Session.NoEcho (CH340 adapters that do not loop TX)
+//	ME7_BENCH_V         — logger trace 0..3 (default 1, same as me7logger -v)
 //	ME7_BENCH_LATENCY   — milliseconds. On darwin a number is applied (IOSSDATALAT).
 //	                      Elsewhere it only labels the log; set the driver timer yourself.
 //
@@ -92,6 +93,69 @@ func benchSettle(t *testing.T) {
 }
 
 func benchNoEcho() bool { return os.Getenv("ME7_BENCH_NO_ECHO") == "1" }
+
+// benchOpt is the logger trace for this run. ME7_BENCH_V is 0..3; default 1.
+func benchOpt(t *testing.T) Options {
+	t.Helper()
+	n := 1
+	if v := strings.TrimSpace(os.Getenv("ME7_BENCH_V")); v != "" {
+		i, err := strconv.Atoi(v)
+		if err != nil || i < 0 || i > 3 {
+			t.Fatalf("ME7_BENCH_V %q wants 0..3", v)
+		}
+		n = i
+	}
+	return Options{Verbose: n}
+}
+
+// benchHandler raises LogSpeed, installs the handler, and writes fast arrays.
+// stop restores the handler, then drops 56000 when it was raised. On failure
+// before return, stop already ran.
+func benchHandler(t *testing.T, s *kwp.Session, p kwp.Port, f *ecu.File, blocks []block) (baud int, reqs []fastReq, stop func()) {
+	t.Helper()
+	opt := benchOpt(t)
+	baud, err := resolveBaud(false, 0, f.LogSpeed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raised := false
+	if baud == 56000 {
+		var ok bool
+		ok, err = raise56000(s, p, opt)
+		if err != nil {
+			t.Fatal(err)
+		}
+		raised = ok
+		if !ok {
+			baud = 10400
+		}
+	}
+	drop := func() {
+		if raised {
+			benchDrop56000(t, s, p)
+		}
+	}
+	inst, err := installHandler(s, opt)
+	if err != nil {
+		drop()
+		t.Fatalf("install: %v", err)
+	}
+	stop = func() {
+		_ = inst.restore(s)
+		drop()
+	}
+	reqs, _, err = planFast(blocks)
+	if err != nil {
+		stop()
+		t.Fatal(err)
+	}
+	s.Pace()
+	if err := writeFastArrays(s, reqs, opt); err != nil {
+		stop()
+		t.Fatalf("fast arrays: %v", err)
+	}
+	return baud, reqs, stop
+}
 
 func benchConnect(t *testing.T, port string, f *ecu.File, name string) (kwp.Port, *kwp.Session) {
 	t.Helper()
@@ -175,47 +239,16 @@ func TestBenchRateFast(t *testing.T) {
 func benchRate(t *testing.T, port string, f *ecu.File, name string, safe bool, sps, n int) {
 	t.Helper()
 	p, s := benchConnect(t, port, f, name)
-	at56000 := false
 	defer p.Close()
-	defer func() {
-		if at56000 {
-			benchDrop56000(t, s, p)
-		}
-	}()
 	blocks, cols := benchPlan(t, f)
 	take := func(vals []float64, scratch []byte) error { return sample(s, blocks, vals, scratch) }
 	baud := 10400
 	mode := "HM0"
 	if !safe {
-		var err error
-		baud, err = resolveBaud(false, 0, f.LogSpeed)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if baud == 56000 {
-			ok, err := raise56000(s, p)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if !ok {
-				baud = 10400
-			} else {
-				at56000 = true
-			}
-		}
-		inst, err := installHandler(s, Options{})
-		if err != nil {
-			t.Fatalf("install: %v", err)
-		}
-		defer func() { _ = inst.restore(s) }()
-		reqs, _, err := planFast(blocks)
-		if err != nil {
-			t.Fatal(err)
-		}
-		s.Pace()
-		if err := writeFastArrays(s, reqs); err != nil {
-			t.Fatalf("fast arrays: %v", err)
-		}
+		var reqs []fastReq
+		var stop func()
+		baud, reqs, stop = benchHandler(t, s, p, f, blocks)
+		defer stop()
 		take = func(vals []float64, scratch []byte) error { return sampleFast(s, reqs, vals, scratch) }
 		mode = "HM0-fast"
 	} else if f.SoftContinue {
@@ -254,42 +287,10 @@ func benchRate(t *testing.T, port string, f *ecu.File, name string, safe bool, s
 func benchFastSample(t *testing.T, port string, f *ecu.File, name string) {
 	t.Helper()
 	p, s := benchConnect(t, port, f, name)
-	at56000 := false
 	defer p.Close()
-	defer func() {
-		if at56000 {
-			benchDrop56000(t, s, p)
-		}
-	}()
-	baud, err := resolveBaud(false, 0, f.LogSpeed)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if baud == 56000 {
-		ok, err := raise56000(s, p)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if !ok {
-			baud = 10400
-		} else {
-			at56000 = true
-		}
-	}
-	inst, err := installHandler(s, Options{})
-	if err != nil {
-		t.Fatalf("install: %v", err)
-	}
-	defer func() { _ = inst.restore(s) }()
 	blocks, cols := benchPlan(t, f)
-	reqs, _, err := planFast(blocks)
-	if err != nil {
-		t.Fatal(err)
-	}
-	s.Pace()
-	if err := writeFastArrays(s, reqs); err != nil {
-		t.Fatalf("fast arrays: %v", err)
-	}
+	baud, reqs, stop := benchHandler(t, s, p, f, blocks)
+	defer stop()
 	text := benchCSV(t, s, name, baud, "HM0-fast", f, cols, func(vals []float64, scratch []byte) error {
 		return sampleFast(s, reqs, vals, scratch)
 	})
@@ -308,47 +309,15 @@ func TestBenchPhases(t *testing.T) {
 func benchPhases(t *testing.T, port string, f *ecu.File, name string) {
 	t.Helper()
 	p, s := benchConnect(t, port, f, name)
-	at56000 := false
 	defer p.Close()
-	defer func() {
-		if at56000 {
-			benchDrop56000(t, s, p)
-		}
-	}()
 	if runtime.GOOS == "darwin" && os.Getenv("ME7_BENCH_LATENCY") != "" {
 		defer func() { _ = applyBenchLatency(p, 16*time.Millisecond) }()
 	}
-	baud, err := resolveBaud(false, 0, f.LogSpeed)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if baud == 56000 {
-		ok, err := raise56000(s, p)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if !ok {
-			baud = 10400
-		} else {
-			at56000 = true
-		}
-	}
-	inst, err := installHandler(s, Options{})
-	if err != nil {
-		t.Fatalf("install: %v", err)
-	}
-	defer func() { _ = inst.restore(s) }()
 	blocks, cols := benchPlan(t, f)
-	reqs, _, err := planFast(blocks)
-	if err != nil {
-		t.Fatal(err)
-	}
+	baud, reqs, stop := benchHandler(t, s, p, f, blocks)
+	defer stop()
 	if len(reqs) != 1 {
 		t.Fatalf("phase bench wants one 0xBE, got %d", len(reqs))
-	}
-	s.Pace()
-	if err := writeFastArrays(s, reqs); err != nil {
-		t.Fatalf("fast arrays: %v", err)
 	}
 	timer := benchLatency(port)
 	s.Phases = &kwp.Phases{}

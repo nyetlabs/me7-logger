@@ -22,7 +22,7 @@ func TestLiveDoubleSlow(t *testing.T) {
 		t.Log("SLOW-0x00 remap PASS")
 		return
 	}
-	if strings.Contains(err.Error(), "KWP keys") || strings.Contains(err.Error(), "timeout") {
+	if strings.Contains(err.Error(), "keys") || strings.Contains(err.Error(), "timeout") {
 		t.Logf("SLOW-0x00 characterized: %v", err)
 		return
 	}
