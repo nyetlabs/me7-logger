@@ -39,6 +39,8 @@ list. A cfg with no channels logs @Typical. @Boost in the cfg, or
 -g Boost, adds channels. --one reads one sample and stops.
 --all logs every measurement, the same as @All. Some images fit;
 a long measurement list does not (handler address table is 1024 bytes).
+--no-throttle keeps the sample rate when perffilt_w is high. The warning
+at 90% still prints. At 95% the rate halves, down to 1 sample per second.
 
 Default path matches ME7Logger when the .ecu has Session 0x86: LogSpeed
 (usually 56000), embedded RAM handler (log/logger/handler/),
@@ -90,6 +92,7 @@ func run(args []string) error {
 	noEcho := fs.Bool("no-echo", false, "adapter does not echo transmitted bytes back; skip echo handling")
 	session := fs.String("session", "", "diagnostic `<session>` override (e.g. 0x86); empty uses .ecu Session, else stock 0x81")
 	safe := fs.Bool("safe", false, "stock 0x23 at 10400; skip RAM handler and LogSpeed switch")
+	noThrottle := fs.Bool("no-throttle", false, "keep the sample rate when CPU load is high")
 	verbose := fs.CountP("verbose", "v", "increase stderr verbosity (-v / -vv / -vvv)")
 
 	if len(args) == 0 {
@@ -167,7 +170,7 @@ func run(args []string) error {
 		Cfg: cfg, MyECU: myECU, SPS: *sps, Baud: *baud, Count: sampleCount,
 		NoEcho: *noEcho, Session: sessionKind, Safe: *safe,
 		AbsTime: *absTime, Align: *align, NoHeader: *noHeader, Verbose: *verbose,
-		Groups: splitGroups(*group), All: *all,
+		Groups: splitGroups(*group), All: *all, NoThrottle: *noThrottle,
 	}, func() (kwp.Port, error) {
 		return kwp.Open(name)
 	}, w)

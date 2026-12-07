@@ -5,6 +5,8 @@
 # optional  Names skipped when this .ecu does not have them. Every other
 #           name is required. -v names a required name this .ecu lacks.
 # quiet     Groups that skip a missing name with no warning.
+# watch     perffilt_w warns at warn and the sample rate halves at slow.
+#           --no-throttle keeps the rate. The warning still prints.
 #
 # A cfg that names nothing logs Typical. --one is one sample of that
 # selection. --all and @All log every measurement in the .ecu. A long
@@ -14,14 +16,18 @@
 # STTrims is the controller and its fast average. STFT is the controller.
 # Fuel logs the wideband actual (lamsoni) and the narrowband voltage (usvk).
 # Whichever this ECU has is logged. A missing name is skipped.
+# Torque adds the S4 wiki verify set: misolv, mimax, mibas, miszul, mizsolv.
+# A running log ends with pedal, gear, and filtered CPU load. Trim groups do not.
 groups:
-  MAF: [nmot_w, mshfm_w]
-  Fuel: [nmot_w, mshfm_w, te_w, lamsbg_w, lamsbg2_w, lamsoni_w, lamsoni2_w, usvk, usvk2, fr_w, frm_w, te2_w, fr2_w, frm2_w]
-  IAT: [tans, tmot]
-  Boost: [nmot_w, plsol_w, pvdks_w, pu_w]
-  SimBoost: [nmot_w, plsol_w, pvdks_w, pu_w, tans, tmot, rlsol_w, rlmax_w, rlmx_w, ps_w]
-  Timing: [nmot_w, zwout, wkr_0, wkr_1, wkr_2, wkr_3, wkr_4, wkr_5, wkr_6, wkr_7]
-  Torque: [nmot_w, mifa_w]
+  MAF: [nmot_w, mshfm_w, rl_w, wped_w, gangi, perffilt_w]
+  Fuel: [nmot_w, mshfm_w, te_w, lamsbg_w, lamsbg2_w, lamsoni_w, lamsoni2_w, usvk, usvk2,
+    fr_w, frm_w, te2_w, fr2_w, frm2_w, ti_b1, ti_b2, lamfa_w, rl_w, wped_w, gangi, perffilt_w]
+  IAT: [tans, tmot, wped_w, gangi, perffilt_w]
+  Boost: [nmot_w, plsol_w, pvdks_w, pu_w, rlsol_w, rlmax_w, rlmx_w,
+    ldrlts_w, ldrlms_w, ldimx_w, ldrdtv, wped_w, gangi, perffilt_w]
+  SimBoost: [nmot_w, plsol_w, pvdks_w, pu_w, tans, tmot, rlsol_w, rlmax_w, rlmx_w, ps_w, wped_w, gangi, perffilt_w]
+  Timing: [nmot_w, zwout, wkr_0, wkr_1, wkr_2, wkr_3, wkr_4, wkr_5, wkr_6, wkr_7, rl_w, zwist, wped_w, gangi, perffilt_w]
+  Torque: [nmot_w, mifa_w, misolv_w, mimax_w, mibas_w, miszul_w, mizsolv_w, wped_w, gangi, perffilt_w]
   LTTrims: [nmot_w, rl_w, lamsoni_w, fra_w, frau_w, frao_w, rkat_w, rkaz_w,
     fra2_w, frau2_w, frao2_w, rkat2_w, rkaz2_w]
   LTFT: [nmot_w, rl_w, lamsoni_w, fra_w, fra2_w]
@@ -121,5 +127,9 @@ groups:
   All: ["*"]
 optional: [te2_w, fr2_w, frm2_w, wkr_4, wkr_5, wkr_6, wkr_7,
   fra2_w, frau2_w, frao2_w, rkat2_w, rkaz2_w,
-  lamsbg2_w, lamsoni_w, lamsoni2_w, usvk, usvk2]
+  lamsbg2_w, lamsoni_w, lamsoni2_w, usvk, usvk2,
+  misolv_w, mimax_w, mibas_w, miszul_w, mizsolv_w,
+  ti_b2, ldrlts_w, ldrlms_w, ldimx_w, ldrdtv]
 quiet: [Typical]
+watch:
+  perffilt_w: {warn: 90, slow: 95}

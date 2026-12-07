@@ -585,6 +585,54 @@ func TestCSVShape(t *testing.T) {
 	}
 }
 
+func TestCPUPace(t *testing.T) {
+	var buf bytes.Buffer
+	opt := Options{Log: &buf}
+	t0 := time.Unix(0, 0)
+	p := cpuPace{name: "perffilt_w", warn: 90, slow: 95}
+	if got := p.note(opt, 10, 89, t0); got != 10 || buf.Len() != 0 {
+		t.Fatalf("under %d %q", got, buf.String())
+	}
+	if got := p.note(opt, 10, 90, t0); got != 10 || !strings.Contains(buf.String(), "perffilt_w 90%") {
+		t.Fatalf("warn %d %q", got, buf.String())
+	}
+	buf.Reset()
+	if got := p.note(opt, 10, 94, t0); got != 10 || buf.Len() != 0 {
+		t.Fatalf("94 %d %q", got, buf.String())
+	}
+	if got := p.note(opt, 10, 95, t0); got != 5 || !strings.Contains(buf.String(), "samples per second 5") {
+		t.Fatalf("cut %d %q", got, buf.String())
+	}
+	buf.Reset()
+	if got := p.note(opt, 5, 95, t0.Add(time.Second)); got != 5 || buf.Len() != 0 {
+		t.Fatalf("hold %d %q", got, buf.String())
+	}
+	if got := p.note(opt, 5, 95, t0.Add(cpuHold)); got != 2 || !strings.Contains(buf.String(), "samples per second 2") {
+		t.Fatalf("again %d %q", got, buf.String())
+	}
+
+	buf.Reset()
+	opt.NoThrottle = true
+	held := cpuPace{name: "perffilt_w", warn: 90, slow: 95}
+	if got := held.note(opt, 10, 95, t0); got != 10 || !strings.Contains(buf.String(), "perffilt_w 95%") || strings.Contains(buf.String(), "samples per second") {
+		t.Fatalf("no-throttle %d %q", got, buf.String())
+	}
+
+	buf.Reset()
+	opt.NoThrottle = false
+	floor := cpuPace{name: "perffilt_w", warn: 90, slow: 95}
+	if got := floor.note(opt, 1, 95, t0); got != 1 || !strings.Contains(buf.String(), "already 1/s") {
+		t.Fatalf("floor %d %q", got, buf.String())
+	}
+	buf.Reset()
+	if got := floor.note(opt, 1, 95, t0.Add(cpuHold)); got != 1 || buf.Len() != 0 {
+		t.Fatalf("floor again %d %q", got, buf.String())
+	}
+	if cpuPaces([]csvlog.Col{{Name: "fra_w"}}, []config.Watch{{Name: "perffilt_w", Warn: 90, Slow: 95}}) != nil {
+		t.Fatal("trim")
+	}
+}
+
 type ioDiscard struct{}
 
 func (ioDiscard) Write(p []byte) (int, error) { return len(p), nil }

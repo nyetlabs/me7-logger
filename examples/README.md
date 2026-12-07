@@ -12,7 +12,7 @@ is `@Fuel` and `@Boost`. A missing name is skipped. `-v` names a required one.
 | File | What it logs |
 | --- | --- |
 | `channels.cfg` | A few names. A `;` line is a channel left out. |
-| `pull.cfg` | `@Boost`, `@Timing`, short-term trims, and the pedal, throttle, and gear filters. |
+| `pull.cfg` | `@Boost`, `@Timing`, short-term trims, and throttle (`wdkba`). Pedal, gear, and CPU load come with `@Boost`. |
 | `typical.cfg` | No channel lines, so it logs `@Typical`. A commented `SamplesPerSecond` shows the override (default 10). |
 | `oneshot.cfg` | `@LTTrims`. `--one` takes one sample of that group. |
 

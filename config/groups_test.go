@@ -43,11 +43,45 @@ func TestLogGroups(t *testing.T) {
 	if !optional(g, "Fuel", "lamsoni_w") || !optional(g, "Fuel", "usvk") || !optional(g, "Fuel", "usvk2") {
 		t.Fatal("lambda sensors")
 	}
+	torque := names(g, "Torque")
+	for _, n := range []string{"mifa_w", "misolv_w", "mimax_w", "mibas_w", "miszul_w", "mizsolv_w"} {
+		if !strings.Contains(torque, n) {
+			t.Fatalf("Torque %s missing %s", torque, n)
+		}
+	}
+	if optional(g, "Torque", "mifa_w") || !optional(g, "Torque", "mibas_w") {
+		t.Fatal("torque optional")
+	}
 	if !optional(g, "Timing", "wkr_4") || optional(g, "Timing", "wkr_0") {
 		t.Fatal("wkr")
 	}
 	if !optional(g, "LTTrims", "fra2_w") || optional(g, "LTTrims", "fra_w") {
 		t.Fatal("fra2")
+	}
+	for _, group := range []string{"MAF", "Fuel", "IAT", "Boost", "SimBoost", "Timing", "Torque"} {
+		s := names(g, group)
+		for _, n := range []string{"wped_w", "gangi", "perffilt_w"} {
+			if !strings.Contains(s, n) {
+				t.Fatalf("%s %s missing %s", group, s, n)
+			}
+		}
+	}
+	for _, group := range []string{"LTTrims", "LTFT", "STTrims", "STFT"} {
+		s := names(g, group)
+		for _, n := range []string{"wped_w", "gangi", "perffilt_w"} {
+			if strings.Contains(s, n) {
+				t.Fatalf("%s has %s", group, n)
+			}
+		}
+	}
+	if !strings.Contains(names(g, "MAF"), "rl_w") || !strings.Contains(names(g, "Fuel"), "ti_b1") || !strings.Contains(names(g, "Fuel"), "lamfa_w") || !strings.Contains(names(g, "Timing"), "zwist") {
+		t.Fatal("category")
+	}
+	if !optional(g, "Fuel", "ti_b2") || optional(g, "Fuel", "ti_b1") || !optional(g, "Boost", "ldrlts_w") || !optional(g, "Boost", "ldrdtv") || optional(g, "Boost", "rlsol_w") {
+		t.Fatal("category optional")
+	}
+	if len(g.Watch) != 1 || g.Watch[0].Name != "perffilt_w" || g.Watch[0].Warn != 90 || g.Watch[0].Slow != 95 {
+		t.Fatalf("watch %+v", g.Watch)
 	}
 	b, err := Read("", AliasFile)
 	if err != nil {

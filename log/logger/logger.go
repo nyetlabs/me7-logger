@@ -52,6 +52,8 @@ type Options struct {
 	Groups []string
 	// All logs every measurement in the .ecu. Same as @All.
 	All bool
+	// NoThrottle keeps the requested sample rate when a watched column is high.
+	NoThrottle bool
 }
 
 // Run loads the .ecu definition, then dials the port and samples.
@@ -197,8 +199,11 @@ func Run(ctx context.Context, opt Options, dial func() (kwp.Port, error), w io.W
 			return nil
 		}
 	}
+	anchor := start
+	tick := 0
 	period := time.Second / time.Duration(sps)
-	for i := 0; ; i++ {
+	paces := cpuPaces(cols, groups.Watch)
+	for n := 0; ; n++ {
 		if err := ctx.Err(); err != nil {
 			return nil
 		}
@@ -210,22 +215,83 @@ func Run(ctx context.Context, opt Options, dial func() (kwp.Port, error), w io.W
 		if err != nil {
 			return err
 		}
+		now := time.Now()
 		if opt.AbsTime {
-			row = csvlog.AppendAbsRow(row[:0], time.Now(), vals)
+			row = csvlog.AppendAbsRow(row[:0], now, vals)
 		} else {
 			row = csvlog.AppendRow(row[:0], time.Since(start).Seconds(), vals)
 		}
 		if _, err := w.Write(row); err != nil {
 			return err
 		}
-		if opt.Count >= 0 && i+1 >= opt.Count {
+		for i := range paces {
+			next := paces[i].note(opt, sps, vals[paces[i].col], now)
+			if next == sps {
+				continue
+			}
+			sps = next
+			period = time.Second / time.Duration(sps)
+			anchor = now
+			tick = 0
+		}
+		if opt.Count >= 0 && n+1 >= opt.Count {
 			return nil
 		}
-		next := start.Add(time.Duration(i+1) * period)
-		if err := waitUntil(ctx, next); err != nil {
+		tick++
+		if err := waitUntil(ctx, anchor.Add(time.Duration(tick)*period)); err != nil {
 			return nil
 		}
 	}
+}
+
+// cpuHold is how long a rate cut waits before another. perffilt_w is already
+// filtered in the ECU, so the next sample can still be the tail of the last one.
+const cpuHold = 2 * time.Second
+
+type cpuPace struct {
+	col        int
+	name       string
+	warn, slow float64
+	saidWarn   bool
+	saidFloor  bool
+	hold       time.Time
+}
+
+func cpuPaces(cols []csvlog.Col, watch []config.Watch) []cpuPace {
+	var out []cpuPace
+	for _, w := range watch {
+		for i, c := range cols {
+			if c.Name != w.Name {
+				continue
+			}
+			out = append(out, cpuPace{col: i, name: w.Name, warn: w.Warn, slow: w.Slow})
+			break
+		}
+	}
+	return out
+}
+
+// note warns once at warn and halves sps at slow. The header keeps the rate
+// the user asked for. --no-throttle skips the cut.
+func (p *cpuPace) note(opt Options, sps int, v float64, now time.Time) int {
+	if v >= p.warn && !p.saidWarn {
+		p.saidWarn = true
+		opt.warn("%s %.0f%%", p.name, v)
+	}
+	if opt.NoThrottle || v < p.slow || now.Before(p.hold) {
+		return sps
+	}
+	if sps <= 1 {
+		if !p.saidFloor {
+			p.saidFloor = true
+			opt.warn("%s %.0f%%; sample rate is already 1/s", p.name, v)
+		}
+		return sps
+	}
+	next := sps / 2
+	p.hold = now.Add(cpuHold)
+	opt.warn("%s %.0f%%; samples per second %d", p.name, v, next)
+	return next
 }
 
 func writeCSVHeader(w io.Writer, opt Options, ecuName string, sps, baud int, mode, note string, cols []csvlog.Col) error {

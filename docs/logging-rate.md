@@ -13,7 +13,14 @@ your achieved rate depends on how many bytes you pull and how scattered they are
 
 `SamplesPerSecond` in the cfg (or `-s`) is a scheduler target from 1 to 50. If
 each sample costs more wall time than `1/SPS`, the log falls behind and TIME
-gaps grow — the logger does not drop the request mid-flight.
+gaps grow. The logger does not drop the request mid-flight.
+
+When the log includes `perffilt_w` (filtered ECU CPU load; a running group
+and `@Typical` include it, a trim group does not), a sample at 90% prints one
+warning. At 95% the target halves, then again after 2 seconds if it is still
+there, down to 1 sample per second. The rate does not climb back.
+`--no-throttle` skips the cut. The 90% warning still prints. The CSV header
+keeps the rate you asked for. ECUxPlot times rows from the TIME column.
 
 Stock at 10400: two nearby words can reach ~4–5 sps; three typical words on
 the boxes we measured sat near ~2.8 sps. Neither holds a target of 10 sps.
