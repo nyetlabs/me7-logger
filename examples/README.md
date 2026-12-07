@@ -13,11 +13,14 @@ is `@Fuel` and `@Boost`. A missing name is skipped. `-v` names a required one.
 | --- | --- |
 | `channels.cfg` | A few names. A `;` line is a channel left out. |
 | `pull.cfg` | `@Boost`, `@Timing`, short-term trims, and the pedal, throttle, and gear filters. |
-| `oneshot.cfg` | No channel lines, so it logs `@Typical`. `--one` logs `@LTTrims` once. `--all` logs every measurement. |
+| `typical.cfg` | No channel lines, so it logs `@Typical`. A commented `SamplesPerSecond` shows the override (default 10). |
+| `oneshot.cfg` | `@LTTrims`. `--one` takes one sample of that group. |
 
 `me7logger -g Fuel examples/pull.cfg` adds `@Fuel` for that run and does not
-edit the file. Stacking every group slows the sample rate. See
-[docs/logging-rate.md](../docs/logging-rate.md).
+edit the file. `--all`, or `@All`, logs every measurement. Some images fit.
+A long measurement list does not: the handler address table is 1024 bytes, and
+the logger refuses the list before installing the handler. Stacking every group
+slows the sample rate. See [docs/logging-rate.md](../docs/logging-rate.md).
 
 Point `ECUCharacteristics` at the `.ecu` you generated. This directory does not
 ship one.

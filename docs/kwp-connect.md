@@ -73,3 +73,12 @@ me7info generate --connect SLOW-0x00 image.bin
 RPM must be zero for that first connect; start the engine after logging
 starts. Optional `DoubleDelay` is in 100 ms units (default 12). Only meaningful
 on `kwp11*` images.
+
+## After a fast log
+
+LogSpeed 56000 is part of the diagnostic session, in RAM. On the way out the
+logger puts the KWP distributor back and sends stop communication (`0x82`),
+which drops the ECU to 10400. A new slow init started while that session is
+still up gets no answer (`kwp: timeout`). Wait a few seconds and retry. Cycle
+key power only if a later retry still times out. Nothing in this path is
+written to flash.

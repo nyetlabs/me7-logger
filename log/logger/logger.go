@@ -50,8 +50,6 @@ type Options struct {
 	Log io.Writer
 	// Groups are -g names, appended after the cfg groups.
 	Groups []string
-	// One selects @LTTrims when the cfg and Groups name nothing.
-	One bool
 	// All logs every measurement in the .ecu. Same as @All.
 	All bool
 }
@@ -83,7 +81,7 @@ func Run(ctx context.Context, opt Options, dial func() (kwp.Port, error), w io.W
 		return err
 	}
 	stampGroups(f.Items, groups)
-	vars, warns, err := expand(f.Items, opt.Cfg, groups, opt.Groups, opt.One, opt.All)
+	vars, warns, err := expand(f.Items, opt.Cfg, groups, opt.Groups, opt.All)
 	for _, w := range warns {
 		opt.vlog(1, "%s", w)
 	}
@@ -159,6 +157,13 @@ func Run(ctx context.Context, opt Options, dial func() (kwp.Port, error), w io.W
 				note += "ECU refused LogSpeed 56000; logging at 10400\n"
 			} else {
 				logBaud = 56000
+				// Registered before restore, so it runs after the distributor
+				// is back and while the port is still at 56000. Leaving this
+				// session up makes the next 10400 slow init time out.
+				defer func() {
+					opt.vlog(1, "stop communication")
+					_ = sess.StopCommunication()
+				}()
 			}
 		}
 		inst, err := installHandler(sess, opt)
@@ -302,7 +307,6 @@ func identNote(f *ecu.File) string {
 // connectSession opens KWP using Connect, with SLOW-0x00 / DoubleSlowCapable fallback.
 func connectSession(sess *kwp.Session, f *ecu.File) error {
 	delay := kwp.DoubleDelay(f.DoubleDelay)
-	rpm0 := "engine RPM must be zero"
 	if strings.HasPrefix(f.Connect, "SLOW-0x00") {
 		err := sess.StartDoubleSlow(delay)
 		if err == nil {
@@ -311,7 +315,7 @@ func connectSession(sess *kwp.Session, f *ecu.File) error {
 		if _, err2 := sess.StartSlow(0x11); err2 == nil {
 			return nil
 		}
-		return fmt.Errorf("double slowinit failed (%s for SLOW-0x00): %w", rpm0, err)
+		return fmt.Errorf("double slowinit failed (%s for SLOW-0x00): %w", connectFail(err), err)
 	}
 	fast, addr, err := parseConnect(f.Connect)
 	if err != nil {
@@ -337,7 +341,7 @@ func connectSession(sess *kwp.Session, f *ecu.File) error {
 			return err
 		}
 		if err2 := sess.StartDoubleSlow(delay); err2 != nil {
-			return fmt.Errorf("connect failed; double slowinit also failed (%s): %w", rpm0, err)
+			return fmt.Errorf("connect failed; double slowinit also failed (%s): %w", connectFail(err), err)
 		}
 	}
 	return maybeUnlock(sess, f)
@@ -351,6 +355,15 @@ func maybeUnlock(sess *kwp.Session, f *ecu.File) error {
 	}
 	_ = sess.UnlockDevelopment()
 	return nil
+}
+
+// connectFail is the hint for a failed slow init. A timeout is a live
+// session still at 56000, not the SLOW-0x00 RPM requirement.
+func connectFail(err error) string {
+	if errors.Is(err, kwp.ErrTimeout) {
+		return "previous session may still be up; wait and retry, or cycle key power"
+	}
+	return "engine RPM must be zero"
 }
 
 func parseConnect(s string) (fast bool, addr byte, err error) {
@@ -433,9 +446,8 @@ func stampGroups(items []record.Item, g config.Groups) {
 
 // expand selects columns. Explicit cfg names come first, then cfg groups,
 // then extra (-g). The first selection of a name wins. all adds every
-// measurement. An empty selection logs LTTrims when one is set, otherwise
-// Typical.
-func expand(items []record.Item, cfg logcfg.File, g config.Groups, extra []string, one, all bool) ([]logcfg.Var, []string, error) {
+// measurement. An empty selection logs Typical.
+func expand(items []record.Item, cfg logcfg.File, g config.Groups, extra []string, all bool) ([]logcfg.Var, []string, error) {
 	byName := map[string]record.Item{}
 	for _, it := range items {
 		byName[it.Name] = it
@@ -518,11 +530,7 @@ func expand(items []record.Item, cfg logcfg.File, g config.Groups, extra []strin
 		}
 	}
 	if len(out) == 0 {
-		group := "Typical"
-		if one {
-			group = "LTTrims"
-		}
-		if err := addGroup(group); err != nil {
+		if err := addGroup("Typical"); err != nil {
 			return nil, warns, err
 		}
 	}

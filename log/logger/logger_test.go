@@ -74,7 +74,7 @@ func TestExpand(t *testing.T) {
 	vars, warns, err := expand(items, logcfg.File{
 		Vars:   []logcfg.Var{{Name: "nmot_w", Alias: "Mine"}},
 		Groups: []string{"MAF"},
-	}, g, []string{"Fuel"}, false, false)
+	}, g, []string{"Fuel"}, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -84,47 +84,43 @@ func TestExpand(t *testing.T) {
 	if len(warns) != 0 {
 		t.Fatalf("%v", warns)
 	}
-	_, warns, err = expand(items[:2], logcfg.File{Groups: []string{"Fuel"}}, g, nil, false, false)
+	_, warns, err = expand(items[:2], logcfg.File{Groups: []string{"Fuel"}}, g, nil, false)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(warns) != 1 || !strings.Contains(warns[0], "te_w") || strings.Contains(warns[0], "te2_w") {
 		t.Fatalf("%v", warns)
 	}
-	if _, _, err := expand(items, logcfg.File{}, g, []string{"NoSuch"}, false, false); err == nil || !strings.Contains(err.Error(), "unknown group") {
+	if _, _, err := expand(items, logcfg.File{}, g, []string{"NoSuch"}, false); err == nil || !strings.Contains(err.Error(), "unknown group") {
 		t.Fatal(err)
 	}
-	if _, _, err := expand(items, logcfg.File{Vars: []logcfg.Var{{Name: "Boost"}}}, g, nil, false, false); err == nil || !strings.Contains(err.Error(), "@Boost") {
+	if _, _, err := expand(items, logcfg.File{Vars: []logcfg.Var{{Name: "Boost"}}}, g, nil, false); err == nil || !strings.Contains(err.Error(), "@Boost") {
 		t.Fatal(err)
 	}
-	_, warns, err = expand(items[:1], logcfg.File{Groups: []string{"Boost"}}, g, nil, false, false)
+	_, warns, err = expand(items[:1], logcfg.File{Groups: []string{"Boost"}}, g, nil, false)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(warns) != 1 || !strings.Contains(warns[0], "plsol_w") || strings.Contains(warns[0], "te2_w") {
 		t.Fatalf("%v", warns)
 	}
-	vars, _, err = expand(items, logcfg.File{}, g, nil, false, false)
+	vars, _, err = expand(items, logcfg.File{}, g, nil, false)
 	if err != nil || strings.Join(namesOf(vars), ",") != "nmot_w" {
 		t.Fatalf("%v %+v", err, vars)
 	}
-	vars, _, err = expand(items, logcfg.File{}, g, nil, true, false)
-	if err != nil || strings.Join(namesOf(vars), ",") != "fra_w,nmot_w" {
-		t.Fatalf("%v %+v", err, vars)
-	}
-	vars, _, err = expand(items, logcfg.File{}, g, nil, false, true)
+	vars, _, err = expand(items, logcfg.File{}, g, nil, true)
 	if err != nil || strings.Join(namesOf(vars), ",") != "nmot_w,mshfm_w,te_w,plsol_w,fra_w" {
 		t.Fatalf("%v %+v", err, vars)
 	}
-	vars, _, err = expand(items, logcfg.File{Groups: []string{"All"}}, g, nil, false, false)
+	vars, _, err = expand(items, logcfg.File{Groups: []string{"All"}}, g, nil, false)
 	if err != nil || strings.Join(namesOf(vars), ",") != "nmot_w,mshfm_w,te_w,plsol_w,fra_w" {
 		t.Fatalf("%v %+v", err, vars)
 	}
-	vars, _, err = expand(items, logcfg.File{Vars: []logcfg.Var{{Name: "te_w"}}}, g, nil, true, false)
+	vars, _, err = expand(items, logcfg.File{Vars: []logcfg.Var{{Name: "te_w"}}}, g, nil, false)
 	if err != nil || strings.Join(namesOf(vars), ",") != "te_w" {
 		t.Fatalf("%v %+v", err, vars)
 	}
-	vars, warns, err = expand(items, logcfg.File{Groups: []string{"MAF", "MAF"}}, g, nil, false, false)
+	vars, warns, err = expand(items, logcfg.File{Groups: []string{"MAF", "MAF"}}, g, nil, false)
 	if err != nil || strings.Join(namesOf(vars), ",") != "nmot_w,mshfm_w" || len(warns) != 1 || !strings.Contains(warns[0], "added no columns") {
 		t.Fatalf("%v %v %+v", err, warns, vars)
 	}
@@ -432,6 +428,22 @@ func TestPlanFastSplit(t *testing.T) {
 	}
 	if reqs[0].array[len(reqs[0].array)-1] != 0 {
 		t.Fatal("missing terminator")
+	}
+}
+
+func TestPlanFastTooBig(t *testing.T) {
+	var blocks []block
+	addr := uint32(0x1000)
+	for i := 0; i < 300; i++ {
+		blocks = append(blocks, block{
+			addr: addr, size: 1,
+			vars: []placed{{out: i, size: 1, a: 1}},
+		})
+		addr += 0x10
+	}
+	_, _, err := planFast(blocks)
+	if err == nil || !strings.Contains(err.Error(), "fit below 0x387FFF") {
+		t.Fatal(err)
 	}
 }
 

@@ -36,8 +36,9 @@ me7info generate. See examples/. A flash bin is not accepted here; regenerate th
 when Connect, Session/SafeOnly, LogSpeed, or measurements change
 (including --5120 on me7info). The .ecu is the full measurement
 list. A cfg with no channels logs @Typical. @Boost in the cfg, or
--g Boost, adds channels. --one with no channels logs @LTTrims once.
---all logs every measurement, the same as @All.
+-g Boost, adds channels. --one reads one sample and stops.
+--all logs every measurement, the same as @All. Some images fit;
+a long measurement list does not (handler address table is 1024 bytes).
 
 Default path matches ME7Logger when the .ecu has Session 0x86: LogSpeed
 (usually 56000), embedded RAM handler (log/logger/handler/),
@@ -79,9 +80,9 @@ func run(args []string) error {
 	baud := fs.IntP("baud", "b", 0, "`<baud>` override (10400 or 56000); default is .ecu LogSpeed")
 	out := fs.StringP("output", "o", "", "csv output `<file>`, appended to; `-` for stdout (default logs/<cfg>_<date>_<time>.csv)")
 	tag := fs.String("tag", "", "suffix on the default log filename before `.csv`")
-	one := fs.BoolP("one", "1", false, "read one sample and stop (same as --count 1); with no channels, log @LTTrims")
+	one := fs.BoolP("one", "1", false, "read one sample and stop (same as --count 1)")
 	group := fs.StringP("group", "g", "", "add `<groups>` for this run, comma-separated, for example Fuel")
-	all := fs.Bool("all", false, "log every measurement in the .ecu (same as @All)")
+	all := fs.Bool("all", false, "log every measurement (same as @All); a long list may not fit")
 	count := fs.IntP("count", "c", 0, "read `<n>` samples and stop; 0 = ident only (omit for until Ctrl-C)")
 	absTime := fs.Bool("abs-time", false, "TIME as clock-of-day HH:mm:ss.SSS (default: relative sec.ms)")
 	align := fs.Bool("align", false, "delay first sample to the next wall-clock second")
@@ -166,7 +167,7 @@ func run(args []string) error {
 		Cfg: cfg, MyECU: myECU, SPS: *sps, Baud: *baud, Count: sampleCount,
 		NoEcho: *noEcho, Session: sessionKind, Safe: *safe,
 		AbsTime: *absTime, Align: *align, NoHeader: *noHeader, Verbose: *verbose,
-		Groups: splitGroups(*group), One: *one, All: *all,
+		Groups: splitGroups(*group), All: *all,
 	}, func() (kwp.Port, error) {
 		return kwp.Open(name)
 	}, w)

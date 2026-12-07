@@ -14,13 +14,14 @@ var embeddedHandler []byte
 const (
 	// handlerSeg is the CALLS/EXTS segment for code in 0x38xxxx (also KWP high byte).
 	// E228's table pointer is EXTP (page<<14)|(off&0x3fff); per-slot entries are CALLS.
-	handlerSeg     = 0x38
-	handlerCodeOff = 0x7B00
-	handlerTable   = 0x7A00
-	handlerParams  = 0x7AC0
-	handlerArrays  = 0x7C00
-	handlerCodeLen = 236
-	distEntries    = 40
+	handlerSeg      = 0x38
+	handlerCodeOff  = 0x7B00
+	handlerTable    = 0x7A00
+	handlerParams   = 0x7AC0
+	handlerArrays   = 0x7C00
+	handlerArrayEnd = 0x8000 // first offset past RAM 0x387FFF
+	handlerCodeLen  = 236
+	distEntries     = 40
 
 	bootromProbe = 0xE1B0
 )

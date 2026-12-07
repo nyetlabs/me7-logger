@@ -541,6 +541,8 @@ func (s *Session) ProbeHandler() error {
 
 // HandlerRead samples via 0xBE with a big-endian near pointer into segment 0x38.
 // n is the expected data byte count. The success path does not allocate.
+// The receive window is p2Long: a 50 ms P2 expires while a long reply is
+// still arriving (wire time plus the FTDI latency timer).
 func (s *Session) HandlerRead(near uint16, n int, dst []byte) error {
 	if n <= 0 || n > MaxHandlerData {
 		return fmt.Errorf("kwp: handler read length %d", n)
@@ -551,7 +553,7 @@ func (s *Session) HandlerRead(near uint16, n int, dst []byte) error {
 	s.tx[0] = sidHandler
 	s.tx[1] = byte(near >> 8)
 	s.tx[2] = byte(near)
-	pay, err := s.exchange(3)
+	pay, err := s.exchangeWindow(3, p2Long)
 	if err != nil {
 		return err
 	}

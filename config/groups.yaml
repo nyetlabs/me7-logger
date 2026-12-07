@@ -6,8 +6,9 @@
 #           name is required. -v names a required name this .ecu lacks.
 # quiet     Groups that skip a missing name with no warning.
 #
-# A cfg that names nothing logs Typical. --one logs LTTrims once.
-# --all and @All log every measurement in the .ecu.
+# A cfg that names nothing logs Typical. --one is one sample of that
+# selection. --all and @All log every measurement in the .ecu. A long
+# list often does not fit the handler address table.
 #
 # LTTrims is every long-term cell. LTFT is the applied long-term fuel trim.
 # STTrims is the controller and its fast average. STFT is the controller.

@@ -107,10 +107,13 @@ have is skipped. `-v` names a required one. A line that starts with `;` is
 skipped. `[Configuration]` and `[LogVariables]` are ignored.
 
 A cfg with no channels logs `@Typical`. `me7logger -g Fuel examples/pull.cfg`
-adds `@Fuel` for that run. `--one` on a cfg with no channels logs `@LTTrims`
-once. `--one` on a cfg that already has channels takes one sample of those
-channels. `--all`, or `@All`, logs every measurement in the `.ecu`.
+adds `@Fuel` for that run. `-1` / `--one` takes one sample of whatever the cfg
+selected (`examples/oneshot.cfg` is `@LTTrims`). `--all`, or `@All`, logs every
+measurement in the `.ecu`. Some images fit in the handler address table (1024
+bytes). A long measurement list does not, and the logger refuses it before
+installing the handler.
 
-`-1` / `--one` or `-c N` stop after samples (`-c 0` = connect/ident only, no
-handler install; omit `-c` = until Ctrl-C). `--abs-time`, `--align`, and
-`--no-header` adjust TIME and CSV headers. See [examples/README.md](examples/README.md).
+`-c N` stops after samples (`-c 0` = connect/ident only, no handler install;
+omit `-c` = until Ctrl-C). `SamplesPerSecond` defaults to 10; `-s` overrides
+it for one run. `--abs-time`, `--align`, and `--no-header` adjust TIME and CSV
+headers. See [examples/README.md](examples/README.md).

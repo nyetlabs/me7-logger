@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"go.nyet.org/me7-logger/config"
 	"go.nyet.org/me7-logger/ecu"
 	"go.nyet.org/me7-logger/ident"
 	"go.nyet.org/me7-logger/info/generate"
@@ -222,25 +223,46 @@ func benchPreferSample(t *testing.T, port string, f *ecu.File, name string) {
 	t.Logf("prefer/--safe on %s (%s):\n%s", port, name, text)
 }
 
-func TestBenchRatePreferSafe(t *testing.T) {
+func TestBenchRatePreferSafe(t *testing.T) { benchRunRate(t, true, 5, 40, benchPlan) }
+
+func TestBenchRateFast(t *testing.T) { benchRunRate(t, false, 20, 40, benchPlan) }
+
+func TestBenchTypical(t *testing.T) { benchRunRate(t, false, 10, 10, benchTypical) }
+
+func benchRunRate(t *testing.T, safe bool, sps, n int, planFn func(*testing.T, *ecu.File) ([]block, []csvlog.Col)) {
+	t.Helper()
 	benchRequired(t)
 	port := benchPortOnly(t)
 	f, name := benchGenerate(t, port)
-	benchRate(t, port, f, name, true, 5, 40)
+	blocks, cols := planFn(t, f)
+	benchRate(t, port, f, name, safe, sps, n, blocks, cols)
 }
 
-func TestBenchRateFast(t *testing.T) {
-	benchRequired(t)
-	port := benchPortOnly(t)
-	f, name := benchGenerate(t, port)
-	benchRate(t, port, f, name, false, 20, 40)
+func benchTypical(t *testing.T, f *ecu.File) ([]block, []csvlog.Col) {
+	t.Helper()
+	g, err := config.LoadGroups("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	vars, warns, err := expand(f.Items, logcfg.File{}, g, nil, false)
+	for _, w := range warns {
+		t.Log(w)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	blocks, cols, err := plan(f.Items, logcfg.File{Vars: vars})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("@Typical %d column(s), %d block(s)", len(cols), len(blocks))
+	return blocks, cols
 }
 
-func benchRate(t *testing.T, port string, f *ecu.File, name string, safe bool, sps, n int) {
+func benchRate(t *testing.T, port string, f *ecu.File, name string, safe bool, sps, n int, blocks []block, cols []csvlog.Col) {
 	t.Helper()
 	p, s := benchConnect(t, port, f, name)
 	defer p.Close()
-	blocks, cols := benchPlan(t, f)
 	take := func(vals []float64, scratch []byte) error { return sample(s, blocks, vals, scratch) }
 	baud := 10400
 	mode := "HM0"

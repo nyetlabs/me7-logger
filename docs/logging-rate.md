@@ -31,6 +31,11 @@ and **how many K-line round trips** those bytes need.
 - On the handler path, scattered words stay in that one request until the
   data bytes pass 254. `me7logger` then warns on stderr: a second request
   will not hold about 20 samples/s. Stock `0x23` uses one exchange per block.
+- Those address lists are stored at `0x387C00`–`0x387FFF` (1024 bytes). Each
+  scattered channel costs 4 bytes there. A list that does not fit is refused
+  before the handler is installed; the error says what percent of the list
+  fits. Neighboring channels share one entry, so a tight cluster is much
+  smaller than the same number of scattered names.
 - A tight cluster of words can be dozens of channels in one or two exchanges.
 
 Rough guide for planning a cfg:
@@ -39,7 +44,7 @@ Rough guide for planning a cfg:
 | --- | --- |
 | Street / high SPS (10–20+) | Handler path; keep the list small or clustered |
 | Stock / SafeOnly only | Few variables; expect ~2–5 sps |
-| Large “everything” lists | Expect more round trips; lower SPS or accept lag |
+| `--all` / `@All` | Some images fit. A long measurement list does not: the handler refuses an address table above 1024 bytes. `--safe` still uses stock `0x23` |
 
 Wideband on a second serial port (if added later) does not use K-line bandwidth.
 

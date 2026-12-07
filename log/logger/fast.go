@@ -49,6 +49,19 @@ func planFast(blocks []block) ([]fastReq, int, error) {
 		total += data
 		near += uint16(len(arr))
 	}
+	used := 0
+	for _, r := range reqs {
+		used += len(r.array)
+	}
+	room := handlerArrayEnd - handlerArrays
+	if used > room {
+		pct := room * 100 / used
+		fit := "under 1%"
+		if pct > 0 {
+			fit = fmt.Sprintf("about %d%%", pct)
+		}
+		return nil, 0, fmt.Errorf("handler address list is %d bytes; %d fit below 0x387FFF (%s of this list, 4 bytes per scattered channel)", used, room, fit)
+	}
 	return reqs, total, nil
 }
 
