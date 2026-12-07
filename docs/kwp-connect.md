@@ -78,11 +78,16 @@ on `kwp11*` images.
 
 After a successful connect the logger sends stop communication (`0x82`) on
 the way out: ident (`-c 0`), stock `0x23`, and the handler path. On a fast
-log it puts the KWP distributor back first, then sends `0x82` while the
-port is still at LogSpeed, which drops the ECU to 10400. Nothing in this
-path is written to flash.
+log it puts the KWP distributor back first, discards bytes already in the
+UART, sends `0x82`, and waits for the reply before returning the port to
+10400 and closing. A late `0x3D` answer is not treated as the echo. That
+drop is what lets the next 5-baud init answer. Nothing in this path is
+written to flash.
 
-StartCommunication while that session is still up is refused (`7F 81 11`).
-The next connect against an ECU left at 56000 gets no answer
-(`kwp: timeout`). Wait for the ECU to drop the session and retry. Cycle key
-power only if a later retry still fails.
+A slow init that times out sends `0x82` at 10400. It tries 56000 only when
+10400 does not answer, then retries the init, and once more if that attempt
+times out. The extra stop happens only when a retry had already opened a
+session. That timeout does not continue into double slowinit.
+StartCommunication while a session is still up at 10400 is
+refused (`7F 81 11`); that path sends one `0x82` and retries the same
+target. Cycle key power only if that retry still gets no answer.

@@ -3,6 +3,7 @@ package kwp
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -448,12 +449,21 @@ func TestProbeHandlerNRC(t *testing.T) {
 		{"missing", 0x11, ErrHandlerMissing},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			p := &kwptest.Mem{
+			p := &burstPort{Mem: kwptest.Mem{
 				Reply:   replyFrame(t, []byte{sidNeg, sidHandler, tc.nrc}),
 				Timeout: ErrTimeout,
-			}
+			}}
 			s := &Session{Port: p, Tgt: 0x11, Src: Tester, Sleep: func(time.Duration) {}}
 			err := s.ProbeHandler()
+			var long bool
+			for _, d := range p.tos {
+				if d > p2 {
+					long = true
+				}
+			}
+			if !long {
+				t.Fatalf("reply window %v", p.tos)
+			}
 			if tc.want == nil {
 				if err != nil {
 					t.Fatal(err)
@@ -588,6 +598,93 @@ func TestHandlerReadNoAlloc(t *testing.T) {
 	}
 }
 
+func TestEndReturnsTo10400(t *testing.T) {
+	p := &kwptest.Mem{
+		Reply:   replyFrame(t, []byte{sidStartComm + 1 + 0x40}),
+		Timeout: ErrTimeout,
+	}
+	s := &Session{Port: p, Tgt: 0x11, Src: Tester, Tight: true, Sleep: func(time.Duration) {}}
+	if err := s.End(); err != nil {
+		t.Fatal(err)
+	}
+	if s.Tight || len(p.Bauds) != 1 || p.Bauds[0] != initBaud {
+		t.Fatalf("tight %v bauds %v", s.Tight, p.Bauds)
+	}
+}
+
+func TestReleaseTriesBothBauds(t *testing.T) {
+	c2 := replyFrame(t, []byte{sidStartComm + 1 + 0x40})
+	p := &recPort{Mem: kwptest.Mem{
+		Replies: [][]byte{nil, append([]byte(nil), c2...)},
+		Timeout: ErrTimeout,
+	}}
+	var waited time.Duration
+	s := &Session{Port: p, Tgt: 0x11, Src: Tester, Sleep: func(d time.Duration) {
+		if d > waited {
+			waited = d
+		}
+	}}
+	var lines []string
+	s.Log = func(format string, args ...any) {
+		lines = append(lines, fmt.Sprintf(format, args...))
+	}
+	s.Release()
+	if waited != w5 {
+		t.Fatalf("settle %s", waited)
+	}
+	got := strings.Join(lines, "\n")
+	if !strings.Contains(got, "release 0x82 at 10400") || !strings.Contains(got, "release 0x82 at 56000") {
+		t.Fatalf("log %q", got)
+	}
+	if n := bytes.Count(p.wrote, []byte{0x82}); n != 2 {
+		t.Fatalf("stops %d in % X", n, p.wrote)
+	}
+	if len(p.Bauds) != 3 || p.Bauds[0] != initBaud || p.Bauds[1] != 56000 || p.Bauds[2] != initBaud {
+		t.Fatalf("bauds %v", p.Bauds)
+	}
+}
+
+func TestReleaseSkips56000After10400(t *testing.T) {
+	p := &recPort{Mem: kwptest.Mem{
+		Reply:   replyFrame(t, []byte{sidStartComm + 1 + 0x40}),
+		Timeout: ErrTimeout,
+	}}
+	s := &Session{Port: p, Tgt: 0x11, Src: Tester, Sleep: func(time.Duration) {}}
+	s.Release()
+	if n := bytes.Count(p.wrote, []byte{0x82}); n != 1 {
+		t.Fatalf("stops %d in % X", n, p.wrote)
+	}
+	if len(p.Bauds) != 2 || p.Bauds[0] != initBaud || p.Bauds[1] != initBaud {
+		t.Fatalf("bauds %v", p.Bauds)
+	}
+}
+
+type fail56000 struct{ recPort }
+
+func (p *fail56000) SetBaud(b int) error {
+	p.Bauds = append(p.Bauds, b)
+	if b == 56000 {
+		return fmt.Errorf("unsupported")
+	}
+	return nil
+}
+
+func TestReleaseLogsBaudFailure(t *testing.T) {
+	p := &fail56000{recPort: recPort{Mem: kwptest.Mem{Timeout: ErrTimeout}}}
+	var lines []string
+	s := &Session{Port: p, Tgt: 0x11, Src: Tester, Sleep: func(time.Duration) {}, Log: func(format string, args ...any) {
+		lines = append(lines, fmt.Sprintf(format, args...))
+	}}
+	s.Release()
+	got := strings.Join(lines, "\n")
+	if !strings.Contains(got, "SetBaud 56000") {
+		t.Fatalf("log %q", got)
+	}
+	if n := bytes.Count(p.wrote, []byte{0x82}); n != 1 {
+		t.Fatalf("stops %d in % X", n, p.wrote)
+	}
+}
+
 func TestStartSessionBaud(t *testing.T) {
 	t.Run("accept", func(t *testing.T) {
 		p := &recPort{Mem: kwptest.Mem{
@@ -618,6 +715,118 @@ func TestStartSessionBaud(t *testing.T) {
 			t.Fatalf("bauds %v", p.Bauds)
 		}
 	})
+}
+
+func TestTightWriteMemoryBurst(t *testing.T) {
+	ok := replyFrame(t, []byte{sidWriteMemPos})
+	p := &burstPort{Mem: kwptest.Mem{Reply: ok, Timeout: ErrTimeout}}
+	s := &Session{Port: p, Tgt: 0x11, Src: Tester, Tight: true, Sleep: func(time.Duration) {
+		t.Fatal("P4 on a tight write chunk")
+	}}
+	if err := s.WriteMemory(0x387A00, make([]byte, MaxWriteMemory)); err != nil {
+		t.Fatal(err)
+	}
+	if p.writes != 1 || p.max != maxTightBurst {
+		t.Fatalf("writes %d max %d", p.writes, p.max)
+	}
+	var long bool
+	for _, d := range p.tos {
+		if d > p2 {
+			long = true
+		}
+	}
+	if !long {
+		t.Fatalf("reply window %v", p.tos)
+	}
+}
+
+type burstPort struct {
+	kwptest.Mem
+	writes int
+	max    int
+	tos    []time.Duration
+}
+
+func (p *burstPort) Write(b []byte) (int, error) {
+	p.writes++
+	if len(b) > p.max {
+		p.max = len(b)
+	}
+	return p.Mem.Write(b)
+}
+
+func (p *burstPort) SetReadTimeout(d time.Duration) error {
+	p.tos = append(p.tos, d)
+	return nil
+}
+
+func TestStopDrainsLateWriteAck(t *testing.T) {
+	p := &kwptest.Mem{
+		Stale:   []byte{0x04, 0x7D, 0x38, 0x7A, 0x00, 0x33},
+		Reply:   replyFrame(t, []byte{sidStartComm + 1 + 0x40}),
+		Timeout: ErrTimeout,
+	}
+	s := &Session{Port: p, Tgt: 0x11, Src: Tester, Tight: true, Sleep: func(time.Duration) {}}
+	if err := s.End(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestStopEchoMismatchStillReadsReply(t *testing.T) {
+	p := &kwptest.Mem{
+		CorruptEcho: true,
+		Reply:       replyFrame(t, []byte{sidStartComm + 1 + 0x40}),
+		Timeout:     ErrTimeout,
+	}
+	s := &Session{Port: p, Tgt: 0x11, Src: Tester, Sleep: func(time.Duration) {}}
+	if err := s.StopCommunication(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestStopLateWriteAckThenReply(t *testing.T) {
+	c2 := replyFrame(t, []byte{sidStartComm + 1 + 0x40})
+	p := &lateFramePort{after: append([]byte{0x04, 0x7D, 0x38, 0x7A, 0x00, 0x33}, c2...)}
+	s := &Session{Port: p, Tgt: 0x11, Src: Tester, Sleep: func(time.Duration) {}}
+	if err := s.StopCommunication(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestStopWriteAckOmitsNoEcho(t *testing.T) {
+	p := &lateFramePort{after: []byte{0x04, 0x7D, 0x38}}
+	s := &Session{Port: p, Tgt: 0x11, Src: Tester, Sleep: func(time.Duration) {}}
+	err := s.StopCommunication()
+	if err == nil || !strings.Contains(err.Error(), "04 7D 38") || strings.Contains(err.Error(), "--no-echo") {
+		t.Fatalf("%v", err)
+	}
+	if p.reads < 3 {
+		t.Fatalf("reply window not read (%d)", p.reads)
+	}
+}
+
+// lateFramePort is idle until Write, then serves after in order.
+type lateFramePort struct {
+	kwptest.Nop
+	after []byte
+	off   int
+	wrote bool
+	reads int
+}
+
+func (p *lateFramePort) Write(b []byte) (int, error) {
+	p.wrote = true
+	return len(b), nil
+}
+
+func (p *lateFramePort) Read(b []byte) (int, error) {
+	p.reads++
+	if !p.wrote || p.off >= len(p.after) {
+		return 0, ErrTimeout
+	}
+	n := copy(b, p.after[p.off:])
+	p.off += n
+	return n, nil
 }
 
 func TestTightWriteBurst(t *testing.T) {

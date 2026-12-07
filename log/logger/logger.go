@@ -113,6 +113,7 @@ func Run(ctx context.Context, opt Options, dial func() (kwp.Port, error), w io.W
 		Port: port, Src: kwp.Tester, NoEcho: opt.NoEcho,
 		Kind: sessionKind(f.Session, opt.Session), SoftContinue: f.SoftContinue,
 		Level3Add: f.SecurityAdd,
+		Log:       func(format string, args ...any) { opt.vlog(1, format, args...) },
 	}
 	opt.vlog(1, "connecting")
 	if err := connectSession(sess, f); err != nil {
@@ -120,11 +121,11 @@ func Run(ctx context.Context, opt Options, dial func() (kwp.Port, error), w io.W
 	}
 	opt.vlog(1, "connected tgt=0x%02X session=0x%02X soft=%v", sess.Tgt, sess.Active, f.SoftContinue)
 	// 0x82 on every opened session. Placed before handler restore so that
-	// runs first, at the session baud.
+	// runs first. End waits for the reply and, after 56000, returns the
+	// port to 10400 before close.
 	defer func() {
-		sess.Pace()
 		msg := "stop communication"
-		if err := sess.StopCommunication(); err != nil {
+		if err := sess.End(); err != nil {
 			msg += ": " + err.Error()
 		}
 		opt.vlog(1, "%s", msg)
@@ -391,6 +392,9 @@ func connectSession(sess *kwp.Session, f *ecu.File) error {
 	delay := kwp.DoubleDelay(f.DoubleDelay)
 	if strings.HasPrefix(f.Connect, "SLOW-0x00") {
 		err := sess.StartDoubleSlow(delay)
+		if err != nil {
+			err = releaseRetry(sess, err, func() error { return sess.StartDoubleSlow(delay) })
+		}
 		if err == nil {
 			return nil
 		}
@@ -419,8 +423,14 @@ func connectSession(sess *kwp.Session, f *ecu.File) error {
 		return maybeUnlock(sess, f)
 	}
 	if _, err = sess.StartSlow(addr); err != nil {
-		if !f.DoubleSlow {
-			return err
+		rerr := releaseRetry(sess, err, func() error { _, e := sess.StartSlow(addr); return e })
+		if rerr == nil {
+			return maybeUnlock(sess, f)
+		}
+		// A timeout already tried 0x82 at both bauds. Double slow on a deaf
+		// line only adds another 5-baud wait.
+		if !f.DoubleSlow || errors.Is(err, kwp.ErrTimeout) {
+			return rerr
 		}
 		if err2 := sess.StartDoubleSlow(delay); err2 != nil {
 			return fmt.Errorf("connect failed; double slowinit also failed (%s): %w", connectFail(err), err)
@@ -437,6 +447,31 @@ func maybeUnlock(sess *kwp.Session, f *ecu.File) error {
 	}
 	_ = sess.UnlockDevelopment()
 	return nil
+}
+
+// releaseRetry sends 0x82 after a timeout, then runs again. A second run
+// follows only when that attempt times out, and only after another 0x82 when
+// that attempt had already opened a session. The last attempt's error is
+// returned. A nil return means a retry connected.
+func releaseRetry(sess *kwp.Session, err error, again func() error) error {
+	if errors.Is(err, kwp.ErrTimeout) {
+		sess.Release()
+	}
+	for try := 0; try < 2 && errors.Is(err, kwp.ErrTimeout); try++ {
+		if try == 1 {
+			if sess.Log != nil {
+				sess.Log("release: retry")
+			}
+			if errors.Is(err, kwp.ErrLive) {
+				sess.Release()
+			}
+		}
+		err = again()
+	}
+	if errors.Is(err, kwp.ErrLive) {
+		sess.Release()
+	}
+	return err
 }
 
 // connectFail is the hint for a failed slow init. A timeout is a live

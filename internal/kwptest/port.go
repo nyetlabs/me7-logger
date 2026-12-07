@@ -34,6 +34,10 @@ type Mem struct {
 	replyi  int
 	// CorruptEcho flips one echoed byte (for mismatch tests).
 	CorruptEcho bool
+	// Stale is already in the UART. Read returns it before the echo.
+	Stale    []byte
+	staleOff int
+	armed    bool
 }
 
 func (p *Mem) SetBaud(baud int) error {
@@ -59,16 +63,22 @@ func (p *Mem) Write(b []byte) (int, error) {
 		p.CorruptEcho = false
 	}
 	p.echoN += n
+	p.armed = true
 	return len(b), nil
 }
 
 func (p *Mem) Read(b []byte) (int, error) {
+	if p.staleOff < len(p.Stale) {
+		n := copy(b, p.Stale[p.staleOff:])
+		p.staleOff += n
+		return n, nil
+	}
 	if p.echoOff < p.echoN {
 		n := copy(b, p.buf[p.echoOff:p.echoN])
 		p.echoOff += n
 		return n, nil
 	}
-	if p.off >= len(p.Reply) {
+	if !p.armed || p.off >= len(p.Reply) {
 		return 0, p.Timeout
 	}
 	n := copy(b, p.Reply[p.off:])
@@ -82,6 +92,8 @@ func (p *Mem) Reset() {
 	p.echoN = 0
 	p.echoOff = 0
 	p.replyi = 0
+	p.staleOff = 0
+	p.armed = false
 	if len(p.Replies) > 0 {
 		p.Reply = nil
 	}
@@ -94,6 +106,7 @@ func (p *Quiet) Write(b []byte) (int, error) {
 	p.off = 0
 	p.echoN = 0
 	p.echoOff = 0
+	p.armed = true
 	return len(b), nil
 }
 

@@ -41,6 +41,9 @@ const (
 	// MaxWriteMemory is the max data bytes in one 0x3D request (ME7Logger
 	// uses 0x80; larger Tight bursts overrun FTDI RX while echo is pending).
 	MaxWriteMemory = 0x80
+	// maxTightBurst is one MaxWriteMemory 0x3D frame (136 bytes). A check
+	// against the 128-byte data cap sent that chunk a byte at a time.
+	maxTightBurst = 2 + 5 + MaxWriteMemory + 1
 	// MaxHandlerData is the max data bytes in one 0xBE response.
 	MaxHandlerData = 254
 
@@ -70,6 +73,27 @@ var ErrBaudRefused = errors.New("kwp: baud switch refused")
 
 // ErrHandlerMissing means ProbeHandler saw SNS (7F BE 11).
 var ErrHandlerMissing = errors.New("kwp: handler not installed")
+
+// ErrLive marks a failure after the diagnostic session was opened.
+// A 5-baud or keyword timeout does not set it.
+var ErrLive = errors.New("kwp: session left open")
+
+type liveError struct{ err error }
+
+func (e liveError) Error() string        { return e.err.Error() }
+func (e liveError) Unwrap() error        { return e.err }
+func (e liveError) Is(target error) bool { return target == ErrLive }
+
+// Live marks err with ErrLive. The error text stays err's text. A nil err stays nil.
+func Live(err error) error {
+	if err == nil {
+		return nil
+	}
+	return liveError{err}
+}
+
+// errEchoMismatch is the echo-compare failure. The text keeps the sent and read bytes.
+var errEchoMismatch = errors.New("kwp: echo mismatch")
 
 // NegResponseError is a KWP negative response (7F SID NRC).
 type NegResponseError struct {
@@ -125,8 +149,10 @@ type Session struct {
 	Tight bool
 	// Phases, when set, records the split of each exchange. Nil in the sample loop.
 	Phases *Phases
-	tx     [280]byte
-	rx     [280]byte
+	// Log, when set, reports a recovery step. Nil stays quiet.
+	Log func(string, ...any)
+	tx  [280]byte
+	rx  [280]byte
 	// Sleep replaces time.Sleep. Tests pass a no-op.
 	Sleep func(time.Duration)
 	// Now replaces time.Now for the read deadline.
@@ -288,7 +314,7 @@ var FastInitTargets = []byte{0x10, 0x01, 0x11}
 // to target (after the NefMoto 2.6 s idle). Prefer FastConnect to scan 0x10/0x01/0x11.
 func (s *Session) FastInit(target byte) error {
 	s.sleep(fastInitIdle)
-	return s.fastInitOnce(target)
+	return s.fastInit(target, true)
 }
 
 // FastConnect scans FastInitTargets (NefMoto order). The lead target is tried
@@ -312,7 +338,7 @@ func (s *Session) FastConnect(preferred byte) error {
 	var errs []error
 	for _, t := range order {
 		s.sleep(fastInitIdle)
-		if err := s.fastInitOnce(t); err != nil {
+		if err := s.fastInit(t, true); err != nil {
 			errs = append(errs, fmt.Errorf("fast init 0x%02X: %w", t, err))
 			continue
 		}
@@ -321,7 +347,7 @@ func (s *Session) FastConnect(preferred byte) error {
 	return errors.Join(errs...)
 }
 
-func (s *Session) fastInitOnce(target byte) error {
+func (s *Session) fastInit(target byte, again bool) error {
 	s.Src = Tester
 	s.Tgt = target
 	if err := s.Port.SetBaud(initBaud); err != nil {
@@ -353,6 +379,13 @@ func (s *Session) fastInitOnce(target byte) error {
 	if err != nil {
 		return err
 	}
+	// 7F 81 11: a session is already open. One 0x82, then a single retry.
+	if again && len(pay) >= 3 && pay[0] == sidNeg && pay[1] == sidStartComm && pay[2] == 0x11 {
+		if s.stopFor(w5) == nil {
+			s.sleep(p3)
+			return s.fastInit(target, false)
+		}
+	}
 	if len(pay) < 1 || pay[0] != sidStartComm+0x40 {
 		return fmt.Errorf("kwp: start communication response % X", pay)
 	}
@@ -375,18 +408,141 @@ func (s *Session) StartSlow(addr byte) (comp byte, err error) {
 	}
 	s.sleep(w5)
 	if err := s.startComm(); err != nil {
-		return comp, err
+		return comp, Live(err)
 	}
 	s.sleep(p3)
-	return comp, s.StartSession()
+	return comp, Live(s.StartSession())
 }
 
 // StopCommunication leaves the diagnostic session (SID 0x82, the pair of
-// startComm's 0x81). The port baud is unchanged.
+// startComm's 0x81). The port baud is unchanged. The reply window is long:
+// a 50 ms P2 expires while the ECU is still reloading 10400, and closing
+// then leaves the ASC at 56000.
 func (s *Session) StopCommunication() error {
+	return s.stopFor(p2Long)
+}
+
+func (s *Session) stopFor(window time.Duration) error {
+	s.drainAddressEcho()
 	s.tx[0] = sidStartComm + 1
-	_, err := s.exchange(1)
+	fn, err := Encode(s.rx[:], s.Tgt, s.Src, s.tx[:1])
+	if err != nil {
+		return err
+	}
+	copy(s.tx[:fn], s.rx[:fn])
+	s.armPhases()
+	defer s.disarmPhases()
+	if err = s.writeSpaced(s.tx[:fn]); err != nil {
+		return err
+	}
+	s.stamp(phaseWrite)
+	echoErr := s.verifyEcho(s.tx[:fn], 0)
+	if echoErr == nil {
+		s.stamp(phaseEcho)
+	} else if errors.Is(echoErr, errEchoMismatch) && writeAck(s.rx[:fn]) && s.discardFrameRest(s.rx[:fn], window) != nil {
+		return echoErr
+	}
+	rn, err := s.readFrame(window)
+	var pay []byte
+	if err == nil {
+		_, _, pay, err = Decode(s.rx[:rn])
+	}
+	if err == nil && len(pay) >= 1 && pay[0] == sidStartComm+1+0x40 {
+		return nil
+	}
+	if echoErr != nil {
+		return echoErr
+	}
+	if err != nil {
+		return err
+	}
+	if len(pay) >= 3 && pay[0] == sidNeg {
+		return &NegResponseError{SID: pay[1], NRC: pay[2]}
+	}
+	return fmt.Errorf("kwp: stop communication response % X", pay)
+}
+
+// discardFrameRest reads the unread tail of a frame whose prefix is already in hand.
+func (s *Session) discardFrameRest(prefix []byte, window time.Duration) error {
+	need, ok := frameSize(prefix)
+	if !ok || need <= len(prefix) {
+		return nil
+	}
+	var buf [280]byte
+	rest, deadline := need-len(prefix), s.now().Add(window)
+	for got := 0; got < rest; {
+		left := deadline.Sub(s.now())
+		if left <= 0 {
+			return ErrTimeout
+		}
+		if err := s.Port.SetReadTimeout(left); err != nil {
+			return err
+		}
+		n, err := s.Port.Read(buf[got:rest])
+		got += n
+		if n == 0 && err != nil && !errors.Is(err, ErrTimeout) {
+			return err
+		}
+	}
+	return nil
+}
+
+// End is StopCommunication, then the host baud back to 10400 when this
+// session raised it. The short wait is for the ECU to finish that drop
+// before the caller closes the port.
+func (s *Session) End() error {
+	s.Pace()
+	err := s.StopCommunication()
+	if !s.Tight {
+		return err
+	}
+	s.sleep(w5)
+	if berr := s.Port.SetBaud(initBaud); berr != nil && err == nil {
+		err = berr
+	}
+	s.Tight = false
 	return err
+}
+
+// Release sends 0x82 at 10400, and at 56000 only when 10400 did not answer.
+// A session left open ignores 5-baud; one left at 56000 never answers it.
+// The caller's retry follows immediately. A long quiet gap does not make
+// the next 5-baud succeed.
+func (s *Session) Release() {
+	ack := s.releaseAt(initBaud)
+	if !ack {
+		ack = s.releaseAt(56000)
+	}
+	if err := s.Port.SetBaud(initBaud); err != nil {
+		s.log("release SetBaud %d: %v", initBaud, err)
+	}
+	s.Tight = false
+	if ack {
+		s.log("release: ECU answered")
+	} else {
+		s.log("release: no answer")
+	}
+	s.sleep(w5)
+}
+
+func (s *Session) releaseAt(baud int) bool {
+	if err := s.Port.SetBaud(baud); err != nil {
+		s.log("release SetBaud %d: %v", baud, err)
+		return false
+	}
+	s.log("release 0x82 at %d", baud)
+	if err := s.stopFor(p2Long); err != nil {
+		s.log("release 0x82 at %d: %v", baud, err)
+		return false
+	}
+	s.log("release 0x82 at %d: ok", baud)
+	return true
+}
+
+func (s *Session) log(format string, args ...any) {
+	if s.Log != nil {
+		s.Log(format, args...)
+	}
 }
 
 func (s *Session) startComm() error {
@@ -499,7 +655,7 @@ func (s *Session) WriteMemory(addr uint32, data []byte) error {
 		putAddr(s.tx[1:], addr)
 		s.tx[4] = byte(n)
 		copy(s.tx[5:5+n], data[:n])
-		pay, err := s.exchange(5 + n)
+		pay, err := s.exchangeWindow(5+n, p2Long)
 		if err != nil {
 			return err
 		}
@@ -522,9 +678,10 @@ func putAddr(dst []byte, addr uint32) {
 }
 
 // ProbeHandler sends empty 0xBE. 7F BE 13 means the handler ran; 7F BE 11 means SNS.
+// The window is p2Long: 50 ms expires while the first reply after the swing is still arriving.
 func (s *Session) ProbeHandler() error {
 	s.tx[0] = sidHandler
-	pay, err := s.exchangeRaw(1)
+	pay, err := s.exchangeRawWindow(1, p2Long)
 	if err != nil {
 		return err
 	}
@@ -695,14 +852,23 @@ func (s *Session) verifyEcho(sent []byte, skip int) error {
 		}
 	}
 	if !bytes.Equal(s.rx[:n], sent) {
-		return fmt.Errorf("kwp: echo mismatch, sent % X, read back % X; if the adapter does not echo, disable echo handling (--no-echo)", sent, s.rx[:n])
+		hint := ""
+		if !writeAck(s.rx[:n]) {
+			hint = "; if the adapter does not echo, disable echo handling (--no-echo)"
+		}
+		return fmt.Errorf("%w, sent % X, read back % X%s", errEchoMismatch, sent, s.rx[:n], hint)
 	}
 	return nil
 }
 
+// writeAck is a late 0x3D positive response (04 7D ...) where the echo should be.
+func writeAck(b []byte) bool {
+	return len(b) >= 2 && b[0] > 0 && b[0] < 0x40 && b[1] == sidWriteMemPos
+}
+
 func (s *Session) writeSpaced(frame []byte) error {
-	// Keep Tight bursts small so the adapter RX FIFO can hold the echo.
-	if s.Tight && len(frame) <= MaxWriteMemory {
+	// One chunk fits the echo FIFO. A longer Tight write stays on P4.
+	if s.Tight && len(frame) <= maxTightBurst {
 		_, err := s.Port.Write(frame)
 		return err
 	}

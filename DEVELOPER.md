@@ -168,7 +168,12 @@ Session and Connect (developer rules):
   keeps stock `0x23` at 10400 ([QUICKSTART.md](QUICKSTART.md)). The
   repository is GPLv3; see [LICENSE](LICENSE).
 - An opened session sends stop communication (`0x82`) on exit (`-c 0`,
-  `--safe`, handler). Handler restore runs first, at the session baud.
+  `--safe`, handler). Handler restore runs first. The exit discards bytes
+  already in the UART, waits for the reply, returns the port to 10400, then
+  closes. A slow-init timeout sends `0x82` at 10400 and tries 56000 only
+  when that does not answer, then retries the init, and once more if that
+  attempt times out. The extra stop happens only when a retry had already
+  opened a session. It does not fall through into double slowinit.
   [docs/kwp-connect.md](docs/kwp-connect.md).
 
 ## Parity

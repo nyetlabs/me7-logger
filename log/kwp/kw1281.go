@@ -47,10 +47,10 @@ func (s *Session) StartDoubleSlow(delay time.Duration) error {
 	}
 	s.sleep(w5)
 	if err := s.startComm(); err != nil {
-		return err
+		return Live(err)
 	}
 	s.sleep(p3)
-	return s.startSession(s.sessionKind())
+	return Live(s.startSession(s.sessionKind()))
 }
 
 // slowKeys runs SlowInit and checks keywords; wantComp 0 skips the complement check.

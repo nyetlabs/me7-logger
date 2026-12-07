@@ -145,7 +145,7 @@ func installHandler(s *kwp.Session, opt Options) (*installedHandler, error) {
 	s.Pace()
 	opt.vlog(1, "probe handler (empty 0xBE)")
 	if err := s.ProbeHandler(); err != nil {
-		opt.vlog(1, "probe failed; restore distributor")
+		opt.vlog(1, "probe failed; restore distributor: %v", err)
 		_ = s.WriteMemory(br.distPtr, org[:])
 		return nil, fmt.Errorf("probe handler: %w", err)
 	}

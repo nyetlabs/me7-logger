@@ -79,11 +79,10 @@ func TestBenchBaudBounce(t *testing.T) {
 
 // benchDrop56000 asks the ECU to leave the session, then puts the port back
 // at 10400 so the next KW1281 ident is not talking to a 56000 bus.
-func benchDrop56000(t *testing.T, s *kwp.Session, p kwp.Port) {
+func benchDrop56000(t *testing.T, s *kwp.Session) {
 	t.Helper()
 	t.Log("stop comm, baud 10400")
-	_ = s.StopCommunication()
-	_ = p.SetBaud(10400)
+	_ = s.End()
 }
 
 // benchSettle waits out the post-session gap so the next init is not a false timeout.
@@ -133,7 +132,7 @@ func benchHandler(t *testing.T, s *kwp.Session, p kwp.Port, f *ecu.File, blocks 
 	}
 	drop := func() {
 		if raised {
-			benchDrop56000(t, s, p)
+			benchDrop56000(t, s)
 		}
 	}
 	inst, err := installHandler(s, opt)

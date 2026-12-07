@@ -3,6 +3,8 @@ package logger
 import (
 	"bytes"
 	"context"
+	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -11,6 +13,7 @@ import (
 	"time"
 
 	"go.nyet.org/me7-logger/config"
+	"go.nyet.org/me7-logger/ecu"
 	"go.nyet.org/me7-logger/internal/kwptest"
 	"go.nyet.org/me7-logger/log/csvlog"
 	"go.nyet.org/me7-logger/log/kwp"
@@ -740,3 +743,108 @@ func TestCPUPace(t *testing.T) {
 type ioDiscard struct{}
 
 func (ioDiscard) Write(p []byte) (int, error) { return len(p), nil }
+
+// breakPort counts 5-baud start/zero bits. Read never answers.
+type breakPort struct {
+	kwptest.Nop
+	breaks int
+}
+
+func (p *breakPort) Break(time.Duration) error {
+	p.breaks++
+	return nil
+}
+
+func (p *breakPort) Read([]byte) (int, error) { return 0, kwp.ErrTimeout }
+
+func TestSlowTimeoutSkipsDoubleSlow(t *testing.T) {
+	s, lines := releaseSession()
+	p := s.Port.(*breakPort)
+	err := connectSession(s, &ecu.File{Connect: "SLOW-0x11", DoubleSlow: true})
+	if !errors.Is(err, kwp.ErrTimeout) {
+		t.Fatal(err)
+	}
+	// Three SLOW-0x11 attempts (7 breaks each). Double slow at 0x01 would add 8.
+	if p.breaks != 21 {
+		t.Fatalf("breaks %d", p.breaks)
+	}
+	got := strings.Join(*lines, "\n")
+	if !strings.Contains(got, "release 0x82 at 10400") || !strings.Contains(got, "release 0x82 at 56000") || !strings.Contains(got, "no answer") || !strings.Contains(got, "release: retry") {
+		t.Fatalf("log %q", got)
+	}
+	if n := countLine(*lines, "release 0x82 at 10400"); n != 1 {
+		t.Fatalf("10400 stops %d in %q", n, got)
+	}
+}
+
+func TestReleaseRetryReturnsLaterError(t *testing.T) {
+	s, lines := releaseSession()
+	want := errors.New("kwp: sync 0x00")
+	err := releaseRetry(s, kwp.ErrTimeout, func() error { return want })
+	if !errors.Is(err, want) {
+		t.Fatalf("got %v", err)
+	}
+	if countLine(*lines, "release 0x82 at 10400") != 1 || countLine(*lines, "release: retry") != 0 {
+		t.Fatalf("log %q", strings.Join(*lines, "\n"))
+	}
+}
+
+func TestReleaseRetryStopsAgainWhenLive(t *testing.T) {
+	s, lines := releaseSession()
+	n := 0
+	err := releaseRetry(s, kwp.ErrTimeout, func() error {
+		n++
+		if n == 1 {
+			return kwp.Live(kwp.ErrTimeout)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n != 2 || countLine(*lines, "release 0x82 at 10400") != 2 || countLine(*lines, "release: retry") != 1 {
+		t.Fatalf("calls %d log %q", n, strings.Join(*lines, "\n"))
+	}
+}
+
+func TestReleaseRetryReleasesLiveWithoutSecondInit(t *testing.T) {
+	s, lines := releaseSession()
+	inner := errors.New("kwp: start communication response")
+	err := releaseRetry(s, kwp.Live(inner), func() error {
+		t.Fatal("retried")
+		return nil
+	})
+	if err == nil || err.Error() != inner.Error() || !errors.Is(err, kwp.ErrLive) {
+		t.Fatalf("got %v", err)
+	}
+	if countLine(*lines, "release 0x82 at 10400") != 1 {
+		t.Fatalf("log %q", strings.Join(*lines, "\n"))
+	}
+}
+
+func releaseSession() (*kwp.Session, *[]string) {
+	var now time.Time
+	var lines []string
+	s := &kwp.Session{
+		Port:  &breakPort{},
+		Sleep: func(time.Duration) {},
+		Now: func() time.Time {
+			now = now.Add(time.Second)
+			return now
+		},
+		Log: func(format string, args ...any) {
+			lines = append(lines, fmt.Sprintf(format, args...))
+		},
+	}
+	return s, &lines
+}
+
+func countLine(lines []string, want string) int {
+	n := 0
+	for _, line := range lines {
+		if line == want {
+			n++
+		}
+	}
+	return n
+}
