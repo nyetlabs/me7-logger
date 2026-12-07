@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"time"
 
+	"go.nyet.org/me7-logger/mapfile"
 	"go.nyet.org/me7-logger/record"
 )
 
@@ -81,7 +82,7 @@ func WriteHeader(w io.Writer, h Header, cols []Col) error {
 	b = append(b, `"TIME"`...)
 	for _, c := range cols {
 		b = append(b, ',')
-		b = strconv.AppendQuote(b, c.Alias)
+		b = strconv.AppendQuote(b, mapfile.FormatAlias(c.Name, c.Alias))
 	}
 	b = append(b, '\n')
 	_, err := w.Write(b)

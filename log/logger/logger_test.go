@@ -660,6 +660,7 @@ func TestCSVShape(t *testing.T) {
 	var b bytes.Buffer
 	err := csvlog.WriteHeader(&b, csvlog.Header{ECUFile: "m.ecu", SPS: 10, Baud: 10400}, []csvlog.Col{
 		{Name: "nmot", Unit: "rpm", Alias: "EngineSpeed"},
+		{Name: "dwkrz_1", Unit: "kw", Alias: "IgnitionRetardCyl$2"},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -670,7 +671,7 @@ func TestCSVShape(t *testing.T) {
 	if !strings.Contains(text, "ME7-Logger") || !strings.Contains(text, "TimeStamp") {
 		t.Fatal(text)
 	}
-	if !strings.Contains(text, "sec.ms") || !strings.Contains(text, "EngineSpeed") {
+	if !strings.Contains(text, "sec.ms") || !strings.Contains(text, "EngineSpeed") || !strings.Contains(text, `"IgnitionRetardCyl1"`) || strings.Contains(text, "$") {
 		t.Fatal(text)
 	}
 

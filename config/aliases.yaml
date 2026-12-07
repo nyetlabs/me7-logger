@@ -1,5 +1,5 @@
-# Display name for a Bosch name, sorted by name. $1 is a backreference for
-# ecuxplot's loggers.yaml. A trailing "was" comment is the previous alias.
+# Display name for a Bosch name, sorted by name. A trailing "was" comment
+# is the previous alias.
 aliases:
   abo: CountStartsWithOilInFuel
   B_bl: CondBrakeLightSwitch
@@ -16,14 +16,14 @@ aliases:
   dlahp2_w: 'LambdaPID-P_Bank2'
   dlahp_w: 'LambdaPID-P'
   dmllri_w: 'IdleSpeedPID-I'
-  dwkrz_0: IgnitionRetardCyl$1
-  dwkrz_1: IgnitionRetardCyl$2
-  dwkrz_2: IgnitionRetardCyl$3
-  dwkrz_3: IgnitionRetardCyl$4
-  dwkrz_4: IgnitionRetardCyl$5
-  dwkrz_5: IgnitionRetardCyl$6
-  dwkrz_6: IgnitionRetardCyl$7
-  dwkrz_7: IgnitionRetardCyl$8
+  dwkrz_0: IgnitionRetardCyl0
+  dwkrz_1: IgnitionRetardCyl1
+  dwkrz_2: IgnitionRetardCyl2
+  dwkrz_3: IgnitionRetardCyl3
+  dwkrz_4: IgnitionRetardCyl4
+  dwkrz_5: IgnitionRetardCyl5
+  dwkrz_6: IgnitionRetardCyl6
+  dwkrz_7: IgnitionRetardCyl7
   dynlsu2_w: DynamicFactorO2SBank2
   dynlsu_w: DynamicFactorO2S
   etazwbm: EtaIgnitionAngleAvg
@@ -39,18 +39,14 @@ aliases:
   frm_w: LambdaControlAvg
   frxt: LoadCorrectFactorCoolantTemp
   frxta_w: LoadCorrectFactorIntakeTemp
-  fzabg_w_0: CountMisfireCyl$1
-  fzabg_w_1: CountMisfireCyl$2
-  fzabg_w_10: CountMisfireCyl_11
-  fzabg_w_11: CountMisfireCyl_12
-  fzabg_w_2: CountMisfireCyl$3
-  fzabg_w_3: CountMisfireCyl$4
-  fzabg_w_4: CountMisfireCyl$5
-  fzabg_w_5: CountMisfireCyl$6
-  fzabg_w_6: CountMisfireCyl$7
-  fzabg_w_7: CountMisfireCyl$8
-  fzabg_w_8: CountMisfireCyl_9
-  fzabg_w_9: CountMisfireCyl_10
+  fzabg_w_0: CountMisfireCyl0
+  fzabg_w_1: CountMisfireCyl1
+  fzabg_w_2: CountMisfireCyl2
+  fzabg_w_3: CountMisfireCyl3
+  fzabg_w_4: CountMisfireCyl4
+  fzabg_w_5: CountMisfireCyl5
+  fzabg_w_6: CountMisfireCyl6
+  fzabg_w_7: CountMisfireCyl7
   fzabgs_w: CountMisfireTotal
   gangi: Gear  # was SelectedGear
   ksta0: ColdStartEnrichmentRange0
@@ -109,14 +105,14 @@ aliases:
   rinv_w: ResistanceSensor1
   rkat2_w: AdaptationIdleBank2
   rkat_w: AdaptationIdle
-  rkrn_w_0: KnockVoltageCyl$1
-  rkrn_w_1: KnockVoltageCyl$2
-  rkrn_w_2: KnockVoltageCyl$3
-  rkrn_w_3: KnockVoltageCyl$4
-  rkrn_w_4: KnockVoltageCyl$5
-  rkrn_w_5: KnockVoltageCyl$6
-  rkrn_w_6: KnockVoltageCyl$7
-  rkrn_w_7: KnockVoltageCyl$8
+  rkrn_w_0: KnockVoltageCyl0
+  rkrn_w_1: KnockVoltageCyl1
+  rkrn_w_2: KnockVoltageCyl2
+  rkrn_w_3: KnockVoltageCyl3
+  rkrn_w_4: KnockVoltageCyl4
+  rkrn_w_5: KnockVoltageCyl5
+  rkrn_w_6: KnockVoltageCyl6
+  rkrn_w_7: KnockVoltageCyl7
   rl: EngineLoad_8  # was EngineLoad
   rl_w: EngineLoad
   rlmax_w: EngineLoadCorrected
@@ -177,14 +173,14 @@ aliases:
   vziel_w: TargetSpeedCruiseControl
   wdkba: ThrottlePlateAngle
   wdks: ThrottlePlateAngleRequested
-  wkr_0: IgnitionRetardCyl$1  # was IgnRetardKnockControlCyl$1
-  wkr_1: IgnitionRetardCyl$2  # was IgnRetardKnockControlCyl$2
-  wkr_2: IgnitionRetardCyl$3  # was IgnRetardKnockControlCyl$3
-  wkr_3: IgnitionRetardCyl$4  # was IgnRetardKnockControlCyl$4
-  wkr_4: IgnitionRetardCyl$5  # was IgnRetardKnockControlCyl$5
-  wkr_5: IgnitionRetardCyl$6  # was IgnRetardKnockControlCyl$6
-  wkr_6: IgnitionRetardCyl$7  # was IgnRetardKnockControlCyl$7
-  wkr_7: IgnitionRetardCyl$8  # was IgnRetardKnockControlCyl$8
+  wkr_0: IgnitionRetardCyl0  # was IgnRetardKnockControlCyl$1
+  wkr_1: IgnitionRetardCyl1
+  wkr_2: IgnitionRetardCyl2
+  wkr_3: IgnitionRetardCyl3
+  wkr_4: IgnitionRetardCyl4
+  wkr_5: IgnitionRetardCyl5
+  wkr_6: IgnitionRetardCyl6
+  wkr_7: IgnitionRetardCyl7
   wkrdya_0: AdaptedIgnitionAngleDynRange1
   wkrdya_1: AdaptedIgnitionAngleDynRange2
   wkrdya_2: AdaptedIgnitionAngleDynRange3

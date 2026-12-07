@@ -402,7 +402,7 @@ func TestShippedCatalog(t *testing.T) {
 	if aliases["nmot_w"] != "RPM" || aliases["nmot"] != "RPM_8" || aliases["rl"] != "EngineLoad_8" {
 		t.Fatalf("nmot_w %q nmot %q rl %q", aliases["nmot_w"], aliases["nmot"], aliases["rl"])
 	}
-	if aliases["gangi"] != "Gear" || aliases["wkr_0"] != "IgnitionRetardCyl$1" {
+	if aliases["gangi"] != "Gear" || aliases["wkr_0"] != "IgnitionRetardCyl0" {
 		t.Fatalf("gangi %q wkr_0 %q", aliases["gangi"], aliases["wkr_0"])
 	}
 	if aliases["mlhfmm_w"] != "MassAirFlowHFMMean" || aliases["mshfm_w"] != "MassAirFlow" {

@@ -96,6 +96,21 @@ func TestLoadFixture(t *testing.T) {
 	}
 }
 
+func TestFormatAlias(t *testing.T) {
+	if got := FormatAlias("dwkrz_0", "IgnitionRetardCyl$1"); got != "IgnitionRetardCyl0" {
+		t.Fatalf("$1: %q", got)
+	}
+	if got := FormatAlias("dwkrz_1", "IgnitionRetardCyl$2"); got != "IgnitionRetardCyl1" {
+		t.Fatalf("$2: %q", got)
+	}
+	if got := FormatAlias("fzabg_w_7", "CountMisfireCyl$1"); got != "CountMisfireCyl7" {
+		t.Fatalf("index 7: %q", got)
+	}
+	if got := FormatAlias("gangi", "Gear"); got != "Gear" {
+		t.Fatalf("plain: %q", got)
+	}
+}
+
 func TestMergeAnchor(t *testing.T) {
 	body := `
 scales:

@@ -5,6 +5,7 @@ package mapfile
 import (
 	"fmt"
 	"os"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -365,6 +366,19 @@ func ParseAliases(b []byte) (map[string]string, error) {
 		}
 	}
 	return out, nil
+}
+
+var cylIndex = regexp.MustCompile(`^.*_(\d+)$`)
+
+// FormatAlias expands $1 to the trailing index on name. $2 through $8 are that same capture.
+func FormatAlias(name, alias string) string {
+	if !strings.Contains(alias, "$") || !cylIndex.MatchString(name) {
+		return alias
+	}
+	for d := '2'; d <= '8'; d++ {
+		alias = strings.ReplaceAll(alias, "$"+string(d), "$1")
+	}
+	return cylIndex.ReplaceAllString(name, alias)
 }
 
 // ParseUint accepts a decimal or a 0x hex integer.

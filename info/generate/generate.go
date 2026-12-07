@@ -390,7 +390,7 @@ func pickAlias(own string, aliases map[string]string, name string) string {
 
 func ramItem(name, alias string, addr uint32, size int, mask uint16, unit, comment string, signed, inverse bool, a, b float64, guessed bool, rt int) record.Item {
 	return record.Item{
-		Name: name, Alias: alias, Addr: addr, Size: size, Bitmask: mask,
+		Name: name, Alias: mapfile.FormatAlias(name, alias), Addr: addr, Size: size, Bitmask: mask,
 		Unit: unit, Comment: comment, Signed: signed, Inverse: inverse,
 		A: a, B: b, Guessed: guessed, ResultType: rt,
 	}
