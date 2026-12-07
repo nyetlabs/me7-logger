@@ -69,7 +69,7 @@ build: lint
 version:
 	@echo $(VERSION)
 
-# Each archive is me7info, me7logger, README.md, QUICKSTART.md, DEVELOPER.md, LICENSE, and config/.
+# Each archive is me7info, me7logger, README.md, QUICKSTART.md, DEVELOPER.md, LICENSE, config/, examples/, and docs/.
 # macOS and Linux are tar.gz. Windows is zip.
 # USB listing on macOS links IOKit, so darwin uses cgo and a Mac host. Linux and Windows stay cgo off.
 # Off a Mac, darwin specs are skipped.
@@ -100,6 +100,8 @@ package:
 		CGO_ENABLED=$$cgo GOOS=$$goos GOARCH=$$arch go build -ldflags "-X main.version=$(VERSION)" -o "$$stage/me7logger$$ext" ./cmd/me7logger; \
 		cp README.md QUICKSTART.md DEVELOPER.md LICENSE "$$stage/"; \
 		$(CONFIG_SYNC) "$$stage/config/"; \
+		rsync -a --exclude '.DS_Store' examples/ "$$stage/examples/"; \
+		rsync -a --exclude '.DS_Store' docs/ "$$stage/docs/"; \
 		if [[ $$goos == windows ]]; then \
 			( cd dist && COPYFILE_DISABLE=1 zip -r -q -X "$$name.zip" "$$name" ); \
 		else \
