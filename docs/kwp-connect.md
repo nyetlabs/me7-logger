@@ -74,11 +74,15 @@ RPM must be zero for that first connect; start the engine after logging
 starts. Optional `DoubleDelay` is in 100 ms units (default 12). Only meaningful
 on `kwp11*` images.
 
-## After a fast log
+## Leaving the session
 
-LogSpeed 56000 is part of the diagnostic session, in RAM. On the way out the
-logger puts the KWP distributor back and sends stop communication (`0x82`),
-which drops the ECU to 10400. A new slow init started while that session is
-still up gets no answer (`kwp: timeout`). Wait a few seconds and retry. Cycle
-key power only if a later retry still times out. Nothing in this path is
-written to flash.
+After a successful connect the logger sends stop communication (`0x82`) on
+the way out: ident (`-c 0`), stock `0x23`, and the handler path. On a fast
+log it puts the KWP distributor back first, then sends `0x82` while the
+port is still at LogSpeed, which drops the ECU to 10400. Nothing in this
+path is written to flash.
+
+StartCommunication while that session is still up is refused (`7F 81 11`).
+The next connect against an ECU left at 56000 gets no answer
+(`kwp: timeout`). Wait for the ECU to drop the session and retry. Cycle key
+power only if a later retry still fails.

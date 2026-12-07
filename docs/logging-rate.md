@@ -67,7 +67,7 @@ Wideband on a second serial port (if added later) does not use K-line bandwidth.
   is too high for this list/path.
 - `-c 0` connects and writes the ident header only (cable / `.ecu` smoke). It
   does not install the RAM handler, so the CSV still labels `10400` / `HM0`
-  even when `.ecu` has `Session = 0x86`.
+  even when `.ecu` has `Session = 0x86`. The session is closed with `0x82`.
 
 ### Cable / jitter
 

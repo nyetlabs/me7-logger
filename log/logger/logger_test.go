@@ -189,6 +189,36 @@ func writeStubECU(t *testing.T, dir, body string) string {
 	return path
 }
 
+// txPort records every byte written on the K-line.
+type txPort struct {
+	kwp.Port
+	tx []byte
+}
+
+func (p *txPort) Write(b []byte) (int, error) {
+	p.tx = append(p.tx, b...)
+	return p.Port.Write(b)
+}
+
+func kwpFrame(payload ...byte) []byte {
+	buf := make([]byte, 16)
+	n, _ := kwp.Encode(buf, kwp.Tester, 0x10, payload)
+	return append([]byte(nil), buf[:n]...)
+}
+
+func physFrame(payload ...byte) []byte {
+	buf := make([]byte, 16)
+	n, _ := kwp.EncodePhysical(buf, 0x10, kwp.Tester, payload)
+	return append([]byte(nil), buf[:n]...)
+}
+
+func assertStop(t *testing.T, tx []byte) {
+	t.Helper()
+	if !bytes.Contains(tx, kwpFrame(0x82)) {
+		t.Fatalf("no stop communication in % X", tx)
+	}
+}
+
 func TestLogDoesNotDialWithoutConnect(t *testing.T) {
 	dir := t.TempDir()
 	ecuPath := writeStubECU(t, dir, "[Communication]\n[Measurements]\n")
@@ -292,25 +322,24 @@ func TestCountZeroIdentOnly(t *testing.T) {
 	dir := t.TempDir()
 	ecuPath := writeStubECU(t, dir, "[Communication]\nConnect = FAST-0x10\n[Measurements]\n"+
 		"nmot, {Engine speed}, 0x00F88A, 2, 0xFFFF, {rpm}, 0, 0, 0.25, 0, {}\n")
-	c1 := make([]byte, 16)
-	nc1, _ := kwp.EncodePhysical(c1, 0x10, kwp.Tester, []byte{0xC1, 0xEF, 0x8F})
-	ok := make([]byte, 16)
-	nok, _ := kwp.Encode(ok, kwp.Tester, 0x10, []byte{0x50, 0x81})
 	p := &kwptest.Mem{
 		Replies: [][]byte{
-			append([]byte(nil), c1[:nc1]...),
-			append([]byte(nil), ok[:nok]...),
+			physFrame(0xC1, 0xEF, 0x8F),
+			kwpFrame(0x50, 0x81),
+			kwpFrame(0xC2),
 		},
 		Timeout: kwp.ErrTimeout,
 	}
+	tap := &txPort{Port: p}
 	var csvBuf bytes.Buffer
 	err := Run(context.Background(), Options{
 		MyECU: ecuPath, Count: 0, Safe: true,
 		Cfg: logcfg.File{SamplesPerSecond: 10, Vars: []logcfg.Var{{Name: "nmot"}}},
-	}, func() (kwp.Port, error) { return p, nil }, &csvBuf)
+	}, func() (kwp.Port, error) { return tap, nil }, &csvBuf)
 	if err != nil {
 		t.Fatal(err)
 	}
+	assertStop(t, tap.tx)
 	text := csvBuf.String()
 	if !strings.Contains(text, "ECU identification requested") || !strings.Contains(text, "TimeStamp") {
 		t.Fatal(text)
@@ -327,38 +356,30 @@ func TestSoftContinueForcesStock(t *testing.T) {
 	ecuPath := writeStubECU(t, dir, "[Communication]\nConnect = FAST-0x10\nSession = 0x86\nSoftContinue = yes\n[Measurements]\n"+
 		"nmot, {Engine speed}, 0x00F88A, 2, 0xFFFF, {rpm}, 0, 0, 0.25, 0, {}\n")
 	var logBuf, csvBuf bytes.Buffer
-	neg86 := make([]byte, 16)
-	n86, _ := kwp.Encode(neg86, kwp.Tester, 0x10, []byte{0x7F, 0x10, 0x33})
-	neg81 := make([]byte, 16)
-	n81, _ := kwp.Encode(neg81, kwp.Tester, 0x10, []byte{0x7F, 0x10, 0x12})
-	c1 := make([]byte, 16)
-	nc1, _ := kwp.EncodePhysical(c1, 0x10, kwp.Tester, []byte{0xC1, 0xEF, 0x8F})
-	neg27 := make([]byte, 16)
-	n27, _ := kwp.Encode(neg27, kwp.Tester, 0x10, []byte{0x7F, 0x27, 0x33})
-	mem := make([]byte, 16)
-	nm, _ := kwp.Encode(mem, kwp.Tester, 0x10, []byte{0x63, 0x00, 0x00})
 	p := &kwptest.Mem{
 		Replies: [][]byte{
-			append([]byte(nil), c1[:nc1]...),
-			append([]byte(nil), neg86[:n86]...),
-			append([]byte(nil), neg81[:n81]...),
-			// SoftContinue unlock: one SecurityAccess seed request.
-			append([]byte(nil), neg27[:n27]...),
-			append([]byte(nil), mem[:nm]...),
+			physFrame(0xC1, 0xEF, 0x8F),
+			kwpFrame(0x7F, 0x10, 0x33),
+			kwpFrame(0x7F, 0x10, 0x12),
+			kwpFrame(0x7F, 0x27, 0x33), // one SecurityAccess seed request
+			kwpFrame(0x63, 0x00, 0x00),
+			kwpFrame(0xC2),
 		},
 		Timeout: kwp.ErrTimeout,
 	}
+	tap := &txPort{Port: p}
 	err := Run(context.Background(), Options{
 		MyECU: ecuPath, Count: 1,
 		Cfg: logcfg.File{SamplesPerSecond: 10, Vars: []logcfg.Var{{Name: "nmot"}}},
 		Log: &logBuf,
-	}, func() (kwp.Port, error) { return p, nil }, &csvBuf)
+	}, func() (kwp.Port, error) { return tap, nil }, &csvBuf)
 	if err != nil {
 		t.Fatalf("%v\n%s", err, logBuf.String())
 	}
 	if !strings.Contains(logBuf.String(), "Session 0x86 refused") {
 		t.Fatalf("want stock fallback warning, got %q", logBuf.String())
 	}
+	assertStop(t, tap.tx)
 }
 
 func TestStartLine(t *testing.T) {

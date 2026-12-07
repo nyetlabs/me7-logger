@@ -119,6 +119,16 @@ func Run(ctx context.Context, opt Options, dial func() (kwp.Port, error), w io.W
 		return err
 	}
 	opt.vlog(1, "connected tgt=0x%02X session=0x%02X soft=%v", sess.Tgt, sess.Active, f.SoftContinue)
+	// 0x82 on every opened session. Placed before handler restore so that
+	// runs first, at the session baud.
+	defer func() {
+		sess.Pace()
+		msg := "stop communication"
+		if err := sess.StopCommunication(); err != nil {
+			msg += ": " + err.Error()
+		}
+		opt.vlog(1, "%s", msg)
+	}()
 	if !opt.Safe && sess.Active != 0x86 {
 		opt.warn("Session 0x86 refused (active 0x%02X); stock 0x23 at 10400", sess.Active)
 		opt.Safe = true
@@ -164,13 +174,6 @@ func Run(ctx context.Context, opt Options, dial func() (kwp.Port, error), w io.W
 				note += "ECU refused LogSpeed 56000; logging at 10400\n"
 			} else {
 				logBaud = 56000
-				// Registered before restore, so it runs after the distributor
-				// is back and while the port is still at 56000. Leaving this
-				// session up makes the next 10400 slow init time out.
-				defer func() {
-					opt.vlog(1, "stop communication")
-					_ = sess.StopCommunication()
-				}()
 			}
 		}
 		inst, err := installHandler(sess, opt)

@@ -167,6 +167,9 @@ Session and Connect (developer rules):
   with `0xBE`. There is no `--handler` override. `SafeOnly` or `--safe`
   keeps stock `0x23` at 10400 ([QUICKSTART.md](QUICKSTART.md)). The
   repository is GPLv3; see [LICENSE](LICENSE).
+- An opened session sends stop communication (`0x82`) on exit (`-c 0`,
+  `--safe`, handler). Handler restore runs first, at the session baud.
+  [docs/kwp-connect.md](docs/kwp-connect.md).
 
 ## Parity
 
