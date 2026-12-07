@@ -131,8 +131,9 @@ Framing in `log/kwp`:
 - Port: `me7logger usb` lists FTDI/CH340 cables; `--usb N` or the sole listed
   cable when `-p` is omitted; `-p/--port` overrides (`log/kwp` USB enumerate).
 - Startup prints the variable count and the target sample rate on stderr.
-  `-q` omits that line. It does not hide `logging to`, `-v`, or a CPU-load
-  warning.
+  While samples are coming, one status line rewrites when its text changes.
+  `-q` omits both. `-c 0`, `-c 1`, and `--one` omit the status line. Neither
+  hides `logging to`, `-v`, or a CPU-load warning.
 - Run length: omit `-c` until Ctrl-C; `-c N` / `-1` stop after samples; `-c 0`
   is connect/ident only (no handler install). CSV: relative `sec.ms` TIME by
   default; `--abs-time` is clock-of-day `HH:mm:ss.SSS`; `--align` waits for the

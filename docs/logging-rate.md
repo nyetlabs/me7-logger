@@ -12,9 +12,13 @@ your achieved rate depends on how many bytes you pull and how scattered they are
 | RAM handler (`0xBE`) | `.ecu` has `Session = 0x86` (default) | LogSpeed, usually **56000** | about **20 samples/s** easily for a modest set |
 
 `SamplesPerSecond` in the cfg (or `-s`) is a scheduler target from 1 to 50.
-Startup prints that target and the variable count. `-q` omits the line. If
-each sample costs more wall time than `1/SPS`, the log falls behind and TIME
-gaps grow. The logger does not drop the request mid-flight.
+Startup prints that target and the variable count. While samples are
+coming, stderr rewrites one status line when its text changes: samples in the
+last second, the target, and CPU, rpm, gear, and pedal when those columns are
+logged. CPU is a whole percent. `-q` omits both lines. `-c 0`, `-c 1`, and
+`--one` omit the status line. If each sample costs more wall time than
+`1/SPS`, the log falls behind and TIME gaps grow. The logger does not drop
+the request mid-flight.
 
 When the log includes `perffilt_w` (filtered ECU CPU load; a running group
 and `@Typical` include it, a trim group does not), a sample at 90% prints one

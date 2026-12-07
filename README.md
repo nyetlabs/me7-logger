@@ -74,8 +74,11 @@ With `Session=0x86` in the `.ecu`, the default path matches ME7Logger (embedded
 `0x23` at 10400. Steps: [QUICKSTART.md](QUICKSTART.md).
 
 - `SamplesPerSecond` in the cfg is 1 to 50, default 10; `-s` overrides it.
-  Startup prints that rate and the variable count. `-q` omits the line.
-  `perffilt_w` at 90% warns once. At 95% the rate halves unless `--no-throttle`.
+  Startup prints that rate and the variable count. While samples are coming,
+  one status line (rate, and CPU, rpm, gear, and pedal when logged) rewrites
+  when its text changes. `-q` omits both. `-c 0`, `-c 1`, and `--one` omit
+  the status line. `perffilt_w` at 90% warns once. At 95% the rate halves
+  unless `--no-throttle`.
 - `-c 0` connects and writes the ident header only (no handler; CSV stays
   `10400`/`HM0`); `-1` / `-c N` stop after samples. `--abs-time`, `--align`,
   and `--no-header` adjust TIME and CSV headers.

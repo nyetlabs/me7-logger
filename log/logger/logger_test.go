@@ -3,6 +3,7 @@ package logger
 import (
 	"bytes"
 	"context"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -372,6 +373,72 @@ func TestStartLine(t *testing.T) {
 	opt.startLine(12, 10)
 	if buf.Len() != 0 {
 		t.Fatal(buf.String())
+	}
+}
+
+func TestStatusLine(t *testing.T) {
+	cols := []csvlog.Col{
+		{Name: "perffilt_w"}, {Name: "nmot_w"}, {Name: "gangi"}, {Name: "wped_w"},
+	}
+	if startLive(&Options{Quiet: true, Count: -1}, cols) != nil ||
+		startLive(&Options{Count: 0}, cols) != nil ||
+		startLive(&Options{Count: 1}, cols) != nil {
+		t.Fatal("quiet, -c 0, and -c 1 stay off")
+	}
+	var buf bytes.Buffer
+	opt := Options{Count: -1, Log: &buf}
+	s := startLive(&opt, cols)
+	if s == nil || startLive(&Options{Count: 2, Log: io.Discard}, cols) == nil {
+		t.Fatal("open run and -c 2 stay on")
+	}
+	s.got = 8
+	a := s.text([]float64{41.2, 2400, 3, 12.2}, 10)
+	b := s.text([]float64{41.4, 800, 3, 100}, 1)
+	if a != " 8/10 sps   41% cpu  2400 rpm  3 g   12% ped" {
+		t.Fatal(a)
+	}
+	if b != " 8/ 1 sps   41% cpu   800 rpm  3 g  100% ped" {
+		t.Fatal(b)
+	}
+	if len(a) != len(b) {
+		t.Fatalf("width %d %d", len(a), len(b))
+	}
+	rpm := startLive(&Options{Count: -1, Log: &buf}, []csvlog.Col{{Name: "nmot_w"}})
+	rpm.got = 8
+	if rpm.text([]float64{2400}, 10) != " 8/10 sps  2400 rpm" {
+		t.Fatal(rpm.text([]float64{2400}, 10))
+	}
+
+	buf.Reset()
+	s.emit("abcdefghij")
+	s.emit("abcdefghij")
+	if buf.String() != "abcdefghij" {
+		t.Fatalf("same %q", buf.String())
+	}
+	s.emit("abc")
+	if buf.String() != "abcdefghij\rabc       " {
+		t.Fatalf("pad %q", buf.String())
+	}
+	opt.warn("perffilt_w 90%%")
+	if !strings.HasSuffix(buf.String(), "abc       \nme7logger: perffilt_w 90%\n") {
+		t.Fatalf("break %q", buf.String())
+	}
+	buf.Reset()
+	s.emit("abc")
+	if buf.String() != "abc" {
+		t.Fatalf("fresh %q", buf.String())
+	}
+
+	buf.Reset()
+	now := time.Unix(0, 0)
+	vals := []float64{41.4, 2400, 3, 12.2}
+	s.sample(vals, 10, now)
+	s.sample(vals, 10, now.Add(time.Second))
+	buf.Reset()
+	vals[0] = 41.2
+	s.sample(vals, 10, now.Add(time.Second+time.Millisecond))
+	if buf.Len() != 0 {
+		t.Fatalf("held %q", buf.String())
 	}
 }
 

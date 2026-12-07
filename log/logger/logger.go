@@ -54,8 +54,10 @@ type Options struct {
 	All bool
 	// NoThrottle keeps the requested sample rate when a watched column is high.
 	NoThrottle bool
-	// Quiet skips the startup line (variable count and target rate).
+	// Quiet skips the startup line and the status line.
 	Quiet bool
+	// stat is the live status line for this run. Nil when the run has none.
+	stat *statLine
 }
 
 // Run loads the .ecu definition, then dials the port and samples.
@@ -206,6 +208,8 @@ func Run(ctx context.Context, opt Options, dial func() (kwp.Port, error), w io.W
 	tick := 0
 	period := time.Second / time.Duration(sps)
 	paces := cpuPaces(cols, groups.Watch)
+	st := startLive(&opt, cols)
+	defer st.brk()
 	for n := 0; ; n++ {
 		if err := ctx.Err(); err != nil {
 			return nil
@@ -237,6 +241,7 @@ func Run(ctx context.Context, opt Options, dial func() (kwp.Port, error), w io.W
 			anchor = now
 			tick = 0
 		}
+		st.sample(vals, sps, now)
 		if opt.Count >= 0 && n+1 >= opt.Count {
 			return nil
 		}
@@ -263,15 +268,20 @@ type cpuPace struct {
 func cpuPaces(cols []csvlog.Col, watch []config.Watch) []cpuPace {
 	var out []cpuPace
 	for _, w := range watch {
-		for i, c := range cols {
-			if c.Name != w.Name {
-				continue
-			}
+		if i := colAt(cols, w.Name); i >= 0 {
 			out = append(out, cpuPace{col: i, name: w.Name, warn: w.Warn, slow: w.Slow})
-			break
 		}
 	}
 	return out
+}
+
+func colAt(cols []csvlog.Col, name string) int {
+	for i, c := range cols {
+		if c.Name == name {
+			return i
+		}
+	}
+	return -1
 }
 
 // note warns once at warn and halves sps at slow. The header keeps the rate
@@ -700,11 +710,100 @@ func (opt Options) startLine(n, sps int) {
 }
 
 func (opt Options) warn(format string, args ...any) {
+	opt.stat.brk()
 	w := opt.Log
 	if w == nil {
 		w = os.Stderr
 	}
 	fmt.Fprintf(w, "me7logger: "+format+"\n", args...)
+}
+
+// statLine is one stderr row, rewritten in place when its text changes.
+// A count of 0 or 1, and -q, leave it nil.
+type statLine struct {
+	w                   io.Writer
+	cpu, rpm, gear, ped int
+	last                string
+	wide                int
+	sec                 time.Time
+	n, got              int
+}
+
+func startLive(opt *Options, cols []csvlog.Col) *statLine {
+	if opt.Quiet || opt.Count == 0 || opt.Count == 1 {
+		return nil
+	}
+	s := &statLine{
+		w:   opt.Log,
+		cpu: colAt(cols, "perffilt_w"), rpm: colAt(cols, "nmot_w"),
+		gear: colAt(cols, "gangi"), ped: colAt(cols, "wped_w"),
+	}
+	if s.w == nil {
+		s.w = os.Stderr
+	}
+	opt.stat = s
+	return s
+}
+
+func (s *statLine) sample(vals []float64, sps int, now time.Time) {
+	if s == nil {
+		return
+	}
+	if s.sec.IsZero() {
+		s.sec = now
+	}
+	s.n++
+	if now.Sub(s.sec) >= time.Second {
+		s.got, s.n, s.sec = s.n, 0, now
+	} else if s.got == 0 {
+		s.got = s.n
+	}
+	s.emit(s.text(vals, sps))
+}
+
+func (s *statLine) text(vals []float64, sps int) string {
+	b := make([]byte, 0, 64)
+	b = fmt.Appendf(b, "%2d/%2d sps", s.got, sps)
+	if s.cpu >= 0 {
+		b = fmt.Appendf(b, "  %3.0f%% cpu", vals[s.cpu])
+	}
+	if s.rpm >= 0 {
+		b = fmt.Appendf(b, "  %4.0f rpm", vals[s.rpm])
+	}
+	if s.gear >= 0 {
+		b = fmt.Appendf(b, "  %.0f g", vals[s.gear])
+	}
+	if s.ped >= 0 {
+		b = fmt.Appendf(b, "  %3.0f%% ped", vals[s.ped])
+	}
+	return string(b)
+}
+
+func (s *statLine) emit(line string) {
+	if line == s.last && s.wide > 0 {
+		return
+	}
+	var b strings.Builder
+	if s.wide > 0 {
+		b.WriteByte('\r')
+	}
+	b.WriteString(line)
+	if n := s.wide - len(line); n > 0 {
+		b.WriteString(strings.Repeat(" ", n))
+	} else {
+		s.wide = len(line)
+	}
+	_, _ = io.WriteString(s.w, b.String())
+	s.last = line
+}
+
+// brk ends the status row so the next stderr line is not written over it.
+func (s *statLine) brk() {
+	if s == nil || s.wide == 0 {
+		return
+	}
+	_, _ = io.WriteString(s.w, "\n")
+	s.wide, s.last = 0, ""
 }
 
 // sample reads every block into scratch and fills dst. It does not allocate.
