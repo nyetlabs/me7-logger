@@ -1,17 +1,22 @@
 # Stages 1, 2, 3 are D, C, B. Stage 4 is S and does not open D.
 # any is one slot. The benchmark is tier A. It repeats stage names.
-# geometry is the block's cylinders, banks, and turbo. A name that
-# hardware does not have is met. The score counts stages and the benchmark.
+# geometry is the block's cylinders, banks, turbo, and narrowband.
+# A name that hardware does not have is met. narrow skips the wideband names.
+# The score counts stages and the benchmark.
 geometry:
-  - {blocks: [22m, 22N, 23g, 25A, X22ka], cyl: 6, banks: 2, turbo: true}
+  - {blocks: [22m, 23g, 25A, X22ka], cyl: 6, banks: 2, turbo: true}
+  - {blocks: [22N], cyl: 6, banks: 2, turbo: true, narrow: true}
   - {blocks: [24BCD, 24bH, 24b0, 24E, 24G, 24KS, X22, F19x6], cyl: 4, banks: 1, turbo: true}
   - {blocks: [25C, 25E], cyl: 8, banks: 2, turbo: true}
   - {blocks: [05A], cyl: 8, banks: 2}
   - {blocks: [24M, S11038], cyl: 5, banks: 1}
 hardware:
   cyl: [wkr_0, wkr_1, wkr_2, wkr_3, wkr_4, wkr_5, wkr_6, wkr_7]
-  bank2: [ti_b2, te2_w]
+  bank2: [ti_b2, te2_w, lamsoni2_w, dynlsu2_w, zhklsu2, kusvk2_w, tedtml2, tedub2, uulsuv2_w]
   turbo: [plsol_w, pvdks_w, ldtvm, ldtv, ldtvr_w, ldimx_w, ldimn_w, rlmx_w, lditv_w, ldptv, ldrdtv]
+  wideband: [lamsoni_w, lamsoni2_w, dynlsu_w, dynlsu2_w, zhklsu, zhklsu2,
+    kusvk_w, kusvk2_w, tedtml, tedtml2, tedub, tedub2, uulsuv_w, uulsuv2_w,
+    anzdyn, usvkk_w]
 benchmark:
   names: [nmot_w, gangi, wped_w, wdkba, rl_w, tmot, tans, vfzg, vfil_w, ub, wub,
     zwout, zwist, wkr_0, wkr_1, wkr_2, wkr_3, wkr_4, wkr_5, wkr_6, wkr_7,
@@ -47,7 +52,9 @@ stages:
   2:
     names: [zwout, zwist, wkr_0, wkr_1, wkr_2, wkr_3, wkr_4, wkr_5, wkr_6, wkr_7]
   3:
-    names: [lamsoni_w, lamsbg_w, te_w, te2_w, ti_b1, ti_b2, mshfm_w,
+    names: [lamsoni_w, lamsoni2_w, dynlsu_w, dynlsu2_w, zhklsu, zhklsu2,
+      kusvk_w, kusvk2_w, tedtml, tedtml2, tedub, tedub2, uulsuv_w, uulsuv2_w,
+      anzdyn, usvkk_w, lamsbg_w, te_w, te2_w, ti_b1, ti_b2, mshfm_w,
       pu_w, lditv_w, ldptv, ldrdtv]
   4:
     names: [mibas_w, mibeg_w, mibgr_w, miextv_w, miistoar_w, milres_w, milsol_w,

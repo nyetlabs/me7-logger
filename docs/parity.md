@@ -26,7 +26,7 @@ and lists xdfkit lint findings (rule, id, message). A finding is not applied.
 | Column | Meaning |
 | --- | --- |
 | benchmark | every stage name and benchmark name, at one address. A name on both lists counts once |
-| tier | on `measurements`, after the benchmark percent. D, C, B, A, S. D is stage 1, C adds stage 2, B adds stage 3. A is every benchmark name and does not wait for B. S is stage 4 after A. The torque-request chain is S. A cylinder, second-bank, or turbo name the block's engine does not have is met. `-` means D is open. Blank when `names/memory.yaml` is absent. A name at one address counts, including a second row there. A second address does not |
+| tier | on `measurements`, after the benchmark percent. D, C, B, A, S. D is stage 1, C adds stage 2, B adds stage 3. A is every benchmark name and does not wait for B. S is stage 4 after A. The torque-request chain is S. A cylinder, second-bank, turbo, or wideband name the block's engine does not have is met. `-` means D is open. Blank when `names/memory.yaml` is absent. A name at one address counts, including a second row there. A second address does not |
 | vs corpus | catalog names located on this image / the full catalog. A name in `config/measurements.yaml` is left out |
 | maps | hits in `names/tuner.yaml` |
 | tier | on `maps`. Highest complete map tier, D through S+; `-` means D is open; `*` means below S (except DAMOS/A2L) |

@@ -1217,18 +1217,21 @@ type ramStage struct {
 }
 
 // geom is one block's engine. cyl and banks are counts. turbo is that hardware.
+// narrow is a narrowband lambda sensor, which has no wideband word.
 type geom struct {
-	cyl   int
-	banks int
-	turbo bool
+	cyl    int
+	banks  int
+	turbo  bool
+	narrow bool
 }
 
 // hardware names the measurements that exist only with that engine hardware.
 // cyl is one name per cylinder, from cylinder 1.
 type hardware struct {
-	cyl   []string
-	bank2 []string
-	turbo []string
+	cyl      []string
+	bank2    []string
+	turbo    []string
+	wideband []string
 }
 
 // memory is the stage rungs and the benchmark. all is those names once,
@@ -1258,11 +1261,13 @@ func loadMemory(dir string) (memory, error) {
 			Cyl    int      `yaml:"cyl"`
 			Banks  int      `yaml:"banks"`
 			Turbo  bool     `yaml:"turbo"`
+			Narrow bool     `yaml:"narrow"`
 		} `yaml:"geometry"`
 		Hardware struct {
-			Cyl   []string `yaml:"cyl"`
-			Bank2 []string `yaml:"bank2"`
-			Turbo []string `yaml:"turbo"`
+			Cyl      []string `yaml:"cyl"`
+			Bank2    []string `yaml:"bank2"`
+			Turbo    []string `yaml:"turbo"`
+			Wideband []string `yaml:"wideband"`
 		} `yaml:"hardware"`
 		Benchmark struct {
 			Names []string `yaml:"names"`
@@ -1340,10 +1345,10 @@ func loadMemory(dir string) (memory, error) {
 			if _, ok := mem.geom[b]; ok || b == "" {
 				return memory{}, fmt.Errorf("%s: block %q repeated", memoryFile, b)
 			}
-			mem.geom[b] = geom{cyl: g.Cyl, banks: g.Banks, turbo: g.Turbo}
+			mem.geom[b] = geom{cyl: g.Cyl, banks: g.Banks, turbo: g.Turbo, narrow: g.Narrow}
 		}
 	}
-	mem.hw = hardware{cyl: doc.Hardware.Cyl, bank2: doc.Hardware.Bank2, turbo: doc.Hardware.Turbo}
+	mem.hw = hardware{cyl: doc.Hardware.Cyl, bank2: doc.Hardware.Bank2, turbo: doc.Hardware.Turbo, wideband: doc.Hardware.Wideband}
 	have := map[string]bool{}
 	var all []string
 	add := func(n string) {
@@ -1362,7 +1367,7 @@ func loadMemory(dir string) (memory, error) {
 		add(n)
 	}
 	mem.all = ramStage{names: all}
-	for _, group := range [][]string{mem.hw.cyl, mem.hw.bank2, mem.hw.turbo} {
+	for _, group := range [][]string{mem.hw.cyl, mem.hw.bank2, mem.hw.turbo, mem.hw.wideband} {
 		for _, n := range group {
 			if !have[n] {
 				return memory{}, fmt.Errorf("%s: hardware %q is not on a stage", memoryFile, n)
@@ -1403,6 +1408,11 @@ func (m memory) absentHW(g geom) map[string]bool {
 	}
 	if !g.turbo {
 		for _, n := range m.hw.turbo {
+			skip[n] = true
+		}
+	}
+	if g.narrow {
+		for _, n := range m.hw.wideband {
 			skip[n] = true
 		}
 	}

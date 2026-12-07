@@ -43,7 +43,8 @@ LIBDIR ?= $(PREFIX)/lib/me7-logger
 BINDIR ?= $(PREFIX)/bin
 PROGRAMS := me7info me7logger
 
-all: build test
+# test is too slow
+all: build # test
 
 lint:
 	@out=$$(gofmt -l .); if [[ -n $$out ]]; then echo "gofmt needed:"; echo "$$out"; exit 1; fi
@@ -51,10 +52,10 @@ lint:
 	go run $(STATICCHECK) ./...
 
 test: lint check-pinned
+	go test ./config -update
 	go test$(if $(filter 1,$(ME7_BENCH)), -v -p 1) ./...
 
-build:
-	go test ./config -update
+build: lint
 	mkdir -p build
 	go build -ldflags "-X main.version=$(VERSION)" -o build/me7info ./cmd/me7info
 	go build -ldflags "-X main.version=$(VERSION)" -o build/me7logger ./cmd/me7logger

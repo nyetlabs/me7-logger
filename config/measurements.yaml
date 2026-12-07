@@ -51,8 +51,8 @@ measurements:
 - {name: B_clmdb, bitmask: '0x0080', comment: 'Flag for clearence: ETC torque limitation is activ', needle_hex: [28 02 84 00 XX XX 9A 52, 28 02 84 00 XX XX 9A 55 1B A0]}
 - {name: B_dash, bitmask: '0x0040', comment: 'condition: limitation of negative torque gradient active', bit: true, needle_hex: [0D 15 8A 50 02 D0, 43 80 8A 50, FD 17 8A 50 15 40], back_up: -2}
 - {name: B_dashv, bitmask: '0x0080', comment: condition dashpot delayed, bit: true, needle_hex: [0D 15 8A 50 02 D0, 43 80 8A 50, FD 17 8A 50 15 40], back_up: -2}
-- {name: B_ehfm, bitmask: '0x0020', needle_hex: 24 7C 80 00 XX XX 87 00}
-- {name: B_ehfm1, bitmask: '0x0040', needle_hex: 24 7C 80 00 XX XX 87 00}
+- {name: B_ehfm, bitmask: '0x0020', needle_hex: [24 7C 80 00 XX XX 87 00, C2 FD A4 A0 66 FD 40 00]}
+- {name: B_ehfm1, bitmask: '0x0040', needle_hex: [24 7C 80 00 XX XX 87 00, C2 FD A4 A0 66 FD 40 00]}
 - {name: B_fgr, bitmask: '0x2000', comment: 'condition: driver''s set engine torque determined by cruise control', bit: true, needle_hex: [0D 15 8A 50 02 D0, 43 80 8A 50, FD 17 8A 50 15 40], back_up: -2}
 - {name: B_fil, bitmask: '0x4000', comment: 'condition: low pass filter for transition to or from fuel cut-off active', bit: true, needle_hex: [0D 15 8A 50 02 D0, 43 80 8A 50, FD 17 8A 50 15 40], back_up: -2}
 - {name: B_gfen, bitmask: '0x0800', comment: condition transition, bit: true, needle_hex: [F0 94 9A 4E 04 50, 8E 55 9A 4E, 00 10 9A 4E 14 F0], back_up: -2}
@@ -71,17 +71,17 @@ measurements:
 - {name: B_last_wk, bitmask: '0x0020', comment: B_wk previous state for rising edge, bit: true, needle_hex: [85 00 9A 4F 84 00, 8F A4 9A 4F, BE 4F 9A 4F 03 20], back_up: -2}
 - {name: B_ldimxa, bitmask: '0x0080', bit: true, needle_hex: [00 10 9A 4B 10 C0, 15 B4 9A 4B, 2D 1B 9A 4B 14 10], back_up: -2}
 - {name: B_ldimxp, bitmask: '0x0200', bit: true, needle_hex: [00 10 9A 4B 10 C0, 15 B4 9A 4B, 2D 1B 9A 4B 14 10], back_up: -2}
-- {name: B_ldipos, size: 1, bitmask: '0x02', needle_hex: [5C A7 C2 F4 XX XX 68 44, 6C A6 C2 F4 XX XX 68 44 2D 2C F3 F8 B0 8B]}
+- {name: B_ldipos, size: 1, bitmask: '0x02', needle_hex: [5C A7 C2 F4 XX XX 68 44, FC A2 C2 F4 XX XX 68 44, 6C A6 C2 F4 XX XX 68 44 2D 2C F3 F8 B0 8B]}
 - {name: B_llrein, bitmask: '0x0400', comment: Condition idle speed control is active, bit: true, needle_hex: [90 28 8A 4D 05 C0, 51 64 9A 4D, 02 90 8A 4D 03 B0], back_up: -2}
-- {name: B_lowra, bitmask: '0x0002', comment: condition low range active, needle_hex: [04 FC E6 AE XX XX E8 AE, 04 FC 7C AD XX XX 7E AD 04 FC 80 AD 14 FD 82 AD DB 00 F6 8E 7A AD F3 F8 84 AD 49 81 8D 01 6E C6 25 8F 84 AD DB 00 F3 F8]}
+- {name: B_lowra, bitmask: '0x0002', comment: condition low range active, needle_hex: [04 FC E6 AE XX XX E8 AE, 04 FC 7C AD XX XX 7E AD 04 FC 80 AD 14 FD 82 AD DB 00 F6 8E 7A AD F3 F8 84 AD 49 81 8D 01 6E C6 25 8F 84 AD DB 00 F3 F8, 04 FC 88 AA XX XX 8A AA 04 FC]}
 - {name: B_lsd, bitmask: '0x0020', comment: 'condition: limitation of positive torque gradient active', bit: true, needle_hex: [2D 02 9A 51 09 10, 86 9E 9A 51, 83 00 9A 51 84 00], back_up: -2}
 - {name: B_mdein, bitmask: '0x8000', comment: Condition actions on the torque are active, bit: true, needle_hex: [2D 02 9A 51 09 10, 86 9E 9A 51, 83 00 9A 51 84 00], back_up: -2}
 - {name: B_mdmin, bitmask: '0x0020', comment: Condition minimal possible indicated torque reached, bit: true, needle_hex: [0A 60 9A 35 08 90 8A 35, A4 A3 9A 35, 02 60 9A 35 16 F0 F2 F4], back_up: -2}
-- {name: B_mgbget, bitmask: '0x0040', comment: 'Condition: torque gradient limiting active', needle_hex: [04 FC E6 AE XX XX E8 AE, 04 FC 7C AD XX XX 7E AD 04 FC 80 AD 14 FD 82 AD DB 00 F6 8E 7A AD F3 F8 84 AD 49 81 8D 01 6E C6 25 8F 84 AD DB 00 F3 F8]}
+- {name: B_mgbget, bitmask: '0x0040', comment: 'Condition: torque gradient limiting active', needle_hex: [04 FC E6 AE XX XX E8 AE, 04 FC 7C AD XX XX 7E AD 04 FC 80 AD 14 FD 82 AD DB 00 F6 8E 7A AD F3 F8 84 AD 49 81 8D 01 6E C6 25 8F 84 AD DB 00 F3 F8, 04 FC 88 AA XX XX 8A AA 04 FC]}
 - {name: B_msr, bitmask: '0x0002', comment: Condition MSR, bit: true, needle_hex: [9D 0B 8A 52 04 F0, 02 30 9A 52, 28 04 8A 52 0A 00], back_up: -2}
-- {name: B_nozwe, bitmask: '0x0080', comment: condition no ignition angle intervention of torque structure, needle_hex: [E6 FC E8 00 XX XX 8B F9, E6 FC 8B 00 XX XX 00 F8 F2 FE 8A 8D DA 00 D2 75 F6 F4 8A 8D E6 FC 43 01]}
+- {name: B_nozwe, bitmask: '0x0080', comment: condition no ignition angle intervention of torque structure, needle_hex: [E6 FC E8 00 XX XX 8B F9, E6 FC 8B 00 XX XX 00 F8 F2 FE 8A 8D DA 00 D2 75 F6 F4 8A 8D E6 FC 43 01, E6 FC E9 00 XX XX 8D F9]}
 - {name: B_stend, bitmask: '0x0002', comment: condition end of start, bit: true, needle_hex: [9D 11 9A 58 0F 10, 74 A8 9A 58, 80 00 9A 58 80 00], back_up: -2}
-- {name: B_syn, bitmask: '0x0100', comment: Synchro schedule, needle_hex: [E6 FC E8 00 XX XX 8B F9, E6 FC 8B 00 XX XX 00 F8 F2 FE 8A 8D DA 00 D2 75 F6 F4 8A 8D E6 FC 43 01]}
+- {name: B_syn, bitmask: '0x0100', comment: Synchro schedule, needle_hex: [E6 FC E8 00 XX XX 8B F9, E6 FC 8B 00 XX XX 00 F8 F2 FE 8A 8D DA 00 D2 75 F6 F4 8A 8D E6 FC 43 01, E6 FC E9 00 XX XX 8D F9]}
 - {name: B_tmot_tmar, bitmask: '0x0100', comment: tmot > TMAR, bit: true, needle_hex: [85 00 9A 4F 84 00, 8F A4 9A 4F, BE 4F 9A 4F 03 20], back_up: -2}
 - {name: B_tpnmot, bitmask: '0x0002', comment: amplification factor for modelling of external load, bit: true, needle_hex: [85 00 9A 4F 84 00, 8F A4 9A 4F, BE 4F 9A 4F 03 20], back_up: -2}
 - {name: B_tvarss, bitmask: '0x0008', comment: condition anti-jerking function active steady state, bit: true, needle_hex: [85 00 9A 4F 84 00, 8F A4 9A 4F, BE 4F 9A 4F 03 20], back_up: -2}
@@ -95,8 +95,8 @@ measurements:
 # Unit t is the T4 timer register.
 - {name: currentT4_w, unit: t, comment: current T4 register for nmod integrator, needle_hex: [E0 A8 F6 F6 XX XX E6 F2, E0 05 F6 F5 DE A8, BE A7 F6 F6 XX XX E6 F2]}
 - {name: dmar_w, unit: '%', signed: true, conversion: twice, comment: delta torque anti-jerk, needle_hex: [06 00 F6 F4 XX XX 0D 24, CA A7 F6 F4 XX XX 0D 11]}
-- {name: dmaufn_out_w, conversion: torque, comment: delta torque rise after torque intervention, needle_hex: [7E 43 F6 F4 XX XX DB 00 26 F0, 0E 3E F6 F4 XX XX DB 00 26 F0]}
-- {name: dmaufr_w, signed: true, conversion: twice, comment: delta torque rise, needle_hex: [52 A9 22 F5 XX XX 9D 01, 2C A8 22 F5 XX XX 9D 01 E0 05 1B 54 F2 F5 0C FE F2 F4 0E FE B8 40 C4 50 02 00 F3 F8 0F 8B]}
+- {name: dmaufn_out_w, conversion: torque, comment: delta torque rise after torque intervention, needle_hex: [7E 43 F6 F4 XX XX DB 00 26 F0, 0E 3E F6 F4 XX XX DB 00 26 F0, 4A 43 F6 F4 XX XX DB 00 26 F0]}
+- {name: dmaufr_w, signed: true, conversion: twice, comment: delta torque rise, needle_hex: [52 A9 22 F5 XX XX 9D 01, 2C A8 22 F5 XX XX 9D 01 E0 05 1B 54 F2 F5 0C FE F2 F4 0E FE B8 40 C4 50 02 00 F3 F8 0F 8B, F0 A4 22 F5 XX XX 9D 01]}
 - {name: dmllr_w, unit: '%', signed: true, conversion: twice, comment: desired torque change from the idle speed control (PD-part), needle_hex: [02 A8 F6 F4 XX XX 0D 14, F2 A7 F2 FF F0 A7, F0 CE F2 FD XX XX 02 FD 76 A7]}
 # Raw byte. The usual 8-bit percent is 3/4.
 - {name: dmrkh, size: 1, unit: '%', factor: 1.0, comment: torque reserve for catalyzer heating, needle_hex: [0D 04 F3 F8 XX XX 49 80, E1 00 C2 FE XX XX DA 80 9A 3D F7 F8 C9]}
@@ -105,12 +105,12 @@ measurements:
 - {name: dmrkt_w, unit: '%', comment: Torque reserve during quicktest, needle_hex: [2D 1A F2 F4 XX XX 3D 17, E1 00 F2 F4 XX XX 3D 17 F2 F4 48]}
 - {name: dmrllr_w, unit: '%', conversion: twice, comment: torque reserve for idle speed control, needle_hex: [0D 02 F2 F4 XX XX F0 94 42 F9, 0D 02 F2 F4 XX XX F0 94 D7 40 E1 00 42 F9 12 0C]}
 - {name: dmzms_w, signed: true, conversion: torque, comment: difference between internal nominal engine torque and permissible nominal torque, needle_hex: [00 80 F6 F5 XX XX 9A 52, 00 80 F2 FE 44 A9, 0D 05 F2 F4 XX XX 48 40 DD 01 AF 55]}
-- {name: dzwb, size: 1, conversion: retard, needle_hex: [AD 8C F3 F8 XX XX 49 80, E2 8B F3 F8 XX XX 49 80 BD 0D]}
-- {name: dzws, size: 1, conversion: retard, comment: difference ignition timing (between zwopt and zwsol), needle_hex: [E4 1A F7 FA XX XX F3 F8, 4B 1C F7 FA XX XX F3 F8]}
-- {name: etalab, size: 1, conversion: half, comment: 'lambda efficiency without intervention based on optimal torque during lambda=1?', needle_hex: [B5 8C C2 F4 XX XX 0B 74, EA 8B C2 F4 XX XX 0B 74]}
-- {name: etazaist, size: 1, conversion: half, comment: actual cylinder masking effectiveness, needle_hex: 03 F8 C4 10 XX XX A9 8C}
-- {name: etazwb, size: 1, conversion: half, comment: ignition angle efficiency of basic ignition angle, needle_hex: [6C A9 C2 F5 XX XX F0 25, 46 A8 C2 F5 XX XX F0 25]}
-- {name: etazws, size: 1, conversion: half, comment: nominal ignition angle effectiveness, needle_hex: [96 8D F3 F8 XX XX 49 80, 9A 8C F3 F8 XX XX 49 80 FD 0D]}
+- {name: dzwb, size: 1, conversion: retard, needle_hex: [AD 8C F3 F8 XX XX 49 80, CC 87 F3 F8 XX XX 49 80 BD 0D, E2 8B F3 F8 XX XX 49 80 BD 0D]}
+- {name: dzws, size: 1, conversion: retard, comment: difference ignition timing (between zwopt and zwsol), needle_hex: [E4 1A F7 FA XX XX F3 F8, 2A 1B F7 FA XX XX F3 F8, 4B 1C F7 FA XX XX F3 F8]}
+- {name: etalab, size: 1, conversion: half, comment: 'lambda efficiency without intervention based on optimal torque during lambda=1?', needle_hex: [B5 8C C2 F4 XX XX 0B 74, D4 87 C2 F4 XX XX 0B 74, EA 8B C2 F4 XX XX 0B 74]}
+- {name: etazaist, size: 1, conversion: half, comment: actual cylinder masking effectiveness, needle_hex: [03 F8 C4 10 XX XX A9 8C, 03 F8 59 11 XX XX A9 8C]}
+- {name: etazwb, size: 1, conversion: half, comment: ignition angle efficiency of basic ignition angle, needle_hex: [6C A9 C2 F5 XX XX F0 25, 0A A5 C2 F5 XX XX F0 25, 46 A8 C2 F5 XX XX F0 25]}
+- {name: etazws, size: 1, conversion: half, comment: nominal ignition angle effectiveness, needle_hex: [96 8D F3 F8 XX XX 49 80, B5 88 F3 F8 XX XX 49 80, 9A 8C F3 F8 XX XX 49 80 FD 0D]}
 - {name: fdar, size: 1, conversion: amp, comment: amplification factor for anti-jerk intervention, needle_hex: [A2 A8 C2 F5 XX XX 6D 06, BD 11 F3 F8 A0 8C, 80 A7 C2 F5 XX XX 6D 06]}
 - {name: fdars, size: 1, conversion: amp, comment: 'amplification factor anti-jerk at AT, WK closed for steady state', needle_hex: [03 00 F7 8E XX XX 0D 2B, 0D 1A F3 F8 A1 8C]}
 # Gain, scale 1/16. A timer byte is usually 1/100.
@@ -122,9 +122,9 @@ measurements:
 # Unit t is the T4 timer register.
 - {name: lastT4_w, unit: t, comment: previous T4 register for nmod integrator, needle_hex: [DE A8 F6 F4 XX XX F6 F6, D2 A8 F6 8E E0 A8, BC A7 F6 F4 XX XX F6 F6]}
 # Signed percent, scale 1/200. A percent word is usually 100/65536.
-- {name: ldimxr_w, unit: '%', signed: true, factor: 1/200, needle_hex: [42 A7 02 F4 XX XX 5D 03, 1C A3 02 F4 XX XX 5D 03]}
+- {name: ldimxr_w, unit: '%', signed: true, factor: 1/200, needle_hex: [42 A7 02 F4 XX XX 5D 03, FF 7F F6 F4 E4 A2 F2 F5, 1C A3 02 F4 XX XX 5D 03]}
 - {name: mdbes_w, unit: '%', comment: Acceleration torque, needle_hex: ["38 50 F6 F5 XX XX F3 F8 [00/87] F8", 9A A8 F6 8E 9C A8]}
-- {name: mdzw_max_w, conversion: torque, comment: 'max(mizsol_w, mizwmn_w, misol_w)', needle_hex: [11 80 F2 F4 XX XX 42 F4, 11 D0 F2 F4 XX XX 42 F4 90 A8]}
+- {name: mdzw_max_w, conversion: torque, comment: 'max(mizsol_w, mizwmn_w, misol_w)', needle_hex: [11 80 F2 F4 XX XX 42 F4, 11 D0 F2 F4 XX XX 42 F4 90 A8, 11 70 F2 F4 XX XX 42 F4 5E A5]}
 - {name: mibas_w, conversion: torque, comment: indicated basic torque, needle_hex: [EC A9 42 F4 XX XX 9D 05, 66 A9 F6 8E 68 A9 0D 25, 9A A8 42 F4 XX XX 9D 05]}
 - {name: mibeg_w, unit: '%', comment: limit torque, needle_hex: [F8 A9 F6 FC XX XX F2 F4, 34 A9 F6 8E 46 A9, 06 0C F6 FC XX XX F2 F4 20 A8]}
 - {name: mibgr_w, unit: '%', comment: Indicated desired torque for gear-dependent limiting of the clutch torque, needle_hex: [0A A9 42 F4 XX XX 9D 03, 08 00 F2 FE 0C AA, E1 00 42 F4 XX XX 9D 03 F2 FC E6]}
@@ -140,19 +140,19 @@ measurements:
 - {name: misolv_w, unit: '%', alias: TorqueBeforeLimitation, comment: indicated resultant nominal torque before torque limitation, needle_hex: [0A A9 42 F4 XX XX 3D 15, 0C FE F6 07 4E A9 F2 F4, E6 A7 42 F4 XX XX 3D 23]}
 - {name: miszull_w, unit: '%', comment: 'maximum permissible indicated torque for air path?', needle_hex: [EE A9 F6 F4 XX XX F6 F4, E0 14 02 F4 EA A9, 9C A8 F6 F4 XX XX F6 F4]}
 - {name: mitebg_milres_flag, size: 1, bitmask: '0x0001', comment: CWTEZW=odd and mitebg_w = milres_w, needle_hex: [FE 00 65 F8 XX XX 8A 2B, E1 18 75 F8 XX XX 0D 09 E7 F8 FE 00 65 F8 32 A8]}
-- {name: mitebg_w, unit: '%', comment: torque value for minimum charge canister purge, needle_hex: [5C A9 F2 F4 XX XX 42 F4, 36 A8 F2 F4 XX XX 42 F4 E4 A7]}
+- {name: mitebg_w, unit: '%', comment: torque value for minimum charge canister purge, needle_hex: [5C A9 F2 F4 XX XX 42 F4, 36 A8 F2 F4 XX XX 42 F4 E4 A7, FA A4 F2 F4 XX XX 42 F4]}
 - {name: mivmx_w, unit: '%', comment: indicated nominal torque for VMAX control, needle_hex: [2D 05 42 FC XX XX FD 02, E1 00 F6 8F XX XX DB 00 F7 8E]}
 - {name: mizsol_div_redist_0_w, conversion: torque, comment: mizsol divisor when redist = 0, needle_hex: [F4 A9 82 00 XX XX 82 00, FF FF F6 F4 XX XX 06 F0 08 00 DB 00 28 04 9A 55 04 F0]}
-- {name: mizsol_div_redist_ne_0_w, conversion: torque, comment: mizsol divisor when redist <> 0, needle_hex: [92 8B 2D 10 F2 F4 XX XX A8 20, 0F 8B 2D 10 F2 F4 XX XX A8 20], back_up: -6}
+- {name: mizsol_div_redist_ne_0_w, conversion: torque, comment: mizsol divisor when redist <> 0, needle_hex: [92 8B 2D 10 F2 F4 XX XX A8 20, 0F 8B 2D 10 F2 F4 XX XX A8 20, A7 86 2D 10 F2 F4 XX XX A8 20], back_up: -6}
 - {name: mizsol_w, conversion: torque, comment: indicated resultant nominal torque for ignition angle intervention, needle_hex: [BC F9 F6 F5 XX XX F2 F2, 14 A9 F6 8E 52 A9, 38 F9 F6 F5 XX XX F2 F2 38 F9]}
 - {name: mizsolv_w, unit: '%', alias: TorqueForTimingIntervention, comment: ind. torque for an ignition timing intervention before torque limiting, needle_hex: ["[38/7B] F9 F6 F2 XX XX D7 40", 02 00 F2 F3 50 A9]}
 - {name: mizwmn_w, conversion: torque, comment: indicated engine torque at the latest spark angle, needle_hex: [0E F8 F2 F4 XX XX 7C 84, 03 40 F2 FD XX XX 0D 01 E0 0D 40 CD 9D 03 F6 FD A6 A8]}
 - {name: mkar_w, unit: '%', signed: true, conversion: twice, comment: calculated clutch torque for anti-jerk function, needle_hex: [A8 45 F2 F4 XX XX 22 F4, 5E 5C F7 8E 9E A8, 28 9E F2 F4 XX XX 22 F4]}
 - {name: mlast_w, unit: '%', comment: Estimated load moment, needle_hex: [C6 3C 22 F5 XX XX 5D 03, 72 A8 F3 F8 A0 A8, 3E F9 22 F5 XX XX 5D 03]}
 # Speed threshold stored as a percent: 40 per count, same as an rpm byte.
-- {name: nasnottm, size: 1, unit: '%', factor: 40.0, comment: Speed threshold due to stalling protection as a function of tmot, needle_hex: [78 F8 43 F8 XX XX 9D 11, 00 F8 43 F8 XX XX 9D 11 C2 F4]}
+- {name: nasnottm, size: 1, unit: '%', factor: 40.0, comment: Speed threshold due to stalling protection as a function of tmot, needle_hex: ["[78/FD] F8 43 F8 XX XX 9D 11", 00 F8 43 F8 XX XX 9D 11 C2 F4]}
 # Raw byte. A timer byte is usually 1/100.
-- {name: ndar_init_switch, size: 1, factor: 1, needle_hex: [4E 69 25 8F XX XX F3 F8, 52 64 25 8F XX XX F3 F8]}
+- {name: ndar_init_switch, size: 1, factor: 1, needle_hex: [4E 69 25 8F XX XX F3 F8, 4F 60 25 8F XX XX F3 F8, 52 64 25 8F XX XX F3 F8]}
 - {name: ndar_w, signed: true, comment: Difference RPM for torque control, needle_hex: [A1 8C F2 F5 XX XX 48 40, 46 69 F6 F5 A2 A8, 38 40 F6 F4 XX XX C2 F5 DA 8B]}
 - {name: ndfil_B1_high_w, signed: true, comment: ndfil * B1 MDH register, needle_hex: [CA A8 F6 8E XX XX F6 8E, D0 71 F6 F4 CC A8, A8 A7 F6 8E XX XX F6 8E AC A7 F6 8E AE A7 F6 8E B0 A7 F6 8E B2 A7 F6 8E B4 A7 F6 8E B6 A7 9A 52]}
 - {name: ndfil_B1_low_w, signed: true, comment: ndfil * B1 MDL register, needle_hex: [C8 A8 F6 8E XX XX F6 8E, 5C 85 F6 F5 CA A8, A6 A7 F6 8E XX XX F6 8E AA A7 F6 8E AC A7 F6 8E AE A7 F6 8E B0 A7 F6 8E B2 A7 F6 8E B4 A7 F6 8E B6 A7 9A 52]}
@@ -192,26 +192,26 @@ measurements:
 - {name: out_KFDMDAROS_w, conversion: torque, comment: upper threshold for torque-intervention steady state, needle_hex: [F0 74 42 F7 XX XX FD 05 F3 F8 51 13, 7D 20 F7 F8 E8 A8, F0 74 42 F7 XX XX FD 05 F3 F8 9D 12, 7C 14 F6 F4 XX XX D7 40 E1 00 F2 F5 D4 0B 88 50 D7 40 E1 00 F2 F2 42 09 88 20 E6 FC 38 26]}
 - {name: psmx_w, unit: mbar, needle_hex: [FF FF F6 F2 XX XX F2 F4 E8 A2, DB 00 F7 8E 88 A1]}
 # Raw byte. A timer byte is usually 1/100.
-- {name: resetB_argf, size: 1, factor: 1, comment: B_argf reset from flip-flop, needle_hex: [F7 F8 0A 8A XX XX 41 AD, E1 18 75 F8 XX XX 48 C0 2D 04 E1 28 75 F8 CF A7]}
+- {name: resetB_argf, size: 1, factor: 1, comment: B_argf reset from flip-flop, needle_hex: [F7 F8 0A 8A XX XX 41 AD, F7 F8 11 85 XX XX 41 AD, E1 18 75 F8 XX XX 48 C0 2D 04 E1 28 75 F8 CF A7]}
 # Load, scale 6/256. A percent word is usually 100/65536.
 - {name: rlmin_w, unit: '%', factor: 6/256, comment: minimum permissible rl, needle_hex: [0D 0C 42 F8 XX XX ED 06, 2D 11 F2 F4 XX XX 42 F4 E6 A1 3D 0C F2 F4 0E F9 22 F4 E4 A1 9D 01 E0 04 C2 F5 F9 12]}
 # Raw word. A speed word is usually 1/4.
 - {name: SGA06MDUB_w, factor: 1, comment: condition end of start, needle_hex: [3D 03 F6 8E XX XX DB 00, 3D 03 F6 8E XX XX 0D 0E F3 F8 AB 8A]}
-- {name: SMK08MDSW_w, conversion: torque, comment: antisurge torque dependent basic point (number =8), needle_hex: [9E A8 F2 FF XX XX DA 80, 6C 2A F6 F4 XX XX F2 F4]}
-- {name: THDMB_debounce, size: 1, unit: s, comment: 'dwell time, healing for fault path for permanent torque limitation', needle_hex: [19 00 F3 F8 XX XX 49 80, 19 A0 F3 F8 XX XX 49 80 FD 04 29 81 F7 F8 31 A8]}
+- {name: SMK08MDSW_w, conversion: torque, comment: antisurge torque dependent basic point (number =8), needle_hex: [9E A8 F2 FF XX XX DA 80, 3C A4 F2 FF XX XX DA 80 40 42, 6C 2A F6 F4 XX XX F2 F4]}
+- {name: THDMB_debounce, size: 1, unit: s, comment: 'dwell time, healing for fault path for permanent torque limitation', needle_hex: [19 00 F3 F8 XX XX 49 80, 19 A0 F3 F8 XX XX 49 80 FD 04 29 81 F7 F8 31 A8, 19 70 F3 F8 F5 A4 49 80]}
 - {name: timerTAREIN, size: 1, comment: lockup time for anti-jerk function, needle_hex: [4D 13 F7 F8 XX XX F3 FA, 0E FE F6 F5 A6 8C, 9E 52 F3 F8 XX XX 49 80]}
-- {name: timerTMLAST, size: 1, comment: blocking time until the initialization of the AR is triggered at deceleration, needle_hex: [4F 13 F7 F8 XX XX DB 00, 29 81 F7 F8 XX XX 6E 53]}
+- {name: timerTMLAST, size: 1, comment: blocking time until the initialization of the AR is triggered at deceleration, needle_hex: [4F 13 F7 F8 XX XX DB 00, 94 13 F7 F8 XX XX DB 00, 29 81 F7 F8 XX XX 6E 53]}
 - {name: timerTVARS, size: 1, comment: delay time until antisurge is inactive again, needle_hex: [B6 A8 F3 F8 XX XX 49 80, 0D 0A F2 F4 EE A8, 94 A7 F3 F8 XX XX 49 80]}
-- {name: timerTVARSS, size: 1, comment: delay time for AR inactive again while steady state, needle_hex: [2E 4F F3 F8 XX XX 49 80, DE 52 F3 F8 XX XX 49 80]}
+- {name: timerTVARSS, size: 1, comment: delay time for AR inactive again while steady state, needle_hex: [2E 4F F3 F8 XX XX 49 80, 0D 09 C2 F4 8F A4 68 42, DE 52 F3 F8 XX XX 49 80]}
 - {name: timerTVKUPAR, size: 1, comment: delay time for clutch anti-jerk, needle_hex: [08 80 F3 F8 XX XX 3D 05, 08 90 F3 F8 XX XX 3D 05 E7 F8]}
 - {name: timerTVKUPHS, size: 1, comment: delay time for clutch switch during shifting in higher gear, needle_hex: [0D 02 F7 8E XX XX 9A 4E, 0C FE F6 07 A4 8C, 0D 02 F7 8E XX XX 9A 52 09 70]}
-- {name: timerTVKUPRS, size: 1, comment: delay time for clutch switch during shifting in lower gear, needle_hex: [5B 13 43 FA XX XX ED 02, 0D 02 F7 8E XX XX F3 F8 AB 8A]}
+- {name: timerTVKUPRS, size: 1, comment: delay time for clutch switch during shifting in lower gear, needle_hex: [5B 13 43 FA XX XX ED 02, A0 13 43 FA XX XX ED 02, 0D 02 F7 8E XX XX F3 F8 AB 8A]}
 - {name: timerTZSPINI, size: 1, comment: Resting time for filter initialisation, needle_hex: [4F 89 F3 F8 XX XX 49 80, 7C 9D 42 F4 B4 A8, 53 94 F3 F8 XX XX]}
 - {name: TMVER_debounce_w, unit: s, comment: 'Debounce time: ETC torque limitation is activ for a longer time', needle_hex: [EC 22 F6 F3 XX XX F3 F8, 52 A9 F6 8E 54 A9, 24 2F F6 F3 XX XX F3 F8]}
 - {name: TVMIBEG_debounce, size: 1, unit: s, factor: 1/100, comment: debounce time for activation of ignition intervention during torque limitation, needle_hex: [B4 13 F7 F8 XX XX 8A 52, 12 A9 F6 8E 56 A9, FA 12 F7 F8 XX XX D7 40 06 02 F3 FA F6 1F F7 FA 31 A8 DB 00 D7 40]}
 # Ignition retard: unsigned, scale -3/4. A crank-angle byte is usually signed +3/4.
 - {name: wkrdy, size: 1, conversion: retard, signed: false, needle_hex: [38 A6 F7 F8 XX XX F3 F8, 58 87 F3 FA B4 F9, 50 A5 F7 F8 XX XX F3 F8]}
 # Unsigned crank angle. A °KW byte is usually signed.
-- {name: zaldy, size: 1, unit: °KW, signed: false, needle_hex: [C7 10 F7 F8 XX XX F2 F4, EE 0F F7 F8 XX XX F2 F4 36 A5]}
+- {name: zaldy, size: 1, unit: °KW, signed: false, needle_hex: [C7 10 F7 F8 XX XX F2 F4, 63 11 F7 F8 70 87 0D 22, EE 0F F7 F8 XX XX F2 F4 36 A5]}
 # Unsigned crank angle. A °KW byte is usually signed.
 - {name: zwbas, size: 1, unit: °KW, signed: false, needle_hex: [E0 DF DF DF XX XX, DB 00 F3 F8 XX XX F3 FA EB 8B]}
