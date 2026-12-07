@@ -22,5 +22,5 @@ A long measurement list does not: the handler address table is 1024 bytes, and
 the logger refuses the list before installing the handler. Stacking every group
 slows the sample rate. See [docs/logging-rate.md](../docs/logging-rate.md).
 
-Point `ECUCharacteristics` at the `.ecu` you generated. This directory does not
-ship one.
+Copy a cfg out of this directory before editing it. Point `ECUCharacteristics`
+in that copy at the `.ecu` you generated. This directory does not ship one.

@@ -23,7 +23,7 @@ flowchart LR
   gen -.->|--labels| labels["labels.tsv<br/>Ghidra labels"]
   xdf --> tp[TunerPro]
   full --> tp
-  ecufile --> cfg["pull.cfg<br/>groups and names"]
+  ecufile --> cfg["typical.cfg<br/>@Typical"]
   ecufile --> log["me7logger"]
   cfg --> log
   cable[K-line cable] --- log
@@ -32,17 +32,17 @@ flowchart LR
 ```
 
 1. Read the flash image from the ECU with a flash tool. These programs don't read flash.
-2. `me7info generate image.bin` writes `ecus/image.ecu` (Connect, Session or SafeOnly, LogSpeed, measurements), plus `image.xdf` beside the image when it locates calibration maps. Use `--5120` here when needed; the logger does not take a bin.
-3. Copy [examples/pull.cfg](examples/pull.cfg) and point `ECUCharacteristics` at `ecus/image.ecu`. The `.ecu` is the full measurement list. The cfg chooses channels (`@Boost`, or a Bosch name). A cfg with no channels logs `@Typical`. `-g Fuel` adds a group for one run.
-4. `me7logger examples/pull.cfg` (sole USB cable, or `--usb N` / `-p PORT`)
-   writes `logs/pull_<date>_<time>.csv` until Ctrl-C (`--tag` optional; `-o` appends / `-o -` stdout).
+2. `me7info generate image.bin` writes `ecus/image.ecu` (Connect, Session or SafeOnly, LogSpeed, measurements), plus `image.xdf` beside the image when it locates calibration maps. Use the stock bin. A 5120 mbar tune whose code is unchanged is the case for the modified bin ([QUICKSTART.md](QUICKSTART.md)).
+3. Copy [examples/typical.cfg](examples/typical.cfg) into your own directory and point `ECUCharacteristics` in that copy at `ecus/image.ecu`. Leave `examples/` unchanged. With no channel lines it logs `@Typical`. The `.ecu` is the full measurement list. A cfg chooses channels (`@Boost`, or a Bosch name). `-g Fuel` adds a group for one run.
+4. `me7logger typical.cfg` (sole USB cable, or `--usb N` / `-p PORT`)
+   writes `logs/typical_<date>_<time>.csv` until Ctrl-C (`--tag` optional; `-o` appends / `-o -` stdout).
    `Session=0x86` allows the embedded RAM handler at LogSpeed; `SafeOnly=yes` (or `--safe`) stays on stock `0x23` at 10400.
 
-If connect fails with the generated `.ecu` (no sync / keywords), see [QUICKSTART.md](QUICKSTART.md) Connect / double slowinit (`SLOW-0x00`); the engine must be stopped for that first connect.
+If connect fails with the generated `.ecu` (no sync / keywords), see [QUICKSTART.md](QUICKSTART.md); the engine must be stopped for a `SLOW-0x00` connect. Detail: [docs/kwp-connect.md](docs/kwp-connect.md).
 
-Do not copy or log against files under `testdata/`. They are internal parity fixtures only and are deprecated for users. Always generate from an original (ORI) bin of your own ECU.
+Do not copy or log against files under `testdata/`. They are internal parity fixtures only and are deprecated for users. Generate from an original (ORI) bin of your own ECU, unless [QUICKSTART.md](QUICKSTART.md) says to use the modified bin.
 
-Commands and the cfg format: [QUICKSTART.md](QUICKSTART.md). Sample configs: [examples/](examples/).
+Steps: [QUICKSTART.md](QUICKSTART.md). Sample configs: [examples/](examples/).
 
 ## What `me7info generate` does
 
@@ -71,12 +71,12 @@ flowchart TD
 
 With `Session=0x86` in the `.ecu`, the default path matches ME7Logger (embedded
 `log/logger/handler.bin` + LogSpeed / `0xBE`). `SafeOnly` or `--safe` is stock
-`0x23` at 10400. Flags: [QUICKSTART.md](QUICKSTART.md).
+`0x23` at 10400. Steps: [QUICKSTART.md](QUICKSTART.md).
 
 - `SamplesPerSecond` in the cfg is 1 to 50, default 10; `-s` overrides it.
 - `-c 0` connects and writes the ident header only (no handler; CSV stays
   `10400`/`HM0`); `-1` / `-c N` stop after samples. `--abs-time`, `--align`,
-  and `--no-header` adjust TIME and CSV headers ([QUICKSTART.md](QUICKSTART.md)).
+  and `--no-header` adjust TIME and CSV headers.
 - Typical SPS and how channel count affects rate:
   [docs/logging-rate.md](docs/logging-rate.md).
 - Connect / Session / SoftContinue background:

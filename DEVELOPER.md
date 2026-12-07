@@ -32,13 +32,31 @@ flowchart LR
   par -->|definition errors| src
 ```
 
-Stage new originals under `testdata/parity/incoming/` (gitignored except its README). `me7parity onboard` scores them on the measurement list and prints the score. `--submit` adds an image whose bin opens. `me7parity corpus` lists every parity image and what `--submit` would store. Report columns and corpus status marks are in `docs/parity.md`. The corpus is a full [ecu-corpus](https://github.com/nyetlabs/ecu-corpus) clone when configured, otherwise the `./ecu-corpus` submodule (`CORPUS=` overrides). It does not commit. `make -C publish` writes `build/publish/stage/IMAGE-DATE.zip` from the corpus JSON and `categories.json`, including `IMAGE-tuner.xdf`; `make -C publish upload` rsyncs that directory (`publish/README.md`). Corpus edits, `categories.json` included, are committed and pushed in ecu-corpus, then pulled with `make corpus`; `ecu-corpus/` is a read-only shallow submodule (xdfkit `docs/corpus.md`). The measurement mark is every stage name and every benchmark name in `testdata/parity/names/memory.yaml`, once each. The tier is D, C, B, then A for the benchmark, then S for the last stage. A name the block's engine does not have is met. A manual ME7Info run is a hunt aid when that list is short, not a score.
+Stage new originals under `testdata/parity/incoming/` (gitignored except its README).
+
+- `me7parity onboard` scores them on the measurement list and prints the score.
+- `--submit` adds an image whose bin opens.
+- `me7parity corpus` lists every parity image and what `--submit` would store.
+- Report columns and corpus status marks are in `docs/parity.md`.
+
+The corpus is a full [ecu-corpus](https://github.com/nyetlabs/ecu-corpus) clone when configured, otherwise the `./ecu-corpus` submodule (`CORPUS=` overrides). It does not commit.
+
+- Corpus edits, `categories.json` included, are committed and pushed in ecu-corpus, then pulled with `make corpus`.
+- `ecu-corpus/` is a read-only shallow submodule (xdfkit `docs/corpus.md`).
+- `make -C publish` writes `build/publish/stage/IMAGE-DATE.zip` from the corpus JSON and `categories.json`, including `IMAGE-tuner.xdf`.
+- `make -C publish upload` rsyncs that directory (`publish/README.md`).
+
+The measurement mark is every stage name and every benchmark name in `testdata/parity/names/memory.yaml`, once each.
+
+- The tier is D, C, B, then A for the benchmark, then S for the last stage.
+- A name the block's engine does not have is met.
+- A manual ME7Info run is a hunt aid when that list is short, not a score.
 
 ## Design
 
 `me7info` (`generate`, `probe`, `place`), `me7parity` (the report, plus `onboard` and `corpus`), and `me7logger` share one Go module. `me7parity` reads `testdata/parity` and is not in the release. `generate` locates items in the image as `record.Item` and `record.Map`. The `.ecu` writer reads those (Connect, Session or SafeOnly, LogSpeed, measurements; `--5120` / clock apply here). `me7logger` reads that `.ecu` (cfg `ECUCharacteristics` + `my_` overlay) and expands `@` groups from `config/groups.yaml` onto those items after the overlay. Group membership is not stored in the `.ecu`. It does not take a flash bin. `xdf.Model` converts the maps to an xdfkit model (file offsets, provenance origin `auto`). A cell and each axis take the DAMOS or A2L conversion for that name, role (cells, X, or Y), and storage width when those defs agree (`config/units.yaml`). A `_1_A` name with no sample takes the `_0_A` scale for that role and width. A clock name takes the factor for the image clock from `config/units.yaml`. A name those files do not agree on stays factor 1. xdfkit files the model with `Tuner` or `Categorize` and writes the XDF. `parity` reads the corpus definitions with xdfkit `canon` and `model`. me7-logger imports xdfkit; xdfkit never imports me7-logger.
 
-`me7info place` and `--5120`: [QUICKSTART.md](QUICKSTART.md) / [README.md](README.md).
+`me7info place` and `--5120`: [README.md](README.md). Which bin to pass: [QUICKSTART.md](QUICKSTART.md).
 
 The generator is a masked byte search plus a few opcodes (selector, case bounds, `EXTP`), not a disassembler. A RAM address located by bytes is a row in `config/signatures.yaml`. A flash body is a row in `config/mapsigs.d/` (`common.yaml` plus the layout block's shards from `config/mapsig-shards.yaml`). Neither name, pattern, nor offset is a literal in Go. A row should match a code layout, not one image; check it across the corpus.
 
@@ -94,8 +112,8 @@ Maps / axes sizing:
 ## Logging
 
 Baud, request size, and `SamplesPerSecond`: [README.md](README.md) /
-[QUICKSTART.md](QUICKSTART.md). User Connect/Session how-to:
-[QUICKSTART.md](QUICKSTART.md).
+[docs/logging-rate.md](docs/logging-rate.md). User Connect/Session:
+[docs/kwp-connect.md](docs/kwp-connect.md). Steps: [QUICKSTART.md](QUICKSTART.md).
 
 Framing in `log/kwp`:
 
@@ -171,7 +189,7 @@ Session and Connect (developer rules):
 | [docs/layout-blocks.md](docs/layout-blocks.md) | Code-layout blocks and finder priority |
 | [docs/ghidra/](docs/ghidra/) | Ghidra-backed analysis workflow (process/method) |
 | [publish/README.md](publish/README.md) | Definition zip stage and upload |
-| [QUICKSTART.md](QUICKSTART.md) | Commands and the log cfg |
+| [QUICKSTART.md](QUICKSTART.md) | Steps from a stock bin and a cable |
 
 ## Version
 

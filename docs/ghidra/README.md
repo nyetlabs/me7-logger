@@ -19,8 +19,8 @@ not ME7Info oracle Connect comments or binutils disassembly.
 | Saved decompilation (one address per file) | Authoritative read; do not re-decompile that address |
 | Stem notes | `function` / `rejected` / `donor` lines that would otherwise be re-probed |
 
-User-facing Session/Connect: [QUICKSTART.md](../../QUICKSTART.md),
-[DEVELOPER.md](../../DEVELOPER.md) Logging. Process: [workflow.md](workflow.md).
+User-facing Session/Connect: [kwp-connect.md](../kwp-connect.md).
+Steps: [QUICKSTART.md](../../QUICKSTART.md). Process: [workflow.md](workflow.md).
 Method: [method.md](method.md). Agent guide: [AGENTS.md](../../AGENTS.md).
 
 Do not grow a second product guide here. Image-specific audits and ephemeral
