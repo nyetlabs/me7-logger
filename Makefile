@@ -3,7 +3,7 @@
 #   make                  test, then build the binaries
 #   make test             go test ./...; ME7_BENCH=1 runs K-line benches one package at a time with -v (image tests skip without ecu-corpus/)
 #   make bench-test       live K-line suite: ME7_BENCH=1 go test -v -p 1 ./...
-#   make build            build/me7info, build/me7logger, build/me7parity, and build/config
+#   make build            build/me7info, build/me7logger, build/me7parity (.exe on Windows), and build/config
 #   make version          git describe (tags vX.Y.Z and vX.Y.Z-rcN)
 #   make package          dist archives; Darwin archives skipped off a Mac
 #   make install          after make build: me7info, me7logger, and config/ in PREFIX/lib/me7-logger, links in PREFIX/bin
@@ -31,7 +31,11 @@ STATICCHECK := honnef.co/go/tools/cmd/staticcheck@latest
 # Archive name uses macos; the Go port is darwin.
 # Darwin links IOKit, so those archives are built on a Mac. Other targets stay cgo off.
 PLATFORMS := darwin/amd64 darwin/arm64 linux/amd64 linux/arm64 windows/amd64
-HOST_GOOS ?= $(shell go env GOHOSTOS)
+HOST_GOOS ?= $(shell go env GOHOSTOS | tr -d '\r')
+EXE :=
+ifeq ($(HOST_GOOS),windows)
+EXE := .exe
+endif
 
 # The binaries read config/ beside themselves.
 CONFIG_EXCLUDE := --exclude '*.go' --exclude '.DS_Store'
@@ -61,9 +65,9 @@ bench-test:
 
 build: lint
 	mkdir -p build
-	go build -ldflags "-X main.version=$(VERSION)" -o build/me7info ./cmd/me7info
-	go build -ldflags "-X main.version=$(VERSION)" -o build/me7logger ./cmd/me7logger
-	go build -ldflags "-X main.version=$(VERSION)" -o build/me7parity ./cmd/me7parity
+	go build -ldflags "-X main.version=$(VERSION)" -o build/me7info$(EXE) ./cmd/me7info
+	go build -ldflags "-X main.version=$(VERSION)" -o build/me7logger$(EXE) ./cmd/me7logger
+	go build -ldflags "-X main.version=$(VERSION)" -o build/me7parity$(EXE) ./cmd/me7parity
 	$(CONFIG_SYNC) build/config/
 
 version:
@@ -134,29 +138,29 @@ check-pinned:
 	go vet ./...
 
 parity: build
-	./build/me7parity
+	./build/me7parity$(EXE)
 
 corpus: build
-	./build/me7parity corpus
+	./build/me7parity$(EXE) corpus
 
 corpus-submit: build
-	./build/me7parity corpus --submit
+	./build/me7parity$(EXE) corpus --submit
 
 # install does not build, so sudo make install runs no go build as root.
 install:
-	@for p in $(PROGRAMS); do test -x build/$$p || { echo "build/$$p missing: run make build first" >&2; exit 1; }; done
+	@for p in $(PROGRAMS); do test -x build/$$p$(EXE) || { echo "build/$$p$(EXE) missing: run make build first" >&2; exit 1; }; done
 	install -d "$(DESTDIR)$(LIBDIR)" "$(DESTDIR)$(BINDIR)"
-	install -m 0755 $(addprefix build/,$(PROGRAMS)) "$(DESTDIR)$(LIBDIR)/"
+	install -m 0755 $(addprefix build/,$(addsuffix $(EXE),$(PROGRAMS))) "$(DESTDIR)$(LIBDIR)/"
 	rsync -rlt --delete $(CONFIG_EXCLUDE) config/ "$(DESTDIR)$(LIBDIR)/config/"
 	chmod -R u=rwX,go=rX "$(DESTDIR)$(LIBDIR)/config"
-	for p in $(PROGRAMS); do ln -sfn "$(LIBDIR)/$$p" "$(DESTDIR)$(BINDIR)/$$p"; done
+	for p in $(PROGRAMS); do ln -sfn "$(LIBDIR)/$$p$(EXE)" "$(DESTDIR)$(BINDIR)/$$p$(EXE)"; done
 
 # uninstall removes only the BINDIR links that point into LIBDIR.
 uninstall:
 	@case "$(LIBDIR)" in */me7-logger) ;; *) echo "LIBDIR must end in /me7-logger" >&2; exit 1;; esac
 	for p in $(PROGRAMS); do \
-		if [[ "$$(readlink "$(DESTDIR)$(BINDIR)/$$p")" == "$(LIBDIR)/$$p" ]]; then rm -f "$(DESTDIR)$(BINDIR)/$$p"; fi; \
-		rm -f "$(DESTDIR)$(LIBDIR)/$$p"; \
+		if [[ "$$(readlink "$(DESTDIR)$(BINDIR)/$$p$(EXE)")" == "$(LIBDIR)/$$p$(EXE)" ]]; then rm -f "$(DESTDIR)$(BINDIR)/$$p$(EXE)"; fi; \
+		rm -f "$(DESTDIR)$(LIBDIR)/$$p$(EXE)"; \
 	done
 	rm -rf "$(DESTDIR)$(LIBDIR)/config"
 	rmdir "$(DESTDIR)$(LIBDIR)" 2>/dev/null || true

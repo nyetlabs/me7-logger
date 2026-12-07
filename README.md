@@ -104,10 +104,12 @@ Release archives for macOS, Linux and Windows (amd64; arm64 for macOS and Linux)
 From source, with Go installed:
 
 ```bash
-make                 # runs the tests, builds build/me7info and build/me7logger
+make                 # builds build/me7info and build/me7logger (.exe on Windows)
 sudo make install    # /usr/local/lib/me7-logger, links in /usr/local/bin
 make help            # all targets
 ```
+
+Without `make`, run `build.bat` from cmd. It writes `build\me7info.exe` and `build\me7logger.exe`.
 
 `PREFIX` moves the install (`PREFIX=/usr` gives `/usr/lib/me7-logger` and `/usr/bin`). `DESTDIR` stages it for a package. The installed `config/` is root-owned. Change a definition in a checkout and rebuild. `make uninstall` removes the install and the links that point into it.
 

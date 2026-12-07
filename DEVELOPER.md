@@ -70,7 +70,7 @@ Out of scope: `.kp`, OLS, DAMOS, WinOLS, ecuxplot, `mapdump`. Do not copy NefMot
 
 Each file in `config/` documents its fields in its header. `units.yaml`, `storage.yaml`, and `sets.yaml` group conversions, cell shapes, and map forms of one Bosch name; tier and axis count stay in `testdata/parity/names/tuner.yaml`.
 
-`me7info` loads files from `config/` beside the executable (symlinks resolved) when present, else the embedded copy. `me7logger` reads the `.ecu` plus `config/groups.yaml` (disk beside the executable, else the embedded copy). `make build` mirrors `config/` into `build/config/` with `rsync --delete`, so edits reach `build/me7info` and `build/me7logger` on the next build. `go run` and `go test` binaries have no `config/` beside them and use the embedded copy. `--core`, `--names`, `--meas`, `--map`, `--alias` (or `ME7_*`) replace one file.
+`me7info` loads files from `config/` beside the executable (symlinks resolved) when present, else the embedded copy. `me7logger` reads the `.ecu` plus `config/groups.yaml` (disk beside the executable, else the embedded copy). `make build` mirrors `config/` into `build/config/` with `rsync --delete`, so edits reach `build/me7info` and `build/me7logger` (`.exe` on Windows) on the next build. `go run` and `go test` binaries have no `config/` beside them and use the embedded copy. `--core`, `--names`, `--meas`, `--map`, `--alias` (or `ME7_*`) replace one file.
 
 Flags use pflag (`internal/cli`): a long name takes two hyphens (`--names`), its one-letter short name one (`-n`), and `-names` is an error.
 
