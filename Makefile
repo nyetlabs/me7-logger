@@ -5,7 +5,7 @@
 #   make bench-test       live K-line suite: ME7_BENCH=1 go test -v -p 1 ./...
 #   make build            build/me7info, build/me7logger, build/me7parity, and build/config
 #   make version          git describe (tags vX.Y.Z and vX.Y.Z-rcN)
-#   make package          dist archives; each OS on itself, Darwin on a Mac
+#   make package          dist archives; Darwin archives skipped off a Mac
 #   make install          after make build: me7info, me7logger, and config/ in PREFIX/lib/me7-logger, links in PREFIX/bin
 #                         (PREFIX=/usr/local; DESTDIR stages a package). me7parity is not installed.
 #   make uninstall        remove those and the links that point into them
@@ -72,14 +72,8 @@ version:
 # Each archive is me7info, me7logger, README.md, QUICKSTART.md, DEVELOPER.md, LICENSE, and config/.
 # macOS and Linux are tar.gz. Windows is zip.
 # USB listing on macOS links IOKit, so darwin uses cgo and a Mac host. Linux and Windows stay cgo off.
+# Off a Mac, darwin specs are skipped.
 package:
-	@case " $(PLATFORMS) " in \
-		*"darwin/"*) \
-			if [[ "$(HOST_GOOS)" != darwin ]]; then \
-				echo "darwin packages need a macOS host (IOKit cgo)" >&2; \
-				exit 1; \
-			fi ;; \
-	esac
 	@go list -m -f '{{.Version}}' go.nyet.org/xdfkit | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?$$' || \
 		echo 'warning: xdfkit is pinned to a pseudo-version, not a tag' >&2
 	rm -rf dist
@@ -89,6 +83,10 @@ package:
 	for spec in $(PLATFORMS); do \
 		goos=$${spec%/*}; \
 		arch=$${spec#*/}; \
+		if [[ $$goos == darwin && "$(HOST_GOOS)" != darwin ]]; then \
+			echo "skip $$spec: IOKit cgo needs a macOS host" >&2; \
+			continue; \
+		fi; \
 		cgo=0; \
 		os=$$goos; \
 		ext=; \
