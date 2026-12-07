@@ -2,10 +2,10 @@
 
 Tools for Bosch ME7 engine control units, in Go, for macOS, Linux and Windows.
 
-| Program | Does | Reads | Writes |
-|---|---|---|---|
-| `me7info` | Locates measurements and calibration maps in a flash image, and copies a map catalog onto another image | `image.bin`, a reference catalog | ME7Logger `.ecu`, TunerPro `.xdf`, model JSON, Ghidra label TSV |
-| `me7logger` | Samples ECU RAM over the K-line diagnostic port | cfg + generated `.ecu` | CSV |
+| Program     | Does                                                                                                    | Reads                            | Writes                                                          |
+| ----------- | ------------------------------------------------------------------------------------------------------- | -------------------------------- | --------------------------------------------------------------- |
+| `me7info`   | Locates measurements and calibration maps in a flash image, and copies a map catalog onto another image | `image.bin`, a reference catalog | ME7Logger `.ecu`, TunerPro `.xdf`, model JSON, Ghidra label TSV |
+| `me7logger` | Samples ECU RAM over the K-line diagnostic port                                                         | cfg + generated `.ecu`           | CSV                                                             |
 
 Neither program writes flash or EEPROM. `me7info` never opens a serial port.
 

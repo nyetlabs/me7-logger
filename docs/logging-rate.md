@@ -1,8 +1,8 @@
 # Logging rate and channel count
 
-What to expect from `me7logger` on a typical FTDI/CH340 K-line cable. Numbers
-are from live benches on ME7 boxes with a handful of common RAM words; your
-achieved rate depends on how many bytes you pull and how scattered they are.
+`me7logger` on a typical FTDI/CH340 K-line cable should hit the rates below.
+Numbers are from live benches on ME7 boxes with a handful of common RAM words;
+your achieved rate depends on how many bytes you pull and how scattered they are.
 
 ## Two paths
 
