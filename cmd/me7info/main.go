@@ -42,8 +42,10 @@ func main() {
 		err = cmdPlace(os.Args[2:])
 	case "-v", "--version":
 		fmt.Println(version)
-	case "-h", "--help", "help":
+	case "-h", "--help":
 		usage()
+	case "help":
+		err = cmdHelp(os.Args[2:])
 	default:
 		usage()
 		os.Exit(2)
@@ -58,32 +60,38 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprintf(os.Stderr, `me7info %s
-
-Usage:
+	fmt.Fprint(os.Stderr, `Usage:
   me7info generate [flags] <image.bin>
   me7info probe [flags] <image.bin>
   me7info place [flags] <ref.json> <ref.bin> <dst.bin>
+  me7info <command> --help
   me7info -v, --version
-  me7info -h, --help
+`)
+}
 
-Commands:
-  generate  Write an .ecu file for the image and, when calibration maps
-            were located, a TunerPro XDF. --model writes the full located
-            model as JSON. --labels writes a Ghidra label TSV of the
-            function entries, RAM items, and maps. Does not open a
-            serial port.
-  probe     Report the DPP block and needle hits. --maps also counts the
-            calibration maps generate would write to the XDF.
-  place     Copy a map catalog onto another image. An object whose bytes
-            match is kept. One code pointer, found once, moves it. Anything
-            else is left out. The report is on stderr.
-
-Run "me7info <command> -h" for that command's flags.
-
-Needle names, connect bytes, and per-part addresses are the YAML files
-in config/ beside this executable (symlinks resolved).
-`, version)
+func cmdHelp(args []string) error {
+	if len(args) == 0 {
+		usage()
+		return nil
+	}
+	if len(args) != 1 {
+		usage()
+		os.Exit(2)
+	}
+	var fs *pflag.FlagSet
+	switch args[0] {
+	case "generate":
+		fs, _, _, _, _, _, _, _, _, _ = newGenerate()
+	case "probe":
+		fs, _, _ = newProbe()
+	case "place":
+		fs, _ = newPlace()
+	default:
+		usage()
+		os.Exit(2)
+	}
+	fs.Usage()
+	return nil
 }
 
 // image parses args and wants one flash image.
@@ -92,6 +100,7 @@ func image(fs *pflag.FlagSet, args []string) (path string, img []byte, err error
 		return
 	}
 	if fs.NArg() != 1 {
+		fs.Usage()
 		err = fmt.Errorf("%s wants one flash image", fs.Name())
 		return
 	}
@@ -114,17 +123,22 @@ func ecuOutput(imgPath, flag, dir string) (string, error) {
 	return filepath.Join(dir, "ecus", stem+".ecu"), nil
 }
 
+func newGenerate() (fs *pflag.FlagSet, d locate.Defs, out, xdfPath, fullPath, modelPath, labelsPath, scale, conn *string, clock *int) {
+	fs = cli.NewFlagSet("me7info", "generate", "[flags] <image.bin>", "")
+	d = locate.Flags(fs)
+	out = fs.StringP("output", "o", "", "ecu output `<file>`, - for stdout (default ecus/<image>.ecu)")
+	xdfPath = fs.StringP("xdf", "x", "", "tuner xdf output `<file>`, - for stdout (default <image>.xdf when listed maps were located)")
+	fullPath = fs.String("full-xdf", "", "also write every located named map to this xdf `<file>`, - for stdout")
+	modelPath = fs.String("model", "", "full located model JSON `<file>`, - for stdout")
+	labelsPath = fs.String("labels", "", "Ghidra label TSV `<file>` (function entries, RAM, maps), - for stdout")
+	scale = fs.String("5120", "auto", "mbar scaling `<mode>`: auto reads located PUMN, PUMX, and PUE; on doubles; off leaves factors")
+	clock = fs.Int("clock", 0, "CPU clock `<MHz>`: 20, 24, 32, or 40; 0 uses config/units.yaml")
+	conn = fs.String("connect", "", "override Connect with `<mode>`, for example SLOW-0x11")
+	return
+}
+
 func cmdGenerate(args []string) error {
-	fs := cli.NewFlagSet("me7info", "generate", "[flags] <image.bin>", "")
-	d := locate.Flags(fs)
-	out := fs.StringP("output", "o", "", "ecu output `<file>`, - for stdout (default ecus/<image>.ecu)")
-	xdfPath := fs.StringP("xdf", "x", "", "tuner xdf output `<file>`, - for stdout (default <image>.xdf when listed maps were located)")
-	fullPath := fs.String("full-xdf", "", "also write every located named map to this xdf `<file>`, - for stdout")
-	modelPath := fs.String("model", "", "full located model JSON `<file>`, - for stdout")
-	labelsPath := fs.String("labels", "", "Ghidra label TSV `<file>` (function entries, RAM, maps), - for stdout")
-	scale := fs.String("5120", "auto", "mbar scaling `<mode>`: auto reads located PUMN, PUMX, and PUE; on doubles; off leaves factors")
-	clock := fs.Int("clock", 0, "CPU clock `<MHz>`: 20, 24, 32, or 40; 0 uses config/units.yaml")
-	conn := fs.String("connect", "", "override Connect with `<mode>`, for example SLOW-0x11")
+	fs, d, out, xdfPath, fullPath, modelPath, labelsPath, scale, conn, clock := newGenerate()
 	imgPath, img, err := image(fs, args)
 	if err != nil {
 		return err
@@ -205,10 +219,15 @@ func writeXDF(path, imgPath string, img []byte, maps []record.Map, cats *model.C
 	return nil
 }
 
+func newProbe() (fs *pflag.FlagSet, d locate.Defs, maps *bool) {
+	fs = cli.NewFlagSet("me7info", "probe", "[flags] <image.bin>", "")
+	d = locate.Flags(fs)
+	maps = fs.Bool("maps", false, "also count the calibration maps generate would write to the XDF")
+	return
+}
+
 func cmdProbe(args []string) error {
-	fs := cli.NewFlagSet("me7info", "probe", "[flags] <image.bin>", "")
-	d := locate.Flags(fs)
-	maps := fs.Bool("maps", false, "also count the calibration maps generate would write to the XDF")
+	fs, d, maps := newProbe()
 	imgPath, img, err := image(fs, args)
 	if err != nil {
 		return err
@@ -271,13 +290,19 @@ func cmdProbe(args []string) error {
 	return nil
 }
 
+func newPlace() (fs *pflag.FlagSet, out *string) {
+	fs = cli.NewFlagSet("me7info", "place", "[flags] <ref.json> <ref.bin> <dst.bin>", "")
+	out = fs.StringP("output", "o", "-", "model output `<file>`, - for stdout")
+	return
+}
+
 func cmdPlace(args []string) error {
-	fs := cli.NewFlagSet("me7info", "place", "[flags] <ref.json> <ref.bin> <dst.bin>", "")
-	out := fs.StringP("output", "o", "-", "model output `<file>`, - for stdout")
+	fs, out := newPlace()
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
 	if fs.NArg() != 3 {
+		fs.Usage()
 		return fmt.Errorf("place wants a model and two images")
 	}
 	raw, err := os.ReadFile(fs.Arg(0))

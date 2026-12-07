@@ -54,6 +54,8 @@ type Options struct {
 	All bool
 	// NoThrottle keeps the requested sample rate when a watched column is high.
 	NoThrottle bool
+	// Quiet skips the startup line (variable count and target rate).
+	Quiet bool
 }
 
 // Run loads the .ecu definition, then dials the port and samples.
@@ -129,13 +131,14 @@ func Run(ctx context.Context, opt Options, dial func() (kwp.Port, error), w io.W
 		ecuName = "ecu"
 	}
 	note := identNote(f)
+	if sps < 1 || sps > 50 {
+		return fmt.Errorf("samples per second %d wants 1..50", sps)
+	}
+	opt.startLine(len(cols), sps)
 
 	// Ident-only: connect + header, no handler / samples.
 	if opt.Count == 0 {
 		return writeCSVHeader(w, opt, ecuName, sps, 10400, "HM0", note, cols)
-	}
-	if sps < 1 || sps > 50 {
-		return fmt.Errorf("samples per second %d wants 1..50", sps)
 	}
 
 	logBaud := 10400
@@ -687,6 +690,13 @@ func (opt Options) warnFastReqs(n, dataBytes int) {
 		return
 	}
 	opt.warn("%d data bytes need %d handler requests; each extra request adds a gap, so the sample will lag", dataBytes, n)
+}
+
+func (opt Options) startLine(n, sps int) {
+	if opt.Quiet {
+		return
+	}
+	opt.warn("%d variables at %d samples/s", n, sps)
 }
 
 func (opt Options) warn(format string, args ...any) {

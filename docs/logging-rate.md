@@ -11,7 +11,8 @@ your achieved rate depends on how many bytes you pull and how scattered they are
 | Stock `0x23` | `SafeOnly`, `--safe`, or Session 0x86 refused | 10400 | about **2–5 samples/s** for a few variables |
 | RAM handler (`0xBE`) | `.ecu` has `Session = 0x86` (default) | LogSpeed, usually **56000** | about **20 samples/s** easily for a modest set |
 
-`SamplesPerSecond` in the cfg (or `-s`) is a scheduler target from 1 to 50. If
+`SamplesPerSecond` in the cfg (or `-s`) is a scheduler target from 1 to 50.
+Startup prints that target and the variable count. `-q` omits the line. If
 each sample costs more wall time than `1/SPS`, the log falls behind and TIME
 gaps grow. The logger does not drop the request mid-flight.
 

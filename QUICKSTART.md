@@ -27,7 +27,9 @@ A K-line cable and the stock bin for your ECU.
    me7logger typical.cfg
    ```
 
-   The CSV is `logs/typical_<date>_<time>.csv`. A single cable is used.
+   The CSV is `logs/typical_<date>_<time>.csv`. Stderr shows how many
+   variables will be logged and the target rate. `-q` omits that line.
+   A single cable is used.
    `me7logger usb` lists them when you have more than one (`--usb N` or
    `-p`). Add `--no-echo` when the cable does not echo TX onto RX.
 

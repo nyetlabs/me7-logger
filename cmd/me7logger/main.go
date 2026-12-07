@@ -28,32 +28,15 @@ var errUsage = errors.New("usage")
 // errAlreadyReported means the user-facing text is already on stderr.
 var errAlreadyReported = errors.New("already reported")
 
+const usageText = `Usage:
+  me7logger usb                  list FTDI/CH340 cables
+  me7logger [flags] <config.cfg> log RAM to CSV
+`
+
 const helpDetail = `
-Sample RAM over KWP2000 and write CSV. Does not write flash or EEPROM.
-
-Requires a cfg with ECUCharacteristics pointing at a .ecu from
-me7info generate. See examples/. A flash bin is not accepted here; regenerate the .ecu
-when Connect, Session/SafeOnly, LogSpeed, or measurements change
-(including --5120 on me7info). The .ecu is the full measurement
-list. A cfg with no channels logs @Typical. @Boost in the cfg, or
--g Boost, adds channels. --one reads one sample and stops.
---all logs every measurement, the same as @All. Some images fit;
-a long measurement list does not (handler address table is 1024 bytes).
---no-throttle keeps the sample rate when perffilt_w is high. The warning
-at 90% still prints. At 95% the rate halves, down to 1 sample per second.
-
-Default path matches ME7Logger when the .ecu has Session 0x86: LogSpeed
-(usually 56000), embedded RAM handler (log/logger/handler/),
-sample with 0xBE. SafeOnly=yes in the .ecu (or --safe) uses stock 0x23
-at 10400. -b overrides LogSpeed. --session overrides .ecu Session.
--v / -vv / -vvv increase stderr detail (connect, baud, handler install).
-Connect comes from the .ecu; there is no --connect flag.
--c 0 is connect/ident only; omit -c to run until Ctrl-C.
-
-Commands:
-  usb   list FTDI/CH340 cables (index type description serial); no connect
-
-Port: -p/--port path, or --usb N from usb, or the sole listed cable.
+  cfg        ECUCharacteristics is a .ecu from me7info generate, not a bin
+  channels   none logs @Typical. @Name in the cfg, or -g Name
+  rate       startup prints the count and the target. 90% warns, 95% halves it
 `
 
 func main() {
@@ -75,7 +58,10 @@ func main() {
 }
 
 func run(args []string) error {
-	fs := cli.NewFlagSet("me7logger", "", "[flags] <config.cfg> | usb", helpDetail)
+	fs := cli.NewFlagSet("me7logger", "", "[flags] <config.cfg>", helpDetail)
+	fs.Usage = func() {
+		fmt.Fprintf(os.Stderr, "%s\nFlags:\n%s%s", usageText, fs.FlagUsages(), helpDetail)
+	}
 	port := fs.StringP("port", "p", "", "serial `<port>`, for example /dev/cu.usbserial or COM3")
 	usbIdx := fs.Int("usb", 0, "USB device `<index>` from `me7logger usb` (sole cable if omitted)")
 	sps := fs.IntP("sps", "s", 0, "`<samples>` per second, overrides the cfg")
@@ -93,10 +79,11 @@ func run(args []string) error {
 	session := fs.String("session", "", "diagnostic `<session>` override (e.g. 0x86); empty uses .ecu Session, else stock 0x81")
 	safe := fs.Bool("safe", false, "stock 0x23 at 10400; skip RAM handler and LogSpeed switch")
 	noThrottle := fs.Bool("no-throttle", false, "keep the sample rate when CPU load is high")
+	quiet := fs.BoolP("quiet", "q", false, "do not print the variable count and sample rate")
 	verbose := fs.CountP("verbose", "v", "increase stderr verbosity (-v / -vv / -vvv)")
 
 	if len(args) == 0 {
-		fs.Usage()
+		fmt.Fprintf(os.Stderr, "%s\nFlags:\n%s", usageText, fs.FlagUsages())
 		return errUsage
 	}
 	if len(args) == 1 {
@@ -170,7 +157,7 @@ func run(args []string) error {
 		Cfg: cfg, MyECU: myECU, SPS: *sps, Baud: *baud, Count: sampleCount,
 		NoEcho: *noEcho, Session: sessionKind, Safe: *safe,
 		AbsTime: *absTime, Align: *align, NoHeader: *noHeader, Verbose: *verbose,
-		Groups: splitGroups(*group), All: *all, NoThrottle: *noThrottle,
+		Groups: splitGroups(*group), All: *all, NoThrottle: *noThrottle, Quiet: *quiet,
 	}, func() (kwp.Port, error) {
 		return kwp.Open(name)
 	}, w)

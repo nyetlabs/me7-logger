@@ -360,6 +360,21 @@ func TestSoftContinueForcesStock(t *testing.T) {
 	}
 }
 
+func TestStartLine(t *testing.T) {
+	var buf bytes.Buffer
+	opt := Options{Log: &buf}
+	opt.startLine(12, 10)
+	if !strings.Contains(buf.String(), "12 variables at 10 samples/s") {
+		t.Fatal(buf.String())
+	}
+	buf.Reset()
+	opt.Quiet = true
+	opt.startLine(12, 10)
+	if buf.Len() != 0 {
+		t.Fatal(buf.String())
+	}
+}
+
 func TestVlogLevels(t *testing.T) {
 	var buf bytes.Buffer
 	opt := Options{Verbose: 2, Log: &buf}
