@@ -405,6 +405,9 @@ func TestShippedCatalog(t *testing.T) {
 	if aliases["gangi"] != "Gear" || aliases["wkr_0"] != "IgnitionRetardCyl$1" {
 		t.Fatalf("gangi %q wkr_0 %q", aliases["gangi"], aliases["wkr_0"])
 	}
+	if aliases["mlhfmm_w"] != "MassAirFlowHFMMean" || aliases["mshfm_w"] != "MassAirFlow" {
+		t.Fatalf("mlhfmm_w %q mshfm_w %q", aliases["mlhfmm_w"], aliases["mshfm_w"])
+	}
 	text := string(ab)
 	if !strings.Contains(text, "was SelectedGear") || !strings.Contains(text, "was EngineSpeed") {
 		t.Fatal("rename notes missing")

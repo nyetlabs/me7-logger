@@ -83,6 +83,7 @@ aliases:
   miasrl_w: RequestedTorqueTractionControl
   mifa_w: TorqueDesired
   miszul_w: TorqueForTimingInterventionLimit
+  mlhfmm_w: MassAirFlowHFMMean
   mrfa_w: DriverRequestedRelTorque
   msdk_w: MassAirFlowAtThrottlePlate
   mshfm_w: MassAirFlow
