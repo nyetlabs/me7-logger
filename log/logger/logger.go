@@ -23,7 +23,7 @@ import (
 )
 
 // Options is one logging run. The definition is always the .ecu at MyECU
-// (me7info generate output); the logger does not read a flash bin.
+// (me7info ecu output); the logger does not read a flash bin.
 type Options struct {
 	Cfg   logcfg.File
 	MyECU string
@@ -34,7 +34,7 @@ type Options struct {
 	Count  int
 	NoEcho bool // see kwp.Session.NoEcho
 	// Session overrides File.Session when nonzero (--session). Zero keeps the
-	// .ecu value from generate (also zero means stock 0x81).
+	// .ecu value from me7info ecu (also zero means stock 0x81).
 	Session byte
 	// Safe forces stock 0x23 sampling at 10400 (no handler, no baud switch).
 	Safe bool

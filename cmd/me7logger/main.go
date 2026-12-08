@@ -34,7 +34,7 @@ const usageText = `Usage:
 `
 
 const helpDetail = `
-  cfg        ECUCharacteristics is a .ecu from me7info generate, not a bin
+  cfg        ECUCharacteristics is a .ecu from me7info ecu, not a bin
   channels   none logs @Typical. @Name in the cfg, or -g Name
   rate       startup prints the count and the target. status updates when it changes
              -q omits both. -c 0, -c 1, and --one omit status. 90% warns, 95% halves the rate

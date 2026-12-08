@@ -1,6 +1,6 @@
 # Examples
 
-`me7info generate` writes the `.ecu`. That file is the full measurement list:
+`me7info ecu` writes the `.ecu`. That file is the full measurement list:
 every located name, with its address and scale. These configs only choose
 which of those channels to log. Do not comment lines out of the `.ecu`.
 

@@ -84,7 +84,7 @@ func TestChecksumSlot(t *testing.T) {
 					t.Fatalf("%+v", m.Checksum)
 				}
 			}
-			js, err := canon.MarshalStamped(full, "me7info generate")
+			js, err := canon.MarshalStamped(full, "me7info json")
 			if err != nil {
 				t.Fatal(err)
 			}

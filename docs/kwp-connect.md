@@ -1,10 +1,10 @@
 # KWP connect (ME7)
 
-What `me7info generate` puts in the `.ecu` and how `me7logger` opens the
+What `me7info ecu` puts in the `.ecu` and how `me7logger` opens the
 K-line. Day-to-day steps: [QUICKSTART.md](../QUICKSTART.md). Rates:
 [logging-rate.md](logging-rate.md).
 
-## What generate writes
+## What ecu writes
 
 | Field | Meaning |
 | --- | --- |
@@ -15,7 +15,7 @@ K-line. Day-to-day steps: [QUICKSTART.md](../QUICKSTART.md). Rates:
 | `DoubleSlowCapable` | Firmware can do cluster double-slowinit; **not** auto-`SLOW-0x00` |
 | `Fast` (comment / field) | Hint for `FAST-0xNN`; runtime FAST only if you set `Connect=FAST-*` |
 
-Generate never writes `Connect=SLOW-0x00`. Use `--connect` or edit the `.ecu`
+`ecu` never writes `Connect=SLOW-0x00`. Use `--connect` or edit the `.ecu`
 when the cluster blocks normal slow/fast init (engine stopped for that first
 connect).
 
@@ -28,7 +28,7 @@ Images fall into two slow-table shapes (named by where KWP2000 lives):
 | `kwp11*` | many **8D0**, **06A**, **4B0** ME7.1 | `SLOW-0x11` | `0x01` is KW1281; double slowinit (`SLOW-0x00`) only on this shape |
 | `kwp01*` | **8E0** ME7.5, many **4D1** / **4B0** DQ-class, **022** SoftContinue | `SLOW-0x01` | no `0x11` KWP row |
 
-S11038 (07K external EPROM) has no 5-baud table in the image generate reads, so generate fills `SLOW-0x01` and stays on stock `0x23`.
+S11038 (07K external EPROM) has no 5-baud table in the image `ecu` reads, so `ecu` fills `SLOW-0x01` and stays on stock `0x23`.
 
 Most cars log on the generated prefer address while running. Change Connect
 only when sync/keywords fail.
@@ -40,7 +40,7 @@ the ECU compares all 8 bits.
 
 Standard 25 ms wake-up is widely accepted. The ECU still filters the
 **physical target** in the StartCommunication frame: wrong target → silent
-timeout (no reply). Generate’s fast hint is usually `0x10` or `0x01` by
+timeout (no reply). The fast hint is usually `0x10` or `0x01` by
 family; if prefer slow fails, try the listed `FAST-0xNN` (often `FAST-0x10`).
 
 ## SoftContinue and level-3 SecurityAccess
@@ -49,7 +49,7 @@ On SoftContinue layouts, `0x86` (and sometimes `0x85`) is gated by KWP
 `0x27`. The logger requests seed mode `0x03`, sends key mode `0x04`, then
 retries `0x86`.
 
-- Key is **seed + `SecurityAdd`** (from the flash). Generate fills `SecurityAdd`
+- Key is **seed + `SecurityAdd`** (from the flash). `ecu` fills `SecurityAdd`
   when it can; the usual corpus value is **`0xA05B`**.
 - Wrong key → NRC **`0x37`** delay. Clear with a flasher **bootmode** path;
   power cycle alone often does not.
@@ -67,7 +67,7 @@ flash — regenerate and check the `.ecu`; unlock may need a manual
 When the instrument cluster blocks prefer slow and fast:
 
 ```bash
-me7info generate --connect SLOW-0x00 image.bin
+me7info ecu --connect SLOW-0x00 image.bin
 ```
 
 RPM must be zero for that first connect; start the engine after logging

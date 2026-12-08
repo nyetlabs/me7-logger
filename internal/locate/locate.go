@@ -1,5 +1,5 @@
 // Package locate registers the definition-file flags and writes the full
-// located model. generate, probe, and corpus share them.
+// located model. The image commands, probe, and corpus share them.
 package locate
 
 import (
@@ -18,7 +18,7 @@ import (
 	"go.nyet.org/me7-logger/record"
 )
 
-// Defs are the definition file flags shared by generate, probe, and corpus.
+// Defs are the definition file flags shared by the image commands, probe, and corpus.
 type Defs struct {
 	Core, Names, Meas, MapPath, Alias *string
 }

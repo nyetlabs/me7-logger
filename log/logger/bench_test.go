@@ -31,7 +31,7 @@ import (
 //	ME7_BENCH_LATENCY   — milliseconds. On darwin a number is applied (IOSSDATALAT).
 //	                      Elsewhere it only labels the log; set the driver timer yourself.
 //
-// Always: ORI bin → me7info generate → prefer or fast. No committed .ecu.
+// Always: ORI bin → me7info ecu → prefer or fast. No committed .ecu.
 
 func TestBenchPreferSafe(t *testing.T) {
 	benchRequired(t)

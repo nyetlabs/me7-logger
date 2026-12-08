@@ -5,15 +5,16 @@ A K-line cable and the stock bin for your ECU.
 1. Write the logging file from the stock bin. Use your own bin.
 
    ```bash
-   me7info generate stock.bin
+   me7info ecu stock.bin
    ```
 
-   That writes `ecus/stock.ecu` and `stock.xdf`.
+   That writes `stock.ecu` in the working directory. `me7info xdf stock.bin`
+   writes `stock.xdf` there. `me7info -F ecu,xdf stock.bin` writes both.
 
-   Generate the modified bin when the tune is a 5120 mbar MAP and the code
-   is unchanged (`me7info generate modified.bin`). The check reads `PUE`,
+   Run `ecu` on the modified bin when the tune is a 5120 mbar MAP and the code
+   is unchanged (`me7info ecu modified.bin`). The check reads `PUE`,
    `PUMN`, and `PUMX` in that file (`--5120 auto` is the default). If that
-   tune's code changed, generate the stock bin with `--5120 on`. Map and
+   tune's code changed, run `me7info ecu --5120 on` on the stock bin. Map and
    measurement finds on the modified bin can be wrong.
 
 2. Copy [examples/typical.cfg](examples/typical.cfg) into your own directory
@@ -35,8 +36,9 @@ A K-line cable and the stock bin for your ECU.
    `me7logger usb` lists them when you have more than one (`--usb N` or
    `-p`). Add `--no-echo` when the cable does not echo TX onto RX.
 
-If it does not connect (no sync), stop the engine, regenerate with
-`--connect SLOW-0x00`, and start the engine after logging has started. Or
-set `Connect=FAST-0x10` when the `.ecu` comment lists that target.
+If it does not connect (no sync), stop the engine and run
+`me7info ecu --connect SLOW-0x00 stock.bin`. Start the engine after
+logging has started. Or set `Connect=FAST-0x10` when the `.ecu` comment
+lists that target.
 [docs/kwp-connect.md](docs/kwp-connect.md). Rates:
 [docs/logging-rate.md](docs/logging-rate.md).

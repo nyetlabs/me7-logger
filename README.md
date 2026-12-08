@@ -16,12 +16,15 @@ Neither program writes flash or EEPROM. `me7info` never opens a serial port.
 ```mermaid
 flowchart LR
   ecu[(ECU flash)] -->|your flash tool| bin[image.bin]
-  bin --> gen["me7info generate"]
-  gen --> ecufile[ecus/image.ecu]
-  gen --> xdf["image.xdf<br/>tuner maps"]
-  gen -.->|--full-xdf| full["image-full.xdf<br/>every located map"]
-  gen -.->|--labels| labels["labels.tsv<br/>Ghidra labels"]
-  xdf --> tp[TunerPro]
+  bin --> ecucmd["me7info ecu"]
+  bin --> xdfcmd["me7info xdf"]
+  ecucmd --> ecufile[image.ecu]
+  xdfcmd --> xdffile["image.xdf<br/>tuner maps"]
+  bin -.-> fullcmd["me7info full"]
+  fullcmd -.-> full["image-full.xdf<br/>every located map"]
+  bin -.-> labcmd["me7info labels"]
+  labcmd -.-> labels["image.tsv<br/>Ghidra labels"]
+  xdffile --> tp[TunerPro]
   full --> tp
   ecufile --> cfg["typical.cfg<br/>@Typical"]
   ecufile --> log["me7logger"]
@@ -32,8 +35,8 @@ flowchart LR
 ```
 
 1. Read the flash image from the ECU with a flash tool. These programs don't read flash.
-2. `me7info generate image.bin` writes `ecus/image.ecu` (Connect, Session or SafeOnly, LogSpeed, measurements), plus `image.xdf` beside the image when it locates calibration maps. Use the stock bin. A 5120 mbar tune whose code is unchanged is the case for the modified bin ([QUICKSTART.md](QUICKSTART.md)).
-3. Copy [examples/typical.cfg](examples/typical.cfg) into your own directory and point `ECUCharacteristics` in that copy at `ecus/image.ecu`. Leave `examples/` unchanged. With no channel lines it logs `@Typical`. The `.ecu` is the full measurement list. A cfg chooses channels (`@Boost`, or a Bosch name). `-g Fuel` adds a group for one run.
+2. `me7info ecu image.bin` writes `image.ecu` in the working directory (Connect, Session or SafeOnly, LogSpeed, measurements). `me7info xdf image.bin` writes `image.xdf` there. `me7info -F ecu,xdf image.bin` writes both from one scan. Nothing is written beside the bin. Use the stock bin. A 5120 mbar tune whose code is unchanged is the case for the modified bin ([QUICKSTART.md](QUICKSTART.md)).
+3. Copy [examples/typical.cfg](examples/typical.cfg) into your own directory and point `ECUCharacteristics` in that copy at `image.ecu`. Leave `examples/` unchanged. With no channel lines it logs `@Typical`. The `.ecu` is the full measurement list. A cfg chooses channels (`@Boost`, or a Bosch name). `-g Fuel` adds a group for one run.
 4. `me7logger typical.cfg` (sole USB cable, or `--usb N` / `-p PORT`)
    writes `logs/typical_<date>_<time>.csv` until Ctrl-C (`--tag` optional; `-o` appends / `-o -` stdout).
    `Session=0x86` allows the embedded RAM handler at LogSpeed; `SafeOnly=yes` (or `--safe`) stays on stock `0x23` at 10400.
@@ -44,7 +47,7 @@ Do not copy or log against files under `testdata/`. They are internal parity fix
 
 Steps: [QUICKSTART.md](QUICKSTART.md). Sample configs: [examples/](examples/).
 
-## What `me7info generate` does
+## What an image command does
 
 ```mermaid
 flowchart TD
@@ -53,7 +56,7 @@ flowchart TD
   id --> sigs["Map signatures<br/>config/mapsigs.d/"]
   needles --> items["Measurements<br/>RAM addresses, conversions"]
   sigs --> maps["Calibration maps<br/>addresses, axes"]
-  items --> ecuw[".ecu writer"] --> ecufile[ecus/image.ecu]
+  items --> ecuw[".ecu writer"] --> ecufile["image.ecu<br/>working directory"]
   maps --> xdfw["xdfkit<br/>model, .xdf writer"]
   cats["config/categories.json<br/>tuner names, categories"] --> xdfw
   xdfw --> xdf[image.xdf]
@@ -62,8 +65,9 @@ flowchart TD
 
 - Measurements are found by masked byte patterns ("needles") and a few decoded instructions, not by disassembling the whole image.
 - Each Bosch map name and the bytes that locate it are a row in `config/mapsigs.d/` (layout-scoped shards, first hit wins). A RAM address other rows splice is a row in `config/signatures.yaml`.
-- `image.xdf` holds the maps named in `config/categories.json`, filed under its categories, plus the maps at their axis addresses. `--full-xdf` writes every located map, with the rest under `Other`.
-- `--labels labels.tsv` writes the `addr`, `name`, `size`, `comment` TSV for ME7 Ghidra label import: needle function entries (0x800000 plus the file offset), the `.ecu` RAM items, and each named map body and axis. A needle with several entries is `NAME_ADDR`. See [docs/ghidra/](docs/ghidra/).
+- `me7info ecu` writes `image.ecu`. `me7info xdf` writes `image.xdf`: the maps named in `config/categories.json`, filed under its categories, plus the maps at their axis addresses. `me7info full` writes `image-full.xdf`, every located map, with the rest under `Other`. Each command writes one file. `-F ecu,xdf` writes each named format from one scan. Defaults are the working directory.
+- `me7info labels` writes `image.tsv`, the `addr`, `name`, `size`, `comment` TSV for ME7 Ghidra label import: needle function entries (0x800000 plus the file offset), the `.ecu` RAM items, and each named map body and axis. A needle with several entries is `NAME_ADDR`. See [docs/ghidra/](docs/ghidra/).
+- `me7info json` writes `image.json`, the full located model.
 - `me7info probe image.bin` reports what was found without writing files. With `--maps`, it also prints how many maps each XDF would hold, and any axis constant it couldn't turn into an axis-point curve.
 - `--5120 auto` reads located PUMN, PUMX, and PUE. The stock conversion is the mbar scale for that cell. When the doubled value is inside 400–1200 mbar and the stock value is outside it, every mbar factor is doubled. `on` doubles them. `off` leaves them.
 

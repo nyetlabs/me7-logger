@@ -12,5 +12,5 @@ user definitions. They are deprecated for any use outside parity testing.
   `ecu-corpus` is empty or unavailable. See [bench/README.md](bench/README.md).
 - `local/` — gitignored working copies (CSV, local `.ecu`, scratch).
 
-Run `me7info generate` on an original (ORI) flash image from your own ECU.
+Run `me7info ecu` on an original (ORI) flash image from your own ECU.
 See [QUICKSTART.md](../QUICKSTART.md).

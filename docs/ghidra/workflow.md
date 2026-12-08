@@ -6,9 +6,9 @@ are local; see [README.md](README.md).
 ## Before a mapsig or byte probe
 
 1. Ensure the image is in the headless Ghidra project (init if missing).
-2. Import labels from `me7info generate --labels` for that stem (or rebuild
+2. Import labels from `me7info labels` for that stem (or rebuild
    the TSV if a measurement the finder needs is missing). Locate Labels runs
-   that generate when `me7info` is installed.
+   `labels` when `me7info` is installed.
 3. Only then probe bytes, twin a call, or decompile to close a name.
 
 ## Decompile once
@@ -39,8 +39,8 @@ Read saved C and notes before another probe.
 ## Prefer labeled C
 
 When Connect, Session, or a map body is in question, labeled decompilation
-wins over ME7Info oracle comments. A generate-vs-oracle Connect difference is
-a hint at most.
+wins over ME7Info oracle comments. A difference between an `ecu` Connect
+line and an oracle comment is a hint at most.
 
 ## Leave durable exports
 

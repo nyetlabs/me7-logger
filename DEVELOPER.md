@@ -17,13 +17,13 @@ flowchart LR
   end
   exe -.->|Ghidra decompile| port[ported finders]
   port --> cfg[config/*.yaml]
-  bin --> gen[me7info generate]
+  bin --> gen["me7info ecu, xdf, full, json, labels"]
   cfg --> gen
   cats -->|make corpus-bump copies| cfg
   def -->|"make -C publish"| packs["IMAGE-DATE.zip, IMAGE-tuner.xdf"]
   cats -->|"make -C publish"| packs
   gen -->|xdf.Model| kit[xdfkit model + XDF writer]
-  gen --> out[.ecu + tuner .xdf, --full-xdf, --labels]
+  gen --> out["cwd: .ecu, .xdf, -full.xdf, .json, .tsv"]
   kit --> out
   out --> log[me7logger] --> csv[CSV]
   bin --> par[me7parity]
@@ -54,7 +54,7 @@ The measurement mark is every stage name and every benchmark name in `testdata/p
 
 ## Design
 
-`me7info` (`generate`, `probe`, `place`), `me7parity` (the report, plus `onboard` and `corpus`), and `me7logger` share one Go module. `me7parity` reads `testdata/parity` and is not in the release. `generate` locates items in the image as `record.Item` and `record.Map`. The `.ecu` writer reads those (Connect, Session or SafeOnly, LogSpeed, measurements; `--5120` / clock apply here). `me7logger` reads that `.ecu` (cfg `ECUCharacteristics` + `my_` overlay) and expands `@` groups from `config/groups.yaml` onto those items after the overlay. Group membership is not stored in the `.ecu`. It does not take a flash bin. `xdf.Model` converts the maps to an xdfkit model (file offsets, provenance origin `auto`). A cell and each axis take the DAMOS or A2L conversion for that name, role (cells, X, or Y), and storage width when those defs agree (`config/units.yaml`). A `_1_A` name with no sample takes the `_0_A` scale for that role and width. A clock name takes the factor for the image clock from `config/units.yaml`. A name those files do not agree on stays factor 1. xdfkit files the model with `Tuner` or `Categorize` and writes the XDF. `parity` reads the corpus definitions with xdfkit `canon` and `model`. me7-logger imports xdfkit; xdfkit never imports me7-logger.
+`me7info` (`ecu`, `xdf`, `full`, `json`, `labels`, `probe`, `place`), `me7parity` (the report, plus `onboard` and `corpus`), and `me7logger` share one Go module. `me7parity` reads `testdata/parity` and is not in the release. The image commands locate items in the image as `record.Item` and `record.Map`. The `.ecu` writer reads those (Connect, Session or SafeOnly, LogSpeed, measurements; `--5120` / clock apply here). `me7logger` reads that `.ecu` (cfg `ECUCharacteristics` + `my_` overlay) and expands `@` groups from `config/groups.yaml` onto those items after the overlay. Group membership is not stored in the `.ecu`. It does not take a flash bin. `xdf.Model` converts the maps to an xdfkit model (file offsets, provenance origin `auto`). A cell and each axis take the DAMOS or A2L conversion for that name, role (cells, X, or Y), and storage width when those defs agree (`config/units.yaml`). A `_1_A` name with no sample takes the `_0_A` scale for that role and width. A clock name takes the factor for the image clock from `config/units.yaml`. A name those files do not agree on stays factor 1. xdfkit files the model with `Tuner` or `Categorize` and writes the XDF. `parity` reads the corpus definitions with xdfkit `canon` and `model`. me7-logger imports xdfkit; xdfkit never imports me7-logger.
 
 `me7info place` and `--5120`: [README.md](README.md). Which bin to pass: [QUICKSTART.md](QUICKSTART.md).
 
@@ -76,7 +76,7 @@ Flags use pflag (`internal/cli`): a long name takes two hyphens (`--names`), its
 
 `signatures.yaml` and the selected `mapsigs.d/` shards run top to bottom (common first, then the block's list), RAM first, and the first row that hits fills a name. Prepended axis counts become rows and columns only when they account for every byte up to the body; never invent a count of 1. Only named maps reach the XDF.
 
-`config/categories.json` is the corpus `categories.json` (xdfkit `docs/corpus.md`), copied by `make corpus-bump`; a test fails when they differ. It files each XDF map under a category. The tuner XDF holds only its names plus the maps at their axis addresses; `--full-xdf` holds every named map, with the rest under `Other`. `--model` writes that full model as JSON for the corpus (`publish/README.md`). The model checksum is the ME7Sum slot for the image family. ME71 is ME7.1. A family with no row leaves it unset. Corpus `--submit` sets the same field from the bin (`docs/parity.md`).
+`config/categories.json` is the corpus `categories.json` (xdfkit `docs/corpus.md`), copied by `make corpus-bump`; a test fails when they differ. It files each XDF map under a category. The tuner XDF holds only its names plus the maps at their axis addresses; `me7info full` holds every named map, with the rest under `Other`. `me7info json` writes that full model as JSON for the corpus (`publish/README.md`). The model checksum is the ME7Sum slot for the image family. ME71 is ME7.1. A family with no row leaves it unset. Corpus `--submit` sets the same field from the bin (`docs/parity.md`).
 
 Maps / axes sizing:
 
@@ -145,7 +145,7 @@ Framing in `log/kwp`:
 Session and Connect (developer rules):
 
 - Needle `diag_session_86` locates StartDiagnosticSession `0x81`/`0x85`/`0x86`.
-  When it hits, generate writes `Session=0x86`. Absent needle writes
+  When it hits, `ecu` writes `Session=0x86`. Absent needle writes
   `SafeOnly=yes` (no Session line). `--session` overrides Session only.
 - Needle `diag_session_soft` writes `SoftContinue=yes` and `SecurityAdd`
   (VAG key table +0x160; corpus usually `0xA05B`). Logger: Kind → retry `0x81`
@@ -158,7 +158,7 @@ Session and Connect (developer rules):
   S11038 is `SLOW-0x01` ([docs/kwp-connect.md](docs/kwp-connect.md)).
 - Ghidra labeled decompilation is authoritative for Connect/Session, not ME7Info
   oracle `.ecu` comments ([docs/ghidra/](docs/ghidra/)).
-- Generate never emits `Connect=SLOW-0x00`. It may set `DoubleSlowCapable` when
+- `ecu` never writes `Connect=SLOW-0x00`. It may set `DoubleSlowCapable` when
   the slow table has KW1281 at `0x01` and KWP at prefer. Cluster need is
   vehicle-side — force via `--connect` / `.ecu` edit ([QUICKSTART.md](QUICKSTART.md)).
 - With `Session=0x86`, `me7logger` negotiates LogSpeed (56000 → `0x10 0x86`

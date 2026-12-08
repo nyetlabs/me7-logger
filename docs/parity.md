@@ -11,7 +11,7 @@
 
 Do not ship or recommend `testdata/` to end users. The tree is internal
 parity only. The measurement mark is every stage name and every benchmark
-name, once each. Connect comments are not. Users run `me7info generate` on
+name, once each. Connect comments are not. Users run `me7info ecu` on
 their own ORI bin.
 
 ## Report

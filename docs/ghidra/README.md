@@ -15,7 +15,7 @@ not ME7Info oracle Connect comments or binutils disassembly.
 
 | Artifact | Role |
 | --- | --- |
-| `me7info generate --labels` TSV | Function entries, RAM, and maps. `me7info function` and `me7info caller` are entries |
+| `me7info labels` TSV | Function entries, RAM, and maps. Comment values are "me7info function" and "me7info caller" |
 | Saved decompilation (one address per file) | Authoritative read; do not re-decompile that address |
 | Stem notes | `function` / `rejected` / `donor` lines that would otherwise be re-probed |
 

@@ -37,7 +37,7 @@ Checkout paths for the toolkit stay in local agent rules.
 - Family finders live in the ME7Info decompilation tree as uncompiled `unused/`
   sources (typed harness is separate). Walk that finder in order for the miss.
 - A finder that names a measurement (`nmot`, `rl`, `tmot`, …) uses that **RAM
-  word**. Take the address from labels (from `generate --labels` / the image
+  word**. Take the address from labels (from `me7info labels` / the image
   `.ecu`), then xref or immediate search to the call.
 
 ## What not to trust
