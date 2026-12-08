@@ -85,6 +85,14 @@ func benchDrop56000(t *testing.T, s *kwp.Session) {
 	_ = s.End()
 }
 
+// benchFinish is deferred at connect, before the handler restore, so 0x82
+// runs once after the distributor is put back.
+func benchFinish(t *testing.T, p kwp.Port, s *kwp.Session) {
+	t.Helper()
+	benchDrop56000(t, s)
+	_ = p.Close()
+}
+
 // benchSettle waits out the post-session gap so the next init is not a false timeout.
 func benchSettle(t *testing.T) {
 	t.Helper()
@@ -109,8 +117,8 @@ func benchOpt(t *testing.T) Options {
 }
 
 // benchHandler raises LogSpeed, installs the handler, and writes fast arrays.
-// stop restores the handler, then drops 56000 when it was raised. On failure
-// before return, stop already ran.
+// stop restores the distributor. The caller defers benchFinish first so 0x82
+// runs once after that restore.
 func benchHandler(t *testing.T, s *kwp.Session, p kwp.Port, f *ecu.File, blocks []block) (baud int, reqs []fastReq, stop func()) {
 	t.Helper()
 	opt := benchOpt(t)
@@ -118,32 +126,20 @@ func benchHandler(t *testing.T, s *kwp.Session, p kwp.Port, f *ecu.File, blocks 
 	if err != nil {
 		t.Fatal(err)
 	}
-	raised := false
 	if baud == 56000 {
-		var ok bool
-		ok, err = raise56000(s, p, opt)
+		ok, err := raise56000(s, p, opt)
 		if err != nil {
 			t.Fatal(err)
 		}
-		raised = ok
 		if !ok {
 			baud = 10400
 		}
 	}
-	drop := func() {
-		if raised {
-			benchDrop56000(t, s)
-		}
-	}
 	inst, err := installHandler(s, opt)
 	if err != nil {
-		drop()
 		t.Fatalf("install: %v", err)
 	}
-	stop = func() {
-		_ = inst.restore(s)
-		drop()
-	}
+	stop = func() { _ = inst.restore(s) }
 	reqs, _, err = planFast(blocks)
 	if err != nil {
 		stop()
@@ -198,7 +194,7 @@ func benchPlan(t *testing.T, f *ecu.File) ([]block, []csvlog.Col) {
 func benchPreferSample(t *testing.T, port string, f *ecu.File, name string) {
 	t.Helper()
 	p, s := benchConnect(t, port, f, name)
-	defer p.Close()
+	defer benchFinish(t, p, s)
 	s.Pace()
 	if data, err := s.ReadECUIdentification(0x9B); err != nil {
 		t.Logf("0x1A 9B: %v", err)
@@ -261,7 +257,7 @@ func benchTypical(t *testing.T, f *ecu.File) ([]block, []csvlog.Col) {
 func benchRate(t *testing.T, port string, f *ecu.File, name string, safe bool, sps, n int, blocks []block, cols []csvlog.Col) {
 	t.Helper()
 	p, s := benchConnect(t, port, f, name)
-	defer p.Close()
+	defer benchFinish(t, p, s)
 	take := func(vals []float64, scratch []byte) error { return sample(s, blocks, vals, scratch) }
 	baud := 10400
 	mode := "HM0"
@@ -308,7 +304,7 @@ func benchRate(t *testing.T, port string, f *ecu.File, name string, safe bool, s
 func benchFastSample(t *testing.T, port string, f *ecu.File, name string) {
 	t.Helper()
 	p, s := benchConnect(t, port, f, name)
-	defer p.Close()
+	defer benchFinish(t, p, s)
 	blocks, cols := benchPlan(t, f)
 	baud, reqs, stop := benchHandler(t, s, p, f, blocks)
 	defer stop()
@@ -330,7 +326,7 @@ func TestBenchPhases(t *testing.T) {
 func benchPhases(t *testing.T, port string, f *ecu.File, name string) {
 	t.Helper()
 	p, s := benchConnect(t, port, f, name)
-	defer p.Close()
+	defer benchFinish(t, p, s)
 	if runtime.GOOS == "darwin" && os.Getenv("ME7_BENCH_LATENCY") != "" {
 		defer func() { _ = applyBenchLatency(p, 16*time.Millisecond) }()
 	}

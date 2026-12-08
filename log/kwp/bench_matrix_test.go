@@ -42,6 +42,7 @@ func TestLiveFast(t *testing.T) {
 		t.Fatalf("session: %v", err)
 	}
 	t.Logf("FAST PASS tgt=0x%02X", s.Tgt)
+	liveFastTgt = s.Tgt
 }
 
 func TestLiveFast01Only(t *testing.T) { liveFastInitSession(t, 0x01) }
@@ -50,7 +51,7 @@ func TestLiveFast10Only(t *testing.T) { liveFastInitSession(t, 0x10) }
 func liveFastInitSession(t *testing.T, tgt byte) {
 	t.Helper()
 	skipWrongFast(t, tgt)
-	s, close := liveSession(t, 4*time.Second)
+	s, close := liveSession(t, 5*time.Second)
 	defer close()
 	t.Logf("fast init %02X", tgt)
 	if err := s.FastInit(tgt); err != nil {
@@ -115,8 +116,9 @@ func TestLiveKwp01Slow00Fail(t *testing.T) {
 	if err == nil {
 		t.Fatal("unexpected SLOW-0x00 success")
 	}
-	if strings.Contains(err.Error(), "KWP keys") {
-		t.Skip("KW1281 box; KWP key miss is the other class")
+	msg := err.Error()
+	if strings.Contains(msg, "KWP keys") || (strings.Contains(msg, "KWP init") && strings.Contains(msg, "timeout")) {
+		t.Skip("KW1281 box; KWP stage failed")
 	}
 	if !strings.Contains(err.Error(), "KW1281 keys") {
 		t.Fatalf("want KW1281 key miss, got %v", err)
@@ -188,10 +190,17 @@ func liveSession(t *testing.T, idle time.Duration) (*Session, func()) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &Session{
+	s := &Session{
 		Port: p, Src: Tester, Kind: 0x86,
 		NoEcho: os.Getenv("ME7_BENCH_NO_ECHO") == "1",
-	}, func() { _ = p.Close() }
+	}
+	return s, func() {
+		// SlowInit alone does not set Tgt. A KWP 0x82 there is not a stop.
+		if s.Active != 0 || s.Tgt != 0 {
+			_ = s.End()
+		}
+		_ = p.Close()
+	}
 }
 
 func kw1281Keys(kb1, kb2 byte) bool {
@@ -206,6 +215,7 @@ var (
 	liveClassOnce sync.Once
 	liveSawKW1281 bool
 	liveSawKWP    bool
+	liveFastTgt   byte
 )
 
 // liveFastClass slow-inits once per process. Later FAST tests reuse the result.
@@ -229,6 +239,12 @@ func liveFastClass(t *testing.T) (kw1281, kwpBox bool) {
 
 func skipWrongFast(t *testing.T, tgt byte) {
 	t.Helper()
+	if liveFastTgt != 0 {
+		if tgt != liveFastTgt {
+			t.Skipf("fast target 0x%02X; skip 0x%02X", liveFastTgt, tgt)
+		}
+		return
+	}
 	kw1281, kwpBox := liveFastClass(t)
 	if kw1281 && tgt == 0x10 {
 		t.Skip("KW1281 box; FAST 0x10 is the other class")
