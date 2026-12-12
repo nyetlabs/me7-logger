@@ -43,7 +43,7 @@ once AS matches.
 ### NefMoto Python assembler
 
 `NefMotoOpenSource/scripts/assemble-eeprom-driver.py` is **not** a general
-C166 assembler (SSC/ST10X EEPROM drivers only). It does not assemble this
+C166 assembler (C167 SSC and F27x XSSC EEPROM drivers only). It does not assemble this
 handler.
 
 ## ECU check

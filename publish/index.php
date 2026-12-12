@@ -1,61 +1,6 @@
 <?php
 $zips = glob(__DIR__.'/*-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9].zip') ?: [];
 
-// make stage passes corpus image names, and --out writes the joined table.
-// A missing row or family fails the publish.
-if (PHP_SAPI === 'cli') {
-	$out = null;
-	$names = [];
-	foreach (array_slice($argv, 1) as $arg) {
-		if (str_starts_with($arg, '--out=')) {
-			$out = substr($arg, 6);
-			continue;
-		}
-		$names[] = $arg;
-	}
-	$corpus = getenv('CORPUS');
-	if ($corpus === false || $corpus === '') {
-		fwrite(STDERR, "CORPUS is unset\n");
-		exit(1);
-	}
-	$vehicles = loadVehicles(__DIR__.'/vehicles.yaml');
-	$families = loadFamilies($corpus.'/corpus.tsv');
-	$missing = 0;
-	foreach ($names as $name) {
-		if (!isset($vehicles[$name])) {
-			fwrite(STDERR, "$name: no vehicle information\n");
-			$missing = 1;
-			continue;
-		}
-		if (familyOf($families, $name) === null) {
-			fwrite(STDERR, "$name: no family in corpus.tsv\n");
-			$missing = 1;
-		}
-	}
-	if ($out !== null) {
-		[$grades, $err] = loadGrades();
-		if ($err !== '') {
-			fwrite(STDERR, "$err\n");
-			exit(1);
-		}
-		$joined = [];
-		foreach ($vehicles as $name => $_) {
-			$cells = joined($name, $vehicles, $families, $grades);
-			if ($cells === null) {
-				fwrite(STDERR, "$name: no family in corpus.tsv\n");
-				$missing = 1;
-				continue;
-			}
-			$joined[$name] = $cells;
-		}
-		if ($missing === 0 && file_put_contents($out, prettyJson($joined)) === false) {
-			fwrite(STDERR, "$out: unwritable\n");
-			exit(1);
-		}
-	}
-	exit($missing);
-}
-
 $notes = [];
 $notesFile = __DIR__.'/vehicles.json';
 if (is_file($notesFile)) {
@@ -63,105 +8,6 @@ if (is_file($notesFile)) {
 	if (is_array($decoded)) {
 		$notes = $decoded;
 	}
-}
-
-function loadVehicles(string $path): array {
-	if (!function_exists('yaml_parse_file')) {
-		fwrite(STDERR, "php yaml extension is required\n");
-		exit(1);
-	}
-	$parsed = yaml_parse_file($path);
-	if (!is_array($parsed)) {
-		fwrite(STDERR, "$path: unreadable\n");
-		exit(1);
-	}
-	$fields = ['engine', 'code', 'vehicle', 'year', 'gearbox', 'market'];
-	$out = [];
-	foreach ($parsed as $name => $row) {
-		if (!is_array($row)) {
-			fwrite(STDERR, "$path: $name: bad entry\n");
-			exit(1);
-		}
-		$cells = array_fill_keys($fields, '');
-		foreach ($row as $key => $value) {
-			if (!is_string($key) || !array_key_exists($key, $cells)) {
-				fwrite(STDERR, "$path: $name: unknown field $key\n");
-				exit(1);
-			}
-			$cells[$key] = is_scalar($value) ? (string)$value : '';
-		}
-		$out[$name] = $cells;
-	}
-	return $out;
-}
-
-function loadFamilies(string $path): array {
-	$lines = file($path, FILE_IGNORE_NEW_LINES);
-	if ($lines === false) {
-		fwrite(STDERR, "$path: unreadable\n");
-		exit(1);
-	}
-	$header = explode("\t", (string)array_shift($lines));
-	$nameCol = array_search('name', $header, true);
-	$famCol = array_search('family', $header, true);
-	if ($nameCol === false || $famCol === false) {
-		fwrite(STDERR, "$path: no name or family column\n");
-		exit(1);
-	}
-	$out = [];
-	foreach ($lines as $line) {
-		if ($line === '') {
-			continue;
-		}
-		$f = explode("\t", $line);
-		$out[$f[$nameCol]] = $f[$famCol] ?? '';
-	}
-	return $out;
-}
-
-function familyOf(array $families, string $name): ?string {
-	$fam = $families[$name] ?? '';
-	if ($fam === '' || $fam === '-') {
-		return null;
-	}
-	return $fam;
-}
-
-function loadGrades(): array {
-	$path = getenv('GRADES');
-	if ($path === false || $path === '' || !is_file($path)) {
-		return [[], 'GRADES is unset'];
-	}
-	$lines = file($path, FILE_IGNORE_NEW_LINES);
-	if ($lines === false) {
-		return [[], "$path: unreadable"];
-	}
-	$out = [];
-	foreach ($lines as $line) {
-		if ($line === '') {
-			continue;
-		}
-		$f = explode("\t", $line);
-		if (count($f) < 4 || $f[0] === '') {
-			return [[], "$path: bad line"];
-		}
-		$out[$f[0]] = [$f[1], $f[2], $f[3]];
-	}
-	return [$out, ''];
-}
-
-function joined(string $name, array $vehicles, array $families, array $grades): ?array {
-	$fam = familyOf($families, $name);
-	if ($fam === null || !isset($vehicles[$name])) {
-		return null;
-	}
-	$v = $vehicles[$name];
-	$g = $grades[$name] ?? ['-', '-', ''];
-	if (($g[2] ?? '') === 'DAMOS') {
-		$g[0] = '-';
-		$g[1] = '-';
-	}
-	return [$fam, $v['engine'], $v['code'], $v['vehicle'], $v['year'], $v['gearbox'], $v['market'], $g[0], $g[1], $g[2]];
 }
 
 // percent is a hit/total cell as a whole percent, "-", or blank.
@@ -173,18 +19,6 @@ function percent(string $frac): string {
 		return '';
 	}
 	return round(100 * $m[1] / $m[2]).'%';
-}
-
-function prettyJson(array $rows): string {
-	$json = json_encode($rows, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-	if ($json === false) {
-		fwrite(STDERR, "vehicles.json: encode failed\n");
-		exit(1);
-	}
-	$json = preg_replace_callback('/^(    )+/m', function (array $m): string {
-		return str_repeat('  ', intdiv(strlen($m[0]), 4));
-	}, $json);
-	return $json."\n";
 }
 
 function note(string $name, array $notes): array {

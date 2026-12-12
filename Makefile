@@ -17,7 +17,7 @@
 #   make parity           build, then run the me7parity report
 #   make corpus           build, then run the me7parity corpus report
 #   make corpus-submit    build, then run me7parity corpus --sumbmit
-#   make -C publish       stage corpus zips in build/publish/stage (needs ../xdfkit)
+#   make -C publish       fetch ecu-shape vehicles.yaml, then stage corpus zips (needs ../xdfkit)
 #
 # Version comes from git tags only. Do not edit a version by hand.
 

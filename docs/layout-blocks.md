@@ -11,7 +11,7 @@ A near match stays in the block. The layout id is the Bosch software number from
 
 `me7parity onboard` does not assign a layout. A new id is an edit to
 `config/layouts.yaml`. Tiers: [tuner-stages.md](tuner-stages.md). Engine codes:
-`publish/vehicles.yaml` when a row exists.
+ecu-shape `vehicles.yaml` when a row exists.
 
 Generate loads `common.yaml` plus the block's shards via `config.SelectMapSigs`,
 and records layout id, block, and shard filenames on `Result`.
@@ -51,4 +51,4 @@ can sit in more than one block.
 Membership is whatever `layouts.yaml` lists; this table is a readable view.
 EPK does not separate blocks. The `datasets.yaml` token is calibration contents,
 not code layout. Letter suffixes without `=` have no engine code in
-`vehicles.yaml` yet. `22m` loads `family` then `22m` (emissions pack anchors).
+ecu-shape `vehicles.yaml` yet. `22m` loads `family` then `22m` (emissions pack anchors).

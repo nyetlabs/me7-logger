@@ -1,7 +1,7 @@
 # Finder order for the blocks in layouts.yaml. Opinion, not a stage.
 # Highest first. Every block is listed once.
 # 2.7T/RS6 codes: files.s4wiki.com/stock/part-numbers.txt.
-# 1.8T codes: publish/vehicles.yaml (compiled from that list plus other
+# 1.8T codes: ecu-shape vehicles.yaml (compiled from that list plus other
 # sources; confirm independently, do not treat as ground truth alone).
 # Block names are needle families (layouts.yaml), not the ID-string token after //
 # in the Bosch banner (datasets.yaml). That token can differ and still sit here.

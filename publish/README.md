@@ -1,8 +1,11 @@
 # Publishing map definitions
 
 - `me7parity corpus --submit` updates corpus JSON.
-- `make` here (or `make -C publish` from the root) runs `me7publish stage` into
-  `build/publish/stage/`.
+- `make` here (or `make -C publish` from the root) downloads
+  [ecu-shape `vehicles.yaml`](https://github.com/nyetlabs/ecu-shape/blob/master/vehicles.yaml)
+  from `master` into `build/publish/vehicles.yaml`, then runs `me7publish stage`
+  into `build/publish/stage/`. `VEHICLES=../ecu-shape/vehicles.yaml` uses that
+  file instead. A failed download fails `make`.
 - `make upload` rsyncs that directory.
 - Converter: local xdfkit build if present, else `xdfkit` on `PATH`.
 
@@ -12,8 +15,10 @@ one zip, `IMAGE-DATE.zip`. Images without a corpus `def` are not staged.
 `index.php` reads the zips and shows per-image columns (ECU, engine, code, year,
 gearbox, market), grouped by vehicle with sortable headers.
 
-- ECU column: corpus family. Other columns: `vehicles.yaml` → `vehicles.json` at
-  stage time.
+- ECU column: corpus family. Engine, code, vehicle, gearbox, and market
+  come from ecu-shape `vehicles.yaml` through `vehicles.json`. A `-0xxx`
+  row covers the other `-0xxx` versions of that part when their engine and
+  code agree. The copied row leaves year blank.
 - Source: definition provenance (`verified`, `DAMOS`, `matched`, `handmade`,
   `detected`; see [docs/parity.md](../docs/parity.md)). Includes images me7info
   cannot score.

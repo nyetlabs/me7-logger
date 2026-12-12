@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strings"
 
 	"go.nyet.org/xdfkit/canon"
@@ -38,7 +39,8 @@ func cmdStage(args []string) error {
 	corpusFlag := fs.String("corpus", "", "ecu-corpus checkout `<dir>` (default CORPUS, else ../ecu-corpus, else ecu-corpus/)")
 	stageDir := fs.String("stage", filepath.Join(root, "build/publish/stage"), "output `<dir>` for zips and vehicles.json")
 	workDir := fs.String("work", filepath.Join(root, "build/publish/work"), "scratch `<dir>`")
-	publishDir := fs.String("publish", filepath.Join(root, "publish"), "publish `<dir>` with vehicles.yaml and index.php")
+	publishDir := fs.String("publish", filepath.Join(root, "publish"), "publish `<dir>` with index.php")
+	vehiclesFlag := fs.String("vehicles", "", "ecu-shape vehicles.yaml `<file>`")
 	data := fs.StringP("data", "d", filepath.Join(root, "testdata/parity"), "parity root `<dir>`")
 	xdfkitFlag := fs.String("xdfkit", "", "xdfkit `<binary>` (default ../xdfkit/build/xdfkit, else PATH)")
 	if err := fs.Parse(args); err != nil {
@@ -53,10 +55,14 @@ func cmdStage(args []string) error {
 	if err != nil {
 		return err
 	}
-	vehicles, err := loadVehicles(filepath.Join(*publishDir, "vehicles.yaml"))
+	if *vehiclesFlag == "" {
+		return fmt.Errorf("--vehicles is required")
+	}
+	vehicles, err := loadVehicles(*vehiclesFlag)
 	if err != nil {
 		return err
 	}
+	expandCommon(corpusNames(c), vehicles)
 	names := c.WithDefs()
 	if err := checkVehicles(c, vehicles, names); err != nil {
 		return err
@@ -156,6 +162,67 @@ func loadVehicles(path string) (map[string]vehicle, error) {
 		}
 	}
 	return out, nil
+}
+
+var commonVersion = regexp.MustCompile(`^0\d{3}$`)
+
+func splitImage(name string) (base, version string, ok bool) {
+	cut := strings.LastIndex(name, "-")
+	if cut <= 0 || cut == len(name)-1 {
+		return "", "", false
+	}
+	return name[:cut], name[cut+1:], true
+}
+
+func corpusNames(c *ecucorpus.Corpus) []string {
+	var names []string
+	for _, name := range c.Names() {
+		fam := c.Family(name)
+		if fam == "" || fam == "-" {
+			continue
+		}
+		names = append(names, name)
+	}
+	return names
+}
+
+// expandCommon copies one agreed -0xxx row onto other -0xxx names of that
+// part. Agreement is engine and code. A blank pair is not a row. Year is
+// left blank.
+func expandCommon(names []string, vehicles map[string]vehicle) {
+	grouped := map[string][]string{}
+	for name, v := range vehicles {
+		base, ver, ok := splitImage(name)
+		if ok && commonVersion.MatchString(ver) && (v.Engine != "" || v.Code != "") {
+			grouped[base] = append(grouped[base], name)
+		}
+	}
+	agreed := map[string]vehicle{}
+	for base, keys := range grouped {
+		sort.Strings(keys)
+		v := vehicles[keys[0]]
+		same := true
+		for _, name := range keys[1:] {
+			o := vehicles[name]
+			if o.Engine != v.Engine || o.Code != v.Code {
+				same = false
+				break
+			}
+		}
+		if same {
+			agreed[base] = v
+		}
+	}
+	for _, name := range names {
+		base, ver, ok := splitImage(name)
+		if _, exists := vehicles[name]; exists || !ok || !commonVersion.MatchString(ver) {
+			continue
+		}
+		if v, ok := agreed[base]; ok {
+			v.Year = ""
+			vehicles[name] = v
+		}
+	}
 }
 
 func checkVehicles(c *ecucorpus.Corpus, vehicles map[string]vehicle, names []string) error {
