@@ -17,9 +17,15 @@ mapsigs:
 - {name: CDTES, anchor: cwkon_b, add: -8}
 - {name: CWMDAPP, anchor: cwkon_b, add: 5}
 - {name: cla_b, pattern: 06030303000303030306060600060306, table: true, add: 1}
+- {name: CLACKLA, anchor: cla_b, add: -61}
 - {name: CLAHSH, anchor: cla_b, add: 0}
 - {name: CLAHSHE, anchor: cla_b, add: 1}
 - {name: CLAHSHE2, anchor: cla_b, add: 2}
+- {name: CLAKORL1, anchor: cla_b, add: 8}
+- {name: CLAKORL2, anchor: cla_b, add: 9}
+- {name: CLAKORL3, anchor: cla_b, add: 10}
+- {name: CLAKORL4, anchor: cla_b, add: 11}
+- {name: CLAKORLE, anchor: cla_b, add: 12}
 - {name: CLALDP, anchor: cla_b, add: 29}
 - {name: CLALDPE, anchor: cla_b, add: 30}
 - {name: CLALSH, anchor: cla_b, add: 36}
