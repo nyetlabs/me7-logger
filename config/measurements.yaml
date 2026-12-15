@@ -40,14 +40,14 @@
 measurements:
 - {name: abs_ndfil_w, comment: absolute value ndfil_w, needle_hex: [7D 79 9C A0 XX XX A8 A7, 8C 5A 42 F5 XX XX]}
 - {name: abs_ndfil_w_ndfil_wk1, comment: absolute value of ndfil_w - ndfil_wk1, needle_hex: [7E 4F F6 F4 XX XX F2 F5, 16 BE F6 F4 E4 A8, 1D C0 F2 F4 XX XX 42 F4 8A 5A]}
-- {name: B_!cwarmd1_&_kuppl/gw, bitmask: '0x0200', comment: '!CWARMD.0 and (B_kuppl or B_kupgw)', bit: true, needle_hex: [85 00 9A 4F 84 00, 8F A4 9A 4F, BE 4F 9A 4F 03 20], back_up: -2}
-- {name: B_!iniar1_spini_&_ndfil, bitmask: '0x0400', comment: '!B_iniar1 for TZSPINI and ndfil_w > thresh.', bit: true, needle_hex: [85 00 9A 4F 84 00, 8F A4 9A 4F, BE 4F 9A 4F 03 20], back_up: -2}
-- {name: B_ar, bitmask: '0x0200', comment: condition anti-jerk active, bit: true, needle_hex: [F0 94 9A 4E 04 50, 8E 55 9A 4E, 00 10 9A 4E 14 F0], back_up: -2}
-- {name: B_argf, bitmask: '0x0400', comment: condition transition anti-jerk, bit: true, needle_hex: [F0 94 9A 4E 04 50, 8E 55 9A 4E, 00 10 9A 4E 14 F0], back_up: -2}
+- {name: B_!cwarmd1_&_kuppl/gw, bitmask: '0x0200', comment: '!CWARMD.0 and (B_kuppl or B_kupgw)', bit: true, needle_hex: [85 00 9A 4F 84 00, 8F A4 9A 4F, BE 4F 9A 4F 03 20, 49 6E 9A 49 0B 60 9A 49 0B F0], back_up: -2}
+- {name: B_!iniar1_spini_&_ndfil, bitmask: '0x0400', comment: '!B_iniar1 for TZSPINI and ndfil_w > thresh.', bit: true, needle_hex: [85 00 9A 4F 84 00, 8F A4 9A 4F, BE 4F 9A 4F 03 20, 49 6E 9A 49 0B 60 9A 49 0B F0], back_up: -2}
+- {name: B_ar, bitmask: '0x0200', comment: condition anti-jerk active, bit: true, needle_hex: [F0 94 9A 4E 04 50, 8E 55 9A 4E, 00 10 9A 4E 14 F0, 32 CD 9A 48 21 90 8A 46 1F 00], back_up: -2}
+- {name: B_argf, bitmask: '0x0400', comment: condition transition anti-jerk, bit: true, needle_hex: [F0 94 9A 4E 04 50, 8E 55 9A 4E, 00 10 9A 4E 14 F0, 32 CD 9A 48 21 90 8A 46 1F 00], back_up: -2}
 - {name: B_asr, bitmask: '0x4000', comment: condition for ASR active, bit: true, needle_hex: [2D 02 9A 51 09 10, 86 9E 9A 51, 83 00 9A 51 84 00], back_up: -2}
 - {name: B_autget, bitmask: '0x0200', comment: condition automatic gearbox, bit: true, needle_hex: E6 FC 9A 00 DA 83, back_up: -2}
-- {name: B_bit2_CWARMD, bitmask: '0x1000', comment: CWARMD bit 2, bit: true, needle_hex: [85 00 9A 4F 84 00, 8F A4 9A 4F, BE 4F 9A 4F 03 20], back_up: -2}
-- {name: B_bit3_CWARMD, bitmask: '0x2000', comment: CWARMD bit 3, bit: true, needle_hex: [85 00 9A 4F 84 00, 8F A4 9A 4F, BE 4F 9A 4F 03 20], back_up: -2}
+- {name: B_bit2_CWARMD, bitmask: '0x1000', comment: CWARMD bit 2, bit: true, needle_hex: [85 00 9A 4F 84 00, 8F A4 9A 4F, BE 4F 9A 4F 03 20, 49 6E 9A 49 0B 60 9A 49 0B F0], back_up: -2}
+- {name: B_bit3_CWARMD, bitmask: '0x2000', comment: CWARMD bit 3, bit: true, needle_hex: [85 00 9A 4F 84 00, 8F A4 9A 4F, BE 4F 9A 4F 03 20, 49 6E 9A 49 0B 60 9A 49 0B F0], back_up: -2}
 - {name: B_clmdb, bitmask: '0x0080', comment: 'Flag for clearence: ETC torque limitation is activ', needle_hex: [28 02 84 00 XX XX 9A 52, 28 02 84 00 XX XX 9A 55 1B A0]}
 - {name: B_dash, bitmask: '0x0040', comment: 'condition: limitation of negative torque gradient active', bit: true, needle_hex: [0D 15 8A 50 02 D0, 43 80 8A 50, FD 17 8A 50 15 40], back_up: -2}
 - {name: B_dashv, bitmask: '0x0080', comment: condition dashpot delayed, bit: true, needle_hex: [0D 15 8A 50 02 D0, 43 80 8A 50, FD 17 8A 50 15 40], back_up: -2}
@@ -55,20 +55,20 @@ measurements:
 - {name: B_ehfm1, bitmask: '0x0040', needle_hex: [24 7C 80 00 XX XX 87 00, C2 FD A4 A0 66 FD 40 00]}
 - {name: B_fgr, bitmask: '0x2000', comment: 'condition: driver''s set engine torque determined by cruise control', bit: true, needle_hex: [0D 15 8A 50 02 D0, 43 80 8A 50, FD 17 8A 50 15 40], back_up: -2}
 - {name: B_fil, bitmask: '0x4000', comment: 'condition: low pass filter for transition to or from fuel cut-off active', bit: true, needle_hex: [0D 15 8A 50 02 D0, 43 80 8A 50, FD 17 8A 50 15 40], back_up: -2}
-- {name: B_gfen, bitmask: '0x0800', comment: condition transition, bit: true, needle_hex: [F0 94 9A 4E 04 50, 8E 55 9A 4E, 00 10 9A 4E 14 F0], back_up: -2}
+- {name: B_gfen, bitmask: '0x0800', comment: condition transition, bit: true, needle_hex: [F0 94 9A 4E 04 50, 8E 55 9A 4E, 00 10 9A 4E 14 F0, 32 CD 9A 48 21 90 8A 46 1F 00], back_up: -2}
 - {name: B_gwhs, bitmask: '0x1000', comment: Condition gear change on manual transmission vehicle, needle_hex: 36 FD EA 00 XX XX F2 F4}
-- {name: B_hpnmot, bitmask: '0x1000', comment: condition high-point speed oscillation, bit: true, needle_hex: [F0 94 9A 4E 04 50, 8E 55 9A 4E, 00 10 9A 4E 14 F0], back_up: -2}
-- {name: B_iniar, bitmask: '0x0040', comment: condition initialization of anti-jerk function, bit: true, needle_hex: [85 00 9A 4F 84 00, 8F A4 9A 4F, BE 4F 9A 4F 03 20], back_up: -2}
-- {name: B_iniar1, bitmask: '0x4000', comment: preliminary initialization condition ARMD, bit: true, needle_hex: [F0 94 9A 4E 04 50, 8E 55 9A 4E, 00 10 9A 4E 14 F0], back_up: -2}
-- {name: B_iniarv, bitmask: '0x8000', comment: condition initialization of the filter function is delayed, bit: true, needle_hex: [F0 94 9A 4E 04 50, 8E 55 9A 4E, 00 10 9A 4E 14 F0], back_up: -2}
-- {name: B_inTMLAST_armd_iniarv, bitmask: '0x0800', comment: ndiff_w > ndiffog_w, bit: true, needle_hex: [85 00 9A 4F 84 00, 8F A4 9A 4F, BE 4F 9A 4F 03 20], back_up: -2}
+- {name: B_hpnmot, bitmask: '0x1000', comment: condition high-point speed oscillation, bit: true, needle_hex: [F0 94 9A 4E 04 50, 8E 55 9A 4E, 00 10 9A 4E 14 F0, 32 CD 9A 48 21 90 8A 46 1F 00], back_up: -2}
+- {name: B_iniar, bitmask: '0x0040', comment: condition initialization of anti-jerk function, bit: true, needle_hex: [85 00 9A 4F 84 00, 8F A4 9A 4F, BE 4F 9A 4F 03 20, 49 6E 9A 49 0B 60 9A 49 0B F0], back_up: -2}
+- {name: B_iniar1, bitmask: '0x4000', comment: preliminary initialization condition ARMD, bit: true, needle_hex: [F0 94 9A 4E 04 50, 8E 55 9A 4E, 00 10 9A 4E 14 F0, 32 CD 9A 48 21 90 8A 46 1F 00], back_up: -2}
+- {name: B_iniarv, bitmask: '0x8000', comment: condition initialization of the filter function is delayed, bit: true, needle_hex: [F0 94 9A 4E 04 50, 8E 55 9A 4E, 00 10 9A 4E 14 F0, 32 CD 9A 48 21 90 8A 46 1F 00], back_up: -2}
+- {name: B_inTMLAST_armd_iniarv, bitmask: '0x0800', comment: ndiff_w > ndiffog_w, bit: true, needle_hex: [85 00 9A 4F 84 00, 8F A4 9A 4F, BE 4F 9A 4F 03 20, 49 6E 9A 49 0B 60 9A 49 0B F0], back_up: -2}
 - {name: B_krldya, bitmask: '0x8000', bit: true, needle_hex: [09 30 8A 46 07 E0, 2E 54 9A 46, B4 6B 8A 46 0E F0], back_up: -2}
 - {name: B_krldyv, bitmask: '0x0004', bit: true, needle_hex: [0D 16 8A 47 09 30, 02 60 9A 47, 19 D0 8A 47 15 C0], back_up: -2}
-- {name: B_kupgw, bitmask: '0x0001', comment: condition clutch applied until shifting of gear is detected, bit: true, needle_hex: [85 00 9A 4F 84 00, 8F A4 9A 4F, BE 4F 9A 4F 03 20], back_up: -2}
+- {name: B_kupgw, bitmask: '0x0001', comment: condition clutch applied until shifting of gear is detected, bit: true, needle_hex: [85 00 9A 4F 84 00, 8F A4 9A 4F, BE 4F 9A 4F 03 20, 49 6E 9A 49 0B 60 9A 49 0B F0], back_up: -2}
 - {name: B_kupplv, bitmask: '0x0200', alias: CondClutchPedalSwitch, comment: Condition clutch delayed, bit: true, needle_hex: [3D 04 8A 2B 15 60, 02 50 9A 2B, 38 5C 8A 2B 02 B0], back_up: -2}
 - {name: B_kw, bitmask: '0x0004', comment: Condition catalyst warming, bit: true, needle_hex: [DB 00 9A 44 19 B0, 9A FA 8A 44, 6E 65 9A 44 02 A0], back_up: -2}
-- {name: B_last_argf, bitmask: '0x0080', comment: B_argf previous state for rising edge, bit: true, needle_hex: [85 00 9A 4F 84 00, 8F A4 9A 4F, BE 4F 9A 4F 03 20], back_up: -2}
-- {name: B_last_wk, bitmask: '0x0020', comment: B_wk previous state for rising edge, bit: true, needle_hex: [85 00 9A 4F 84 00, 8F A4 9A 4F, BE 4F 9A 4F 03 20], back_up: -2}
+- {name: B_last_argf, bitmask: '0x0080', comment: B_argf previous state for rising edge, bit: true, needle_hex: [85 00 9A 4F 84 00, 8F A4 9A 4F, BE 4F 9A 4F 03 20, 49 6E 9A 49 0B 60 9A 49 0B F0], back_up: -2}
+- {name: B_last_wk, bitmask: '0x0020', comment: B_wk previous state for rising edge, bit: true, needle_hex: [85 00 9A 4F 84 00, 8F A4 9A 4F, BE 4F 9A 4F 03 20, 49 6E 9A 49 0B 60 9A 49 0B F0], back_up: -2}
 - {name: B_ldimxa, bitmask: '0x0080', bit: true, needle_hex: [00 10 9A 4B 10 C0, 15 B4 9A 4B, 2D 1B 9A 4B 14 10], back_up: -2}
 - {name: B_ldimxp, bitmask: '0x0200', bit: true, needle_hex: [00 10 9A 4B 10 C0, 15 B4 9A 4B, 2D 1B 9A 4B 14 10], back_up: -2}
 - {name: B_ldipos, size: 1, bitmask: '0x02', needle_hex: [5C A7 C2 F4 XX XX 68 44, FC A2 C2 F4 XX XX 68 44, 6C A6 C2 F4 XX XX 68 44 2D 2C F3 F8 B0 8B]}
@@ -82,10 +82,10 @@ measurements:
 - {name: B_nozwe, bitmask: '0x0080', comment: condition no ignition angle intervention of torque structure, needle_hex: [E6 FC E8 00 XX XX 8B F9, E6 FC 8B 00 XX XX 00 F8 F2 FE 8A 8D DA 00 D2 75 F6 F4 8A 8D E6 FC 43 01, E6 FC E9 00 XX XX 8D F9]}
 - {name: B_stend, bitmask: '0x0002', comment: condition end of start, bit: true, needle_hex: [9D 11 9A 58 0F 10, 74 A8 9A 58, 80 00 9A 58 80 00], back_up: -2}
 - {name: B_syn, bitmask: '0x0100', comment: Synchro schedule, needle_hex: [E6 FC E8 00 XX XX 8B F9, E6 FC 8B 00 XX XX 00 F8 F2 FE 8A 8D DA 00 D2 75 F6 F4 8A 8D E6 FC 43 01, E6 FC E9 00 XX XX 8D F9]}
-- {name: B_tmot_tmar, bitmask: '0x0100', comment: tmot > TMAR, bit: true, needle_hex: [85 00 9A 4F 84 00, 8F A4 9A 4F, BE 4F 9A 4F 03 20], back_up: -2}
-- {name: B_tpnmot, bitmask: '0x0002', comment: amplification factor for modelling of external load, bit: true, needle_hex: [85 00 9A 4F 84 00, 8F A4 9A 4F, BE 4F 9A 4F 03 20], back_up: -2}
-- {name: B_tvarss, bitmask: '0x0008', comment: condition anti-jerking function active steady state, bit: true, needle_hex: [85 00 9A 4F 84 00, 8F A4 9A 4F, BE 4F 9A 4F 03 20], back_up: -2}
-- {name: B_vfzg_hysteresis, bitmask: '0x0010', comment: vfzg hysteresis active, bit: true, needle_hex: [85 00 9A 4F 84 00, 8F A4 9A 4F, BE 4F 9A 4F 03 20], back_up: -2}
+- {name: B_tmot_tmar, bitmask: '0x0100', comment: tmot > TMAR, bit: true, needle_hex: [85 00 9A 4F 84 00, 8F A4 9A 4F, BE 4F 9A 4F 03 20, 49 6E 9A 49 0B 60 9A 49 0B F0], back_up: -2}
+- {name: B_tpnmot, bitmask: '0x0002', comment: amplification factor for modelling of external load, bit: true, needle_hex: [85 00 9A 4F 84 00, 8F A4 9A 4F, BE 4F 9A 4F 03 20, 49 6E 9A 49 0B 60 9A 49 0B F0], back_up: -2}
+- {name: B_tvarss, bitmask: '0x0008', comment: condition anti-jerking function active steady state, bit: true, needle_hex: [85 00 9A 4F 84 00, 8F A4 9A 4F, BE 4F 9A 4F 03 20, 49 6E 9A 49 0B 60 9A 49 0B F0], back_up: -2}
+- {name: B_vfzg_hysteresis, bitmask: '0x0010', comment: vfzg hysteresis active, bit: true, needle_hex: [85 00 9A 4F 84 00, 8F A4 9A 4F, BE 4F 9A 4F 03 20, 49 6E 9A 49 0B 60 9A 49 0B F0], back_up: -2}
 - {name: B_wk, bitmask: '0x0001', comment: 'condition: converter lockup clutch closed', bit: true, needle_hex: [5E 09 9A 0D 04 60, 0D 21 9A 0D, CF 0D 9A 0D 08 C0], back_up: -2}
 - {name: B_zwget, bitmask: '0x0004', comment: ignition angle intervention by gearbox, bit: true, needle_hex: [9D 0B 8A 52 04 F0, 02 30 9A 52, 28 04 8A 52 0A 00], back_up: -2}
 - {name: B_zwnget, bitmask: '0x0008', comment: ignition angle intervention not by gearbox, bit: true, needle_hex: [9D 0B 8A 52 04 F0, 02 30 9A 52, 28 04 8A 52 0A 00], back_up: -2}
@@ -187,8 +187,8 @@ measurements:
 - {name: nvquot_w, comment: Quotient engine speed nmot / speed vfzg, needle_hex: [CC 00 42 F4 XX XX 8D 02 BF 4E, 50 04 F6 F4 8E 9F, FF FF F6 F3 XX XX F0 C3 E0 0D 49 E1 3D 06 42 FC 1A 3E]}
 # Scale 100/256.
 - {name: out_DMARMX_w, factor: 100/256, comment: upper threshold steady torque intervention of anti-jerk, needle_hex: [17 30 42 F7 XX XX 9D 05, 0D 0A F2 F4 EC A8, "5C 74 F6 F4 XX XX F3 F8 [20/FA] 8B"]}
-- {name: out_KFDMDADP_w, conversion: torque, comment: upper threshold for torque-intervention during dashpot, needle_hex: [0B 70 42 F6 XX XX FD 18, 7C 20 F7 F8 EA A8, 7C 14 F6 F4 XX XX E6 FC A8 1F, 7C 14 F6 F4 XX XX E6 FC 79 1E]}
-- {name: out_KFDMDARO_w, conversion: torque, comment: Upper threshold for torque intervention, needle_hex: [0D 10 42 F6 XX XX FD 0D, 7C 14 F6 F4 XX XX D7 40 E1 00 F2 F5 E8 0B 88 50 D7 40 E1 00 F2 F2 4A 09 88 20 E6 FC 30 2B, 7C 14 F6 F4 XX XX D7 40 E1 00 F2 F5 D4 0B 88 50 D7 40 E1 00 F2 F2 42 09 88 20 E6 FC F8 26]}
+- {name: out_KFDMDADP_w, conversion: torque, comment: upper threshold for torque-intervention during dashpot, needle_hex: [0B 70 42 F6 XX XX FD 18, 7C 20 F7 F8 EA A8, 7C 14 F6 F4 XX XX E6 FC A8 1F, 7C 14 F6 F4 XX XX E6 FC 79 1E, 7C 14 F6 F4 D2 CC F3 F2]}
+- {name: out_KFDMDARO_w, conversion: torque, comment: Upper threshold for torque intervention, needle_hex: [0D 10 42 F6 XX XX FD 0D, 7C 14 F6 F4 XX XX D7 40 E1 00 F2 F5 E8 0B 88 50 D7 40 E1 00 F2 F2 4A 09 88 20 E6 FC 30 2B, 7C 14 F6 F4 XX XX D7 40 E1 00 F2 F5 D4 0B 88 50 D7 40 E1 00 F2 F2 42 09 88 20 E6 FC F8 26, 7C 14 F6 F4 CE CC D7 40]}
 - {name: out_KFDMDAROS_w, conversion: torque, comment: upper threshold for torque-intervention steady state, needle_hex: [F0 74 42 F7 XX XX FD 05 F3 F8 51 13, 7D 20 F7 F8 E8 A8, F0 74 42 F7 XX XX FD 05 F3 F8 9D 12, 7C 14 F6 F4 XX XX D7 40 E1 00 F2 F5 D4 0B 88 50 D7 40 E1 00 F2 F2 42 09 88 20 E6 FC 38 26]}
 - {name: psmx_w, unit: mbar, needle_hex: [FF FF F6 F2 XX XX F2 F4 E8 A2, DB 00 F7 8E 88 A1]}
 # Raw byte. A timer byte is usually 1/100.

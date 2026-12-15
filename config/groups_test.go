@@ -58,7 +58,7 @@ func TestLogGroups(t *testing.T) {
 	if !optional(g, "LTTrims", "fra2_w") || optional(g, "LTTrims", "fra_w") {
 		t.Fatal("fra2")
 	}
-	for _, group := range []string{"MAF", "Fuel", "IAT", "Boost", "SimBoost", "Timing", "Torque"} {
+	for _, group := range []string{"MAF", "Fuel", "IAT", "Boost", "SimBoost", "Timing", "Torque", "ARMD"} {
 		s := names(g, group)
 		for _, n := range []string{"wped_w", "gangi", "perffilt_w"} {
 			if !strings.Contains(s, n) {
@@ -73,6 +73,13 @@ func TestLogGroups(t *testing.T) {
 				t.Fatalf("%s has %s", group, n)
 			}
 		}
+	}
+	armd := names(g, "ARMD")
+	if !strings.Contains(armd, "B_ar") || !strings.Contains(armd, "dmar_w") || !strings.Contains(armd, "out_KFDMDARO_w") {
+		t.Fatalf("ARMD %s", armd)
+	}
+	if optional(g, "ARMD", "B_ar") || optional(g, "ARMD", "dmar_w") || !optional(g, "ARMD", "fdar") || !optional(g, "ARMD", "out_KFDMDAROS_w") {
+		t.Fatal("ARMD optional")
 	}
 	if !strings.Contains(names(g, "MAF"), "rl_w") || !strings.Contains(names(g, "Fuel"), "ti_b1") || !strings.Contains(names(g, "Fuel"), "lamfa_w") || !strings.Contains(names(g, "Timing"), "zwist") {
 		t.Fatal("category")
