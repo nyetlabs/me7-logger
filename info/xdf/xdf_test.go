@@ -10,6 +10,7 @@ import (
 	kitxdf "go.nyet.org/xdfkit/xdf"
 
 	"go.nyet.org/me7-logger/config"
+	"go.nyet.org/me7-logger/info/interp"
 	"go.nyet.org/me7-logger/info/opcode"
 	"go.nyet.org/me7-logger/record"
 )
@@ -331,6 +332,40 @@ func TestModelCallAxesStay(t *testing.T) {
 	}
 	if !slicesHas(conflicts, "KEEP at 0x20: shape 16x12 from call, record 1x4") || !slicesHas(conflicts, "SNAP at 0x150: shape 8x8 from call, record 2x2") {
 		t.Fatalf("%q", conflicts)
+	}
+}
+
+func TestModelPackedTailStays(t *testing.T) {
+	img := make([]byte, 0x200)
+	img[0x159] = 3
+	binary.LittleEndian.PutUint16(img[0x15A:], 0x0100)
+	binary.LittleEndian.PutUint16(img[0x15C:], 0x0200)
+	binary.LittleEndian.PutUint16(img[0x15E:], 0x0300)
+	base := uint32(opcode.FlashBase)
+	rec, ok := interp.At(img, base+0x160)
+	if !ok || rec.Rows != 1 || rec.Cols != 3 {
+		t.Fatalf("record %+v %v", rec, ok)
+	}
+	m, conflicts := Model([]record.Map{{
+		Name: "PREV", Addr: base + 0x100, Bits: 16, Rows: 8, Cols: 6,
+	}, {
+		Name: "NEXT", Addr: base + 0x160, Bits: 16, Rows: 8, Cols: 6,
+		X: &record.Axis{Addr: base + 0x40, Count: 6, Bits: 8},
+		Y: &record.Axis{Addr: base + 0x80, Count: 8, Bits: 16},
+	}}, img, "t")
+	var next *model.Object
+	for _, o := range m.Objects {
+		if o.ID == "NEXT" {
+			next = o
+		}
+	}
+	if next == nil || next.Rows != 8 || next.Cols != 6 || next.Y == nil {
+		t.Fatalf("packed %+v", next)
+	}
+	for _, c := range conflicts {
+		if strings.Contains(c, "NEXT") {
+			t.Fatalf("conflict %q", c)
+		}
 	}
 }
 

@@ -1,6 +1,8 @@
 package opcode
 
-import "testing"
+import (
+	"testing"
+)
 
 func TestParseSigsJoinsLists(t *testing.T) {
 	doc, err := ParseSigs(

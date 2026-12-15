@@ -160,8 +160,9 @@ func aligned(m *model.Model, image []byte, pat map[string]string) (conflicts []s
 // fitRecord emits the one image record at an even body when its rows, cols,
 // or axis widths or addresses differ from the call or from config.Storage.
 // A call keeps its shape when the inline record is a curve that rises only
-// signed and the call's own axes are ordered axis-point tables. Any other
-// disagreement takes the record.
+// signed and the call's own axes are ordered axis-point tables, or when
+// that record's count starts inside another located object's values.
+// Any other disagreement takes the record.
 func fitRecord(m *model.Model, image []byte, pat map[string]string, fromCall map[string]bool) (conflicts []string) {
 	for _, o := range m.Objects {
 		if o.Shape == "value" || odd(o.Address, o.Data) {
@@ -169,6 +170,9 @@ func fitRecord(m *model.Model, image []byte, pat map[string]string, fromCall map
 		}
 		rec, ok := interp.At(image, opcode.FlashBase+uint32(o.Address))
 		if !ok || sameShape(o, rec) {
+			continue
+		}
+		if fromCall[o.ID] && recordInOther(m, o, rec.Start) {
 			continue
 		}
 		from := "storage"
@@ -196,6 +200,23 @@ func fitRecord(m *model.Model, image []byte, pat map[string]string, fromCall map
 		}
 	}
 	return conflicts
+}
+
+// recordInOther is a count that sits in another located object's values.
+// Packed maps invent that record from the previous body's tail.
+func recordInOther(m *model.Model, o *model.Object, start uint32) bool {
+	s := model.Addr(opcode.FileOffset(start))
+	for _, t := range m.Objects {
+		if t == o || t.Data.Bits < 8 || t.Rows < 1 || t.Cols < 1 {
+			continue
+		}
+		n := t.Rows * t.Cols * t.Data.Bits / 8
+		end := t.Address + model.Addr(n)
+		if s >= t.Address && s < end {
+			return true
+		}
+	}
+	return false
 }
 
 func storageOrdinal(name string) bool {

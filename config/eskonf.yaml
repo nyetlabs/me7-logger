@@ -41,3 +41,8 @@ names:
   # No 1.8T / no 07K row with bit 0x20.
   - {name: HSH2, pattern: 48C12D0748C22D0A48C32D0A48C42D0A0D0DE6FX0020}
   - {name: EV, pattern: 48C12D0B48C2EA20}
+  # 07K906032B rear heater. The output refresh copies this bit from the
+  # word the ushk scale reads, and the end-stage test watches that word.
+  - {name: HSH, pattern: 5F640D065E640D04E6FCFFFE}
+  # 07K906032B secondary-air valve. The SLS phase machine sets this bit.
+  - {name: SLV, pattern: EF610D06EE610D04E6FCFFF7}

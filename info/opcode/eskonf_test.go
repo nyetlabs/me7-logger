@@ -106,9 +106,9 @@ func TestESKONFCH(t *testing.T) {
 func TestESKONFB(t *testing.T) {
 	text := eskonfText(t, "07K906032", "07K906032B-7615.bin")
 	want := []string{
-		"Byte0  EV  TEV XX  EV", "Byte1  XX  XX  EV  EV", "Byte2  EKP XX  ??  XX",
+		"Byte0  EV  TEV XX  EV", "Byte1  XX  XX  EV  EV", "Byte2  EKP XX  SLV XX",
 		"Byte3  XX  XX  AKF SLP", "Byte4  ??  XX  TEV XX", "Byte5  XX  XX  EV  XX",
-		"Byte6  XX  XX  ??  XX", "Byte7  XX  XX  XX  TEV",
+		"Byte6  XX  XX  HSH XX", "Byte7  XX  XX  XX  TEV",
 		"Byte8  XX  XX  XX  XX", "Byte11 XX  XX  XX  XX",
 	}
 	lines := strings.Split(text, "\n")

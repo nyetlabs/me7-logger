@@ -102,12 +102,17 @@ mapsigs:
 - {name: tvub_b, pattern: 2B0302018E004D00, table: true}
 - {name: TVUB, anchor: tvub_b, add: 0, cols: 5, xbits: 8}
 - {name: ap_nfs2m, pattern: 0618405B7590B89B908B878480FF, table: true}
-- {name: nfs2m_b, pattern: 755F52504E4E755F, table: true}
-- {name: NFS2M, anchor: nfs2m_b, add: 0, cols: 6, xbits: 8, xtable: ap_nfs2m}
+# NFS2M call. NLL2M is the next curve.
+- {name: NFS2M, pattern: E6FC5A1BE6FD0602, at: 2, frame: true, cols: 6, xbits: 8, xtable: ap_nfs2m, also: [{name: NLL2M, add: 6}]}
+# Gear rows. Codeword 0x810676 bit 0 selects NLLMGFS. NLLMG is the other arm.
+- {name: ap_nllmg_y, pattern: 08000102030405060719, table: true}
+- {name: NLLMGFS, pattern: E6FCEA1AE6FD0602, at: 2, frame: true, rows: 8, cols: 6, xbits: 8, ybits: 8, xtable: ap_nfs2m, ytable: ap_nllmg_y, also: [{name: NLLMG, add: -48}]}
+# ARMD. Frame is KFDMDARO. KFDMDADP is 0x60 earlier. Middle frame is empty.
+- {name: ap_kfdmd_y, pattern: 0800B8FE5CFF00006606CD0C66269A39, table: true}
+- {name: KFDMDARO, pattern: E6FCB03CE6FD0902, at: 2, frame: true, rows: 8, cols: 6, ybits: 16, xtable: ap_kfnll_x, ytable: ap_kfdmd_y, also: [{name: KFDMDADP, add: -96}]}
 
 # C maps
-- {name: KFMRES, pattern: 0D0BE6FC5A0DE6FD1433F2FE64C0F2FF5AC0DA00CC2A, at: 4, xat: 16, yat: 12}
-- {name: KFMRESK, pattern: 9D0CE6FC720DE6FD1433F2FE64C0F2FF5AC0DA00CC2A, at: 4, xat: 16, yat: 12}
+- {name: KFMRES, pattern: E6FC5A0DE6FD1433, at: 2, xat: 14, yat: 10, also: [{name: KFMRESK, add: 24}]}
 - {name: ap_kfnll_x, pattern: 06010203040506, table: true}
 - {name: kfnll_b, pattern: 6161615648465F56, table: true}
 - {name: KFNLLNST, anchor: kfnll_b, add: 0, rows: 6, cols: 6, xbits: 8, ybits: 8, xtable: ap_kfnll_x, ytable: ap_nfs2m}
