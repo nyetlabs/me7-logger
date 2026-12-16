@@ -163,6 +163,14 @@ func BuildScales(dir string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	b, err := Read(NamesFile, NamesFile)
+	if err != nil {
+		return nil, err
+	}
+	swaps, err := loadRPMSwap(b)
+	if err != nil {
+		return nil, err
+	}
 	ents, err := os.ReadDir(filepath.Join(dir, "defs"))
 	if err != nil {
 		return nil, err
@@ -219,7 +227,7 @@ func BuildScales(dir string) ([]byte, error) {
 		}
 		row, ok, disagreed := agree(k, by[k], names, ticks)
 		if !ok && disagreed {
-			row, ok = rpmLoadMajority(k, by[k])
+			row, ok = rpmLoadMajority(k, by[k], swaps)
 		}
 		if !ok {
 			continue
@@ -231,25 +239,6 @@ func BuildScales(dir string) ([]byte, error) {
 	}
 	if err := fillHand(dir, &rows, tuner); err != nil {
 		return nil, err
-	}
-	// KRALH and KRANH share rpm steps 10, 20, 30 with DWKRMSN. LDHIA shares
-	// LDIATA's intake-temperature axis. 8-bit KFFLLDE, only on DC and CH, is
-	// that coolant series on both axes. The gear bytes 1 through 6 are Y on
-	// 22m and X on DQ.
-	for _, g := range []scaleRow{
-		{Name: "KRALH", Role: "x", Bits: 8, Table: true, Units: "Upm", Precision: 1},
-		{Name: "KRANH", Role: "x", Bits: 8, Table: true, Units: "Upm", Precision: 1},
-		{Name: "LDHIA", Role: "x", Bits: 8, Table: true, Units: "Grad C", Precision: 2},
-		{Name: "KFFLLDE", Role: "x", Bits: 8, Table: true, Units: "Grad C", Precision: 2},
-		{Name: "KFFLLDE", Role: "y", Bits: 8, Table: true, Units: "Grad C", Precision: 2},
-		{Name: "KFDMDADP", Role: "x", Bits: 8, Factor: 1, Units: "-"},
-		{Name: "KFDMDADP", Role: "y", Bits: 8, Factor: 1, Units: "-"},
-		{Name: "KFDMDARO", Role: "x", Bits: 8, Factor: 1, Units: "-"},
-		{Name: "KFDMDARO", Role: "y", Bits: 8, Factor: 1, Units: "-"},
-	} {
-		if !rowTaken(rows, scaleKey{g.Name, g.Role, g.Bits}) {
-			rows = append(rows, g)
-		}
 	}
 	sort.Slice(rows, func(i, j int) bool {
 		if rows[i].Name != rows[j].Name {
@@ -323,10 +312,14 @@ func BlankScale(v model.Value) bool {
 }
 
 // rpmLoadMajority picks a scale when the defs only disagree by swapping the
-// rpm axis with the other one. The 8-bit rpm scale is factor 40. The 16-bit
-// rpm scale is factor 0.25. The larger set wins. KFMIZUOF is an even split;
-// its rpm axis is X, matching the axis points.
-func rpmLoadMajority(k scaleKey, ss []sample) (scaleRow, bool) {
+// rpm axis with a percent axis from rpm_swap. The 8-bit rpm scale is factor
+// 40. The 16-bit rpm scale is factor 0.25. The larger set wins. An even
+// split keeps rpm on the role that row sets.
+func rpmLoadMajority(k scaleKey, ss []sample, swaps []rpmSwap) (scaleRow, bool) {
+	sw, ok := findSwap(swaps, k)
+	if !ok {
+		return scaleRow{}, false
+	}
 	var rpm, other []sample
 	for _, s := range ss {
 		if s.offset != 0 || s.recip {
@@ -335,7 +328,7 @@ func rpmLoadMajority(k scaleKey, ss []sample) (scaleRow, bool) {
 		switch {
 		case rpmScale(k.bits, s):
 			rpm = append(rpm, s)
-		case otherScale(k, s):
+		case percentSwap(sw, s):
 			other = append(other, s)
 		default:
 			return scaleRow{}, false
@@ -345,10 +338,10 @@ func rpmLoadMajority(k scaleKey, ss []sample) (scaleRow, bool) {
 		return scaleRow{}, false
 	}
 	if len(rpm) == len(other) {
-		if k.name != "KFMIZUOF" {
+		if sw.tie == "" {
 			return scaleRow{}, false
 		}
-		if k.role == "x" {
+		if k.role == sw.tie {
 			return majorityRow(k, rpm), true
 		}
 		return majorityRow(k, other), true
@@ -360,10 +353,90 @@ func rpmLoadMajority(k scaleKey, ss []sample) (scaleRow, bool) {
 	return majorityRow(k, use), true
 }
 
-// rpmPair is the 16-bit maps whose defs swap a percent axis with the
-// factor 0.25 rpm axis. The published axis points follow the larger set.
-var rpmPair = map[string]bool{
-	"KFZW": true, "KFZWOP": true, "KFZWOP2": true, "KFMIOP": true, "KFMIRL": true,
+type rpmSwap struct {
+	bits    int
+	factors []float64
+	tie     string
+	names   []string
+}
+
+func loadRPMSwap(b []byte) ([]rpmSwap, error) {
+	var doc struct {
+		Rows []rpmSwap `yaml:"rpm_swap"`
+	}
+	if yaml.Unmarshal(b, &doc) != nil || len(doc.Rows) == 0 {
+		return nil, fmt.Errorf("%s: rpm_swap", UnitsFile)
+	}
+	return doc.Rows, nil
+}
+
+func (sw *rpmSwap) UnmarshalYAML(n *yaml.Node) error {
+	var raw struct {
+		Bits   int        `yaml:"bits"`
+		Tie    string     `yaml:"tie"`
+		Names  []string   `yaml:"names"`
+		Factor factorList `yaml:"factor"`
+	}
+	if n.Decode(&raw) != nil || raw.Bits == 0 || len(raw.Names) == 0 || len(raw.Factor) == 0 {
+		return fmt.Errorf("%s: rpm_swap", UnitsFile)
+	}
+	*sw = rpmSwap{raw.Bits, raw.Factor, raw.Tie, raw.Names}
+	return nil
+}
+
+type factorList []float64
+
+func (f *factorList) UnmarshalYAML(n *yaml.Node) error {
+	v, err := swapFactors(n)
+	if err != nil || len(v) == 0 {
+		return fmt.Errorf("%s: rpm_swap factor", UnitsFile)
+	}
+	*f = v
+	return nil
+}
+
+func swapFactors(n *yaml.Node) ([]float64, error) {
+	nodes := n.Content
+	if n.Kind == yaml.ScalarNode {
+		nodes = []*yaml.Node{n}
+	} else if n.Kind != yaml.SequenceNode {
+		return nil, fmt.Errorf("expected a number")
+	}
+	out := make([]float64, 0, len(nodes))
+	for _, c := range nodes {
+		var f float64
+		if err := decodeRatio(c, &f); err != nil {
+			return nil, err
+		}
+		out = append(out, f)
+	}
+	return out, nil
+}
+
+func findSwap(swaps []rpmSwap, k scaleKey) (rpmSwap, bool) {
+	for _, sw := range swaps {
+		if sw.bits != k.bits {
+			continue
+		}
+		for _, n := range sw.names {
+			if n == k.name {
+				return sw, true
+			}
+		}
+	}
+	return rpmSwap{}, false
+}
+
+func percentSwap(sw rpmSwap, s sample) bool {
+	if s.units != "%" {
+		return false
+	}
+	for _, f := range sw.factors {
+		if closeF(s.factor, f) {
+			return true
+		}
+	}
+	return false
 }
 
 func rpmScale(bits int, s sample) bool {
@@ -371,21 +444,6 @@ func rpmScale(bits int, s sample) bool {
 		return s.units == "Upm" && closeF(s.factor, 40)
 	}
 	return bits == 16 && s.units == "U/min" && closeF(s.factor, 0.25)
-}
-
-func otherScale(k scaleKey, s sample) bool {
-	if s.units != "%" {
-		return false
-	}
-	switch {
-	case k.bits == 8 && (k.name == "FZWWLRLN" || k.name == "KFMI_UM"):
-		return closeF(s.factor, 0.75)
-	case k.bits == 8 && k.name == "KFMIZUOF":
-		return closeF(s.factor, 0.390625)
-	case k.bits == 16 && rpmPair[k.name]:
-		return closeF(s.factor, 0.0234375) || closeF(s.factor, 0.00152587890625)
-	}
-	return false
 }
 
 func majorityRow(k scaleKey, use []sample) scaleRow {

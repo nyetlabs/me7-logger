@@ -17,6 +17,8 @@
 #             alias of the same word, not a second scale.
 # scale_5120  Ambient constants. Auto doubles mbar factors when only the
 #             doubled value is inside the band. on and off override.
+# rpm_swap    Defs that only disagree by swapping rpm with a percent axis.
+#             The larger set wins. tie: x keeps rpm on x when the sets match.
 # selector_*  Start bytes and end address of the result-type selector.
 #
 # Leave the top-level keys in this order. Sort injection and ambient by name,
@@ -71,6 +73,11 @@ scale_5120:
   low_mbar: 400
   high_mbar: 1200
 
+rpm_swap:
+  - {bits: 8, factor: 3/4, names: [FZWWLRLN, KFMI_UM]}
+  - {bits: 8, factor: 50/128, tie: x, names: [KFMIZUOF]}
+  - {bits: 16, factor: [3/128, 100/0x10000], names: [KFZW, KFZWOP, KFZWOP2, KFMIOP, KFMIRL]}
+
 selector_prefixes:
   - "D440120066F40F00"
   - "D440140066F40F00"
@@ -85,7 +92,11 @@ selector_end: "0x3F7"
 # A row with a name is used only when a measurement sets conversion. Its unit
 # can be blank. Sort unnamed rows by bits, then unit, and named rows by name.
 # z, x, and y are the tuner maps. maps: true keeps a second factor from
-# replacing the measurement row.
+# replacing the measurement row. A name the defs leave empty stays on the
+# row that already lists it. KRALH and KRANH share rpm steps 10, 20, 30
+# with DWKRMSN. LDHIA shares LDIATA's intake-temperature axis. 8-bit
+# KFFLLDE, only on DC and CH, is that coolant series on both axes. The
+# KFDMD gear bytes are Y on 22m and X on DQ, so both roles stay factor 1.
 units:
 - {bits: 8, unit: "", factor: 1/100}
 - {bits: 8, unit: "%", factor: 3/4, min: 0, max: 100, precision: 3, z: [
