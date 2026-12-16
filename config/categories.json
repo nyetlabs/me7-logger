@@ -97,14 +97,6 @@
       "KLDMASRL"
     ],
     "Configuration": [
-      "CDLASH",
-      "CDLATV",
-      "CDLDP",
-      "CDLSHV",
-      "CDSLS",
-      "CDSLVE",
-      "CDTANKL",
-      "CDTES",
       "CWKONABG",
       "CWKONLS",
       "CWMDAPP",
@@ -118,7 +110,10 @@
       "CDHSHE",
       "CDHSV",
       "CDKAT",
+      "CDLASH",
+      "CDLATV",
       "CDLSH",
+      "CDLSHV",
       "CLAHSH",
       "CLAHSH2",
       "CLAHSHE",
@@ -170,6 +165,11 @@
       "VNMX"
     ],
     "EVAP and SAI": [
+      "CDLDP",
+      "CDSLS",
+      "CDSLVE",
+      "CDTANKL",
+      "CDTES",
       "CLALDP",
       "CLALDPE",
       "CLASLPE",
