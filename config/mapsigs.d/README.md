@@ -15,7 +15,9 @@ runs it before layout-specific shards so shared finders still win first. A
 block that needs a second file uses a layout-prefixed suffix
 (`24bcd-nl-lp-cb.yaml`), listed after the base in the manifest. Do not reorder
 rows inside a shard, and do not cut inside a pattern list or `also` group.
-`22m.yaml` / `24m.yaml` hold emissions CD/CLA table anchors for those blocks.
+`22m.yaml` holds that block's emissions CD/CLA anchors. `24m.yaml` holds
+those, `CWMSRCAN`, and the CAN tester codewords (16-bit words through
+`CDTCAT`).
 
 ```
 # Byte patterns that locate a calibration map, curve, or scalar in flash.

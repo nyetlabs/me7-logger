@@ -80,10 +80,12 @@ Flags use pflag (`internal/cli`): a long name takes two hyphens (`--names`), its
 
 Maps / axes sizing:
 
-- Cell width: mapsig `bits`, else majority width/sign/shape from corpus DAMOS/A2L
-  (`config/storage.yaml`). Shared cells are one row; a row with parts replaces it
-  for those part numbers (`go test ./config -update`). `unsized` = defs disagree
-  on shape.
+- Cell width: mapsig `bits`, else `config/storage.yaml`, else the codeword
+  width in `config/units.yaml` when that rule sets one. An 8-bit unsigned
+  scalar has no storage row. A scalar whose width is the codeword rule has
+  no row either; a different width is listed. `CDT` is 16-bit, so `CDTANKL`
+  is listed. Shared cells are one row; a row with parts replaces it for those
+  part numbers (`go test ./config -update`). `unsized` = defs disagree on shape.
 - A table the locator did not fully size takes that shape unless a read count
   disagrees. Which axis is x comes only from the lookup call (`xat`, `yat`,
   `yord`, caller column header, or header order), never from the counts. An

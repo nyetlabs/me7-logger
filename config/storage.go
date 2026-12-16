@@ -30,7 +30,8 @@ type Cell struct {
 }
 
 // Storage is the cell of name. A row listing part wins for that part
-// number. A name with no row is unknown.
+// number. A name with no row uses the codeword width when that rule sets
+// one: CDTAATUN is the 16-bit CDT scalar. CDTANKL is listed, so it wins.
 func Storage(name, part string) (Cell, bool) {
 	storeOnce.Do(loadStorage)
 	var hit *storeRow
@@ -44,6 +45,9 @@ func Storage(name, part string) (Cell, bool) {
 		}
 	}
 	if hit == nil {
+		if b, _, ok := ScalarCodeword(name); ok && b != 0 {
+			return Cell{b, false, 1, 1, false, false}, true
+		}
 		return Cell{}, false
 	}
 	if hit.Unsized {
@@ -106,7 +110,9 @@ const storeHeader = `# Cell width, sign, and shape, from the DAMOS and A2L defs.
 # use instead. rows and cols are left out for a scalar. unsized is a width
 # whose shape the defs disagree on. ordinal axes are an index, not an image
 # table. xsigned is an X axis that is monotonic only when read signed. A name
-# that is mostly an 8-bit unsigned scalar has no base row.
+# that is mostly an 8-bit unsigned scalar has no base row. A scalar whose
+# width is the codeword rule has no base row either. CDT is 16-bit, so
+# CDTANKL, already 8-bit, is listed.
 `
 
 // BuildStorage reads the damos and a2l defs in dir and returns storage.yaml.
@@ -244,7 +250,7 @@ func BuildStorage(dir string) ([]byte, error) {
 			over[add] = append(over[add], extra...)
 		}
 		var rows []storeRow
-		if okS && base != (Cell{8, false, 1, 1, false, false}) {
+		if okS && !omitted(n, base) {
 			rows = append(rows, storeRow{Name: n, Bits: base.Bits, Signed: base.Signed, Rows: base.Rows, Cols: base.Cols, Ordinal: base.Ordinal, XSigned: base.XSigned})
 		}
 		keys := slices.Collect(maps.Keys(over))
@@ -260,6 +266,20 @@ func BuildStorage(dir string) ([]byte, error) {
 		return nil, err
 	}
 	return append([]byte(storeHeader), body...), nil
+}
+
+// omitted is a base row the file does not store. An 8-bit unsigned scalar
+// is the default. A scalar whose width is the codeword rule is that rule.
+// A different width is stored: CDT is 16-bit, and CDTANKL is 8-bit.
+func omitted(name string, base Cell) bool {
+	if b, _, ok := ScalarCodeword(name); ok && b != 0 && b != base.Bits {
+		return false
+	}
+	if base == (Cell{8, false, 1, 1, false, false}) {
+		return true
+	}
+	b, _, ok := ScalarCodeword(name)
+	return ok && b != 0 && base.Bits == b && !base.Signed && base.Rows <= 1 && base.Cols <= 1 && !base.Ordinal && !base.XSigned
 }
 
 // majority is the most common key of the part cells, and false on a tie.

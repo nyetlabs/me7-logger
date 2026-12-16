@@ -42,19 +42,19 @@ mapsigs:
 # CWMSRCAN: AA 0xFCDDA MSR block twin; common C2F4 arms miss B
 - {name: cwmsrcan_b, pattern: 05FE06280300000364016414, table: true}
 - {name: CWMSRCAN, anchor: cwmsrcan_b, add: 0}
-# Tester CAN codewords. The value is the second byte. The run matches the
+# Tester CAN codewords. The cell is the 16-bit word. The run matches the
 # donor only through CDTCAT; the next pair differs, so it is not named.
 - {name: cdtcan_b, pattern: 0000AD01, table: true}
-- {name: CDTAATUN, anchor: cdtcan_b, add: 3}
-- {name: CDTASGNPL, anchor: cdtcan_b, add: 5}
-- {name: CDTBM, anchor: cdtcan_b, add: 7}
-- {name: CDTBREMS, anchor: cdtcan_b, add: 9}
-- {name: CDTBWF, anchor: cdtcan_b, add: 11}
-- {name: CDTBZNPL, anchor: cdtcan_b, add: 13}
-- {name: CDTCAIR, anchor: cdtcan_b, add: 15}
-- {name: CDTCAIRP, anchor: cdtcan_b, add: 17}
-- {name: CDTCAS, anchor: cdtcan_b, add: 19}
-- {name: CDTCAT, anchor: cdtcan_b, add: 21}
+- {name: CDTAATUN, anchor: cdtcan_b, add: 2}
+- {name: CDTASGNPL, anchor: cdtcan_b, add: 4}
+- {name: CDTBM, anchor: cdtcan_b, add: 6}
+- {name: CDTBREMS, anchor: cdtcan_b, add: 8}
+- {name: CDTBWF, anchor: cdtcan_b, add: 10}
+- {name: CDTBZNPL, anchor: cdtcan_b, add: 12}
+- {name: CDTCAIR, anchor: cdtcan_b, add: 14}
+- {name: CDTCAIRP, anchor: cdtcan_b, add: 16}
+- {name: CDTCAS, anchor: cdtcan_b, add: 18}
+- {name: CDTCAT, anchor: cdtcan_b, add: 20}
 
 # Scalars
 - {name: krdwa_b, pattern: 07030000030000000000000000000000, table: true, add: 1}

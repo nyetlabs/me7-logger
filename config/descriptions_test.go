@@ -141,8 +141,11 @@ func TestScales(t *testing.T) {
 	if Description("CDTCBR1") == "" || Description("CDTCBR3") == "" {
 		t.Fatal("cdt cbr description")
 	}
-	if bits, radix, ok := ScalarCodeword("CDTCBR2"); !ok || bits != 8 || radix != 16 {
+	if bits, radix, ok := ScalarCodeword("CDTCBR2"); !ok || bits != 16 || radix != 16 {
 		t.Fatal("codeword pattern")
+	}
+	if bits, radix, ok := ScalarCodeword("CDHSH"); !ok || bits != 0 || radix != 16 {
+		t.Fatal("cd radix only")
 	}
 	if bits, radix, ok := ScalarCodeword("CLAHSH"); !ok || bits != 8 || radix != 16 {
 		t.Fatal("cla pattern")
@@ -231,6 +234,11 @@ func TestStorage(t *testing.T) {
 		{"KFWDKPP", "4D1907558", Cell{8, false, 12, 12, false, true}, true},
 		{"KFMIZUFIL", "", Cell{8, false, 8, 8, false, false}, true},
 		{"NOSUCHNAME", "", Cell{}, false},
+		{"CDTCAIR", "", Cell{16, false, 1, 1, false, false}, true},
+		{"CDTAATUN", "", Cell{16, false, 1, 1, false, false}, true},
+		{"CDTANKL", "", Cell{8, false, 1, 1, false, false}, true},
+		{"CDKCAIR", "", Cell{16, false, 1, 4, true, false}, true},
+		{"CDKCAIR", "06A906032S", Cell{16, false, 1, 1, false, false}, true},
 	} {
 		got, ok := Storage(c.name, c.part)
 		if got != c.want || ok != c.ok {

@@ -84,12 +84,15 @@ selector_prefixes:
   - "D440140066F40F00"
 selector_end: "0x3F7"
 
-# Scalar codewords. Each pattern needs characters after the prefix, so CD
-# and CLA alone do not match. CLR stays off this list. A wider cell keeps
-# the width from storage.yaml. A match is not listed on a unit row.
+# Scalar codewords. The first match wins. A rule with bits is that scalar's
+# width. A def of another width is listed in storage.yaml. A rule without
+# bits sets the base only. Each pattern needs characters after the prefix,
+# so CD and CLA alone do not match. CLR stays off this list. A match is not
+# listed on a unit row.
 codewords:
-  - {match: "^CD[A-Z0-9_]+$", bits: 8, radix: 16}
+  - {match: "^CDT[A-Z0-9_]+$", bits: 16, radix: 16}
   - {match: "^CLA[A-Z0-9_]+$", bits: 8, radix: 16}
+  - {match: "^CD[A-Z0-9_]+$", radix: 16}
 
 # A row with no name matches a measurement, a catalog value, or a map by
 # bits and unit. bits is the cell width, 8 or 16. Omitted bits is 16.

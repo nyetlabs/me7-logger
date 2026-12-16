@@ -45,7 +45,7 @@ can sit in more than one block.
 | X22ka | 2.7T (AZB) | 8D0907551 (A, B) — `result_selector_sub`; N is in 22m |
 | F19x6 | 1.8T | 8L0906018M — `result_selector_sub`; EPK F19x6; not X22/X22ka mapsig |
 | X22 | 1.8T (APH) | 06A906032 (S=APH), 4B0906018 (Q) — `result_selector_sub` |
-| 24M | 2.5 NA (BPS) | 07K906032B — full-flash; shard `24m` (emissions CD/CLA + CWMSRCAN) |
+| 24M | 2.5 NA (BPS) | 07K906032B — full-flash; shard `24m` (emissions CD/CLA, CWMSRCAN, CAN tester codewords) |
 | S11038 | 2.5 NA (BPR) | 07K906032 (AA, BQ) — external EPROM; shard `s11038` |
 
 Membership is whatever `layouts.yaml` lists; this table is a readable view.
