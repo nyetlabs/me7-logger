@@ -2,9 +2,15 @@ package main
 
 import (
 	"bytes"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"go.nyet.org/xdfkit/kp"
+
+	"go.nyet.org/me7-logger/config"
+	"go.nyet.org/me7-logger/record"
 )
 
 func TestFormatPath(t *testing.T) {
@@ -14,6 +20,7 @@ func TestFormatPath(t *testing.T) {
 		{"xdf", "", "foo.xdf"},
 		{"full", "", "foo-full.xdf"},
 		{"json", "", "foo.json"},
+		{"kp", "", "foo.kp"},
 		{"labels", "", "foo.tsv"},
 		{"ecu", "other.ecu", "other.ecu"},
 		{"xdf", "-", "-"},
@@ -82,7 +89,7 @@ func TestFormatListParse(t *testing.T) {
 }
 
 func TestECUFlagsOnlyOnECU(t *testing.T) {
-	for _, name := range []string{"xdf", "full", "json", "labels"} {
+	for _, name := range []string{"xdf", "full", "json", "kp", "labels"} {
 		fs := newConv(name, false).fs
 		for _, flag := range []string{"5120", "clock", "connect"} {
 			if fs.Lookup(flag) != nil {
@@ -127,6 +134,7 @@ func TestHelpGroups(t *testing.T) {
 		"tuner maps named in categories.json",
 		"every located named map",
 		"full located model",
+		"WinOLS map pack",
 		"Ghidra label table",
 	} {
 		if !strings.Contains(text, s) {
@@ -163,5 +171,33 @@ func TestHelpGroups(t *testing.T) {
 	out := b.String()
 	if !strings.Contains(out, "Common flags:") || !strings.Contains(out, "--connect") || !strings.Contains(out, "ecu flags:") {
 		t.Fatalf("ecu help:\n%s", out)
+	}
+}
+
+func TestWriteKP(t *testing.T) {
+	imgPath := filepath.Join("..", "..", "testdata", "bench", "images", "8D0907551M-0002.bin")
+	img, err := os.ReadFile(imgPath)
+	if err != nil {
+		t.Skip(err)
+	}
+	cats, err := config.LoadCategories("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := filepath.Join(t.TempDir(), "out.kp")
+	maps := []record.Map{{Name: "ZZTEST", Addr: 0x801000, Bits: 8}}
+	if err := writeKP(out, imgPath, img, maps, cats); err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f, err := kp.Parse(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(f.Project.Maps) != 1 || f.Project.Maps[0].ID != "ZZTEST" {
+		t.Fatalf("maps: %+v", f.Project.Maps)
 	}
 }

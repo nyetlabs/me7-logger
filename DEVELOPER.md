@@ -17,13 +17,13 @@ flowchart LR
   end
   exe -.->|Ghidra decompile| port[ported finders]
   port --> cfg[config/*.yaml]
-  bin --> gen["me7info ecu, xdf, full, json, labels"]
+  bin --> gen["me7info ecu, xdf, full, json, kp, labels"]
   cfg --> gen
   cfg -->|corpus --submit| cats
   def -->|"make -C publish"| packs["IMAGE-DATE.zip, IMAGE-tuner.xdf"]
   cats -->|"make -C publish"| packs
   gen -->|xdf.Model| kit[xdfkit model + XDF writer]
-  gen --> out["cwd: .ecu, .xdf, -full.xdf, .json, .tsv"]
+  gen --> out["cwd: .ecu, .xdf, -full.xdf, .json, .kp, .tsv"]
   kit --> out
   out --> log[me7logger] --> csv[CSV]
   bin --> par[me7parity]
@@ -54,13 +54,13 @@ The measurement mark is every stage name and every benchmark name in `testdata/p
 
 ## Design
 
-`me7info` (`ecu`, `xdf`, `full`, `json`, `labels`, `probe`, `place`), `me7parity` (the report, plus `onboard` and `corpus`), and `me7logger` share one Go module. `me7parity` reads `testdata/parity` and is not in the release. The image commands locate items in the image as `record.Item` and `record.Map`. The `.ecu` writer reads those (Connect, Session or SafeOnly, LogSpeed, measurements; `--5120` / clock apply here). `me7logger` reads that `.ecu` (cfg `ECUCharacteristics` + `my_` overlay) and expands `@` groups from `config/groups.yaml` onto those items after the overlay. Group membership is not stored in the `.ecu`. It does not take a flash bin. `xdf.Model` converts the maps to an xdfkit model (file offsets, provenance origin `auto`). A cell and each axis take the DAMOS or A2L conversion for that name, role (cells, X, or Y), and storage width when those defs agree (`config/units.yaml`). A `_1_A` name with no sample takes the `_0_A` scale for that role and width. A clock name takes the factor for the image clock from `config/units.yaml`. A name those files do not agree on stays factor 1. xdfkit files the model with `Tuner` or `Categorize` and writes the XDF. `parity` reads the corpus definitions with xdfkit `canon` and `model`. me7-logger imports xdfkit; xdfkit never imports me7-logger.
+`me7info` (`ecu`, `xdf`, `full`, `json`, `kp`, `labels`, `probe`, `place`), `me7parity` (the report, plus `onboard` and `corpus`), and `me7logger` share one Go module. `me7parity` reads `testdata/parity` and is not in the release. The image commands locate items in the image as `record.Item` and `record.Map`. The `.ecu` writer reads those (Connect, Session or SafeOnly, LogSpeed, measurements; `--5120` / clock apply here). `me7logger` reads that `.ecu` (cfg `ECUCharacteristics` + `my_` overlay) and expands `@` groups from `config/groups.yaml` onto those items after the overlay. Group membership is not stored in the `.ecu`. It does not take a flash bin. `xdf.Model` converts the maps to an xdfkit model (file offsets, provenance origin `auto`). A cell and each axis take the DAMOS or A2L conversion for that name, role (cells, X, or Y), and storage width when those defs agree (`config/units.yaml`). A `_1_A` name with no sample takes the `_0_A` scale for that role and width. A clock name takes the factor for the image clock from `config/units.yaml`. A name those files do not agree on stays factor 1. xdfkit files the model with `Tuner` or `Categorize` and writes the XDF. `parity` reads the corpus definitions with xdfkit `canon` and `model`. me7-logger imports xdfkit; xdfkit never imports me7-logger.
 
 `me7info place` and `--5120`: [README.md](README.md). Which bin to pass: [QUICKSTART.md](QUICKSTART.md).
 
 The generator is a masked byte search plus a few opcodes (selector, case bounds, `EXTP`), not a disassembler. A RAM address located by bytes is a row in `config/signatures.yaml`. A flash body is a row in `config/mapsigs.d/` (`common.yaml` plus the layout block's shards from `config/mapsig-shards.yaml`). Neither name, pattern, nor offset is a literal in Go. A row should match a code layout, not one image; check it across the corpus.
 
-Out of scope: `.kp`, OLS, DAMOS, WinOLS, ecuxplot, `mapdump`. Do not copy NefMoto `Communication/`.
+Out of scope as inputs: `.kp`, OLS, DAMOS, WinOLS, ecuxplot, `mapdump`. Do not copy NefMoto `Communication/`.
 
 ## xdfkit
 
@@ -76,7 +76,7 @@ Flags use pflag (`internal/cli`): a long name takes two hyphens (`--names`), its
 
 `signatures.yaml` and the selected `mapsigs.d/` shards run top to bottom (common first, then the block's list), RAM first, and the first row that hits fills a name. Prepended axis counts become rows and columns only when they account for every byte up to the body; never invent a count of 1. Only named maps reach the XDF.
 
-`config/categories.json` files each tuner XDF map under a category (xdfkit `docs/corpus.md`). `me7parity corpus --submit` writes that file into the corpus checkout (`docs/parity.md`). A test fails when a detected map has no category. The tuner XDF holds only its names plus the maps at their axis addresses; `me7info full` holds every named map, with the rest under `Other`. `me7info json` writes that full model as JSON for the corpus (`publish/README.md`). The model checksum is the ME7Sum slot for the image family. ME71 is ME7.1. A family with no row leaves it unset. Corpus `--submit` sets the same field from the bin (`docs/parity.md`).
+`config/categories.json` files each tuner XDF map under a category (xdfkit `docs/corpus.md`). `me7parity corpus --submit` writes that file into the corpus checkout (`docs/parity.md`). A test fails when a detected map has no category. The tuner XDF holds only its names plus the maps at their axis addresses; `me7info full` holds every named map, with the rest under `Other`. `me7info json` writes that full model as JSON for the corpus (`publish/README.md`). `me7info kp` writes the same model as a WinOLS map pack; fields the model does not carry come from xdfkit's empty-project defaults. The model checksum is the ME7Sum slot for the image family. ME71 is ME7.1. A family with no row leaves it unset. Corpus `--submit` sets the same field from the bin (`docs/parity.md`).
 
 Maps / axes sizing:
 

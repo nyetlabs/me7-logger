@@ -4,7 +4,7 @@ Tools for Bosch ME7 engine control units, in Go, for macOS, Linux and Windows.
 
 | Program     | Does                                                                                                    | Reads                            | Writes                                                          |
 | ----------- | ------------------------------------------------------------------------------------------------------- | -------------------------------- | --------------------------------------------------------------- |
-| `me7info`   | Locates measurements and calibration maps in a flash image, and copies a map catalog onto another image | `image.bin`, a reference catalog | ME7Logger `.ecu`, TunerPro `.xdf`, model JSON, Ghidra label TSV |
+| `me7info`   | Locates measurements and calibration maps in a flash image, and copies a map catalog onto another image | `image.bin`, a reference catalog | ME7Logger `.ecu`, TunerPro `.xdf`, WinOLS `.kp`, model JSON, Ghidra label TSV |
 | `me7logger` | Samples ECU RAM over the K-line diagnostic port                                                         | cfg + generated `.ecu`           | CSV                                                             |
 
 Neither program writes flash or EEPROM. `me7info` never opens a serial port.
@@ -67,7 +67,7 @@ flowchart TD
 - Each Bosch map name and the bytes that locate it are a row in `config/mapsigs.d/` (layout-scoped shards, first hit wins). A RAM address other rows splice is a row in `config/signatures.yaml`.
 - `me7info ecu` writes `image.ecu`. `me7info xdf` writes `image.xdf`: the maps named in `config/categories.json`, filed under its categories, plus the maps at their axis addresses. `me7info full` writes `image-full.xdf`, every located map, with the rest under `Other`. Each command writes one file. `-F ecu,xdf` writes each named format from one scan. Defaults are the working directory.
 - `me7info labels` writes `image.tsv`, the `addr`, `name`, `size`, `comment` TSV for ME7 Ghidra label import: needle function entries (0x800000 plus the file offset), the `.ecu` RAM items, and each named map body and axis. A needle with several entries is `NAME_ADDR`. See [docs/ghidra/](docs/ghidra/).
-- `me7info json` writes `image.json`, the full located model.
+- `me7info json` writes `image.json`, the full located model. `me7info kp` writes that model as `image.kp`, a WinOLS map pack.
 - `me7info probe image.bin` reports what was found without writing files. With `--maps`, it also prints how many maps each XDF would hold, and any axis constant it couldn't turn into an axis-point curve.
 - `--5120 auto` reads located PUMN, PUMX, and PUE. The stock conversion is the mbar scale for that cell. When the doubled value is inside 400–1200 mbar and the stock value is outside it, every mbar factor is doubled. `on` doubles them. `off` leaves them.
 

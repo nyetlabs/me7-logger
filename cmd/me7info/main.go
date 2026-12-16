@@ -76,6 +76,7 @@ var commands = []struct{ use, text string }{
 	{"xdf [flags] <image.bin>", "Writes ./<image>.xdf, the tuner maps named in categories.json, filed under those categories, plus the maps at their axis addresses."},
 	{"full [flags] <image.bin>", "Writes ./<image>-full.xdf, every located named map, with the rest under Other."},
 	{"json [flags] <image.bin>", "Writes ./<image>.json, the full located model."},
+	{"kp [flags] <image.bin>", "Writes ./<image>.kp, the full located model as a WinOLS map pack."},
 	{"labels [flags] <image.bin>", "Writes ./<image>.tsv, the Ghidra label table: function entries, RAM, and map bodies."},
 	{"-F ecu,xdf[,...] [flags] <image.bin>", "Writes each named format from one scan, in the order given, in the working directory. -o applies to one format."},
 	{"probe [flags] <image.bin>", "Reports what was found and writes nothing."},
@@ -169,13 +170,14 @@ func cmdHelp(args []string) error {
 
 // formatWords is the help text for the format list. formatSuffix is the
 // working-directory name ending for each token.
-const formatWords = "ecu, xdf, full, json, labels"
+const formatWords = "ecu, xdf, full, json, kp, labels"
 
 var formatSuffix = map[string]string{
 	"ecu":    ".ecu",
 	"xdf":    ".xdf",
 	"full":   "-full.xdf",
 	"json":   ".json",
+	"kp":     ".kp",
 	"labels": ".tsv",
 }
 
@@ -390,6 +392,8 @@ func writeFormat(format, out, imgPath string, img []byte, res *generate.Result, 
 	case "json":
 		_, err = locate.WriteModel(path, imgPath, img, res.Maps, c, "me7info json")
 		return err
+	case "kp":
+		return writeKP(path, imgPath, img, res.Maps, c)
 	case "labels":
 		m, _, err := locate.Model(imgPath, img, res.Maps, c, false)
 		if err != nil {
@@ -417,6 +421,31 @@ func image(fs *pflag.FlagSet, args []string) (path string, img []byte, err error
 	path = fs.Arg(0)
 	img, err = os.ReadFile(path)
 	return
+}
+
+func writeKP(path, imgPath string, img []byte, maps []record.Map, cats *model.CategoryTable) error {
+	m, _, err := locate.Model(imgPath, img, maps, cats, false)
+	if err != nil || len(m.Objects) == 0 {
+		return err
+	}
+	config.ApplyDisplay(m)
+	f, err := m.KP(nil)
+	if err != nil {
+		return err
+	}
+	b, err := f.Encode()
+	if err != nil {
+		return err
+	}
+	if path == "-" {
+		_, err = os.Stdout.Write(b)
+		return err
+	}
+	if err := os.WriteFile(path, b, 0o644); err != nil {
+		return err
+	}
+	fmt.Fprintf(os.Stderr, "wrote %s\n", path)
+	return nil
 }
 
 func writeXDF(path, imgPath string, img []byte, maps []record.Map, cats *model.CategoryTable, tuner bool) error {
