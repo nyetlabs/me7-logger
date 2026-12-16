@@ -6,6 +6,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -115,10 +116,58 @@ func displayOf(name, role string, bits int) (radix, prec int, ok bool) {
 	}
 	scaleOnce.Do(loadScales)
 	row, ok := scales[scaleKey{name, role, bits}]
-	if !ok || row.Radix == 0 {
-		return 0, 0, false
+	if ok && row.Radix != 0 {
+		return row.Radix, row.Precision, true
 	}
-	return row.Radix, row.Precision, true
+	if _, radix, ok := ScalarCodeword(name); ok && radix != 0 {
+		return radix, 0, true
+	}
+	return 0, 0, false
+}
+
+type codewordRule struct {
+	re          *regexp.Regexp
+	bits, radix int
+}
+
+var codewordRules []codewordRule
+
+// ScalarCodeword is the width and WinOLS base from config/units.yaml codewords.
+func ScalarCodeword(name string) (bits, radix int, ok bool) {
+	scaleOnce.Do(loadScales)
+	r, ok := codeword(codewordRules, name)
+	return r.bits, r.radix, ok
+}
+
+func parseCodewords(b []byte) []codewordRule {
+	var doc struct {
+		Rows []struct {
+			Match string `yaml:"match"`
+			Bits  int    `yaml:"bits"`
+			Radix int    `yaml:"radix"`
+		} `yaml:"codewords"`
+	}
+	if yaml.Unmarshal(b, &doc) != nil {
+		return nil
+	}
+	var rules []codewordRule
+	for _, c := range doc.Rows {
+		re, err := regexp.Compile(c.Match)
+		if err != nil || c.Match == "" {
+			continue
+		}
+		rules = append(rules, codewordRule{re, c.Bits, c.Radix})
+	}
+	return rules
+}
+
+func codeword(rules []codewordRule, name string) (codewordRule, bool) {
+	for _, r := range rules {
+		if r.re.MatchString(name) {
+			return r, true
+		}
+	}
+	return codewordRule{}, false
 }
 
 // ApplyDisplay sets view.radix and value.precision from a units row that
@@ -171,6 +220,7 @@ func BuildScales(dir string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	words := parseCodewords(b)
 	ents, err := os.ReadDir(filepath.Join(dir, "defs"))
 	if err != nil {
 		return nil, err
@@ -221,6 +271,11 @@ func BuildScales(dir string) ([]byte, error) {
 		return keys[i].bits < keys[j].bits
 	})
 	tuner := nameTiers()
+	for name := range tuner {
+		if _, ok := codeword(words, name); ok {
+			delete(tuner, name)
+		}
+	}
 	for _, k := range keys {
 		if !tuner[k.name] {
 			continue
@@ -1376,6 +1431,7 @@ func loadScales() {
 	if err != nil {
 		return
 	}
+	codewordRules = parseCodewords(b)
 	for _, h := range hands {
 		bits := handBits(h)
 		off := 0.0

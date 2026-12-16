@@ -135,6 +135,24 @@ func TestScales(t *testing.T) {
 	if DisplayRadix("ESKONF", "z", 8) != 2 || DisplayRadix("KFDMDADP", "x", 8) != 0 {
 		t.Fatal("radix")
 	}
+	if DisplayRadix("CDHSH", "z", 8) != 16 || DisplayRadix("CDTCBR1", "z", 8) != 16 || DisplayRadix("CLAHSH", "z", 8) != 16 || DisplayRadix("KRALH", "z", 8) != 0 {
+		t.Fatal("cd radix")
+	}
+	if bits, radix, ok := ScalarCodeword("CDTCBR2"); !ok || bits != 8 || radix != 16 {
+		t.Fatal("codeword pattern")
+	}
+	if bits, radix, ok := ScalarCodeword("CLAHSH"); !ok || bits != 8 || radix != 16 {
+		t.Fatal("cla pattern")
+	}
+	if _, _, ok := ScalarCodeword("CD"); ok {
+		t.Fatal("bare CD")
+	}
+	if _, _, ok := ScalarCodeword("CLA"); ok {
+		t.Fatal("bare CLA")
+	}
+	if _, _, ok := ScalarCodeword("CLRKA"); ok {
+		t.Fatal("clr")
+	}
 	shown := &model.Model{Objects: []*model.Object{
 		{ID: "ESKONF", Key: "ESKONF", Data: model.Data{Bits: 8}, Value: model.Value{Precision: 1, Units: "-", Conversion: model.Conversion{Factor: 1}}},
 		{ID: "ESKONF_AGR", Key: "ESKONF_AGR", Data: model.Data{Bits: 8}, Value: model.Value{Precision: 1, Conversion: model.Conversion{Factor: 1}}},

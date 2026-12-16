@@ -418,6 +418,9 @@ func object(r record.Map, part string) *model.Object {
 	if r.Bits == 0 {
 		r.Bits, r.Signed = cell.Bits, cell.Signed
 	}
+	if bits, _, ok := config.ScalarCodeword(r.Name); ok && bits != 0 && scalarCell(cell, known) {
+		r.Bits = bits
+	}
 	o := &model.Object{
 		ID:          r.Name,
 		Description: config.Description(r.Name),
@@ -443,6 +446,11 @@ func object(r record.Map, part string) *model.Object {
 		o.Y = axis(r.Name, "y", r.Y, cell.Ordinal, false, r.Bits)
 	}
 	return o
+}
+
+// scalarCell is one value. An unknown name is a scalar. A curve keeps its width.
+func scalarCell(c config.Cell, known bool) bool {
+	return !known || (c.Rows <= 1 && c.Cols <= 1)
 }
 
 // dims is the shape the locator read when it read a row count, with the
