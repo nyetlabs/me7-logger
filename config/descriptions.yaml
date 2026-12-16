@@ -1520,6 +1520,8 @@
   description: 'Codeword: turn off DTANKL (EURO-Coding), CD..=0 -> no Diagnose'
 - name: CDTASE
   description: 'Codewort Tester: Aussetzererk., Summe, abgasrelevant'
+- name: CDTASGNPL
+  description: 'Codewort Tester: ASG-Signal nicht plausibel'
 - name: CDTASK
   description: 'Codewort Tester: Aussetzererk., Summe, kat.-schädigend'
 - name: CDTASS
@@ -1540,6 +1542,8 @@
   description: 'Fehlerpfadcode: BREMS (Bremsschalter)'
 - name: CDTBWF
   description: 'Codewort Tester: PWG Bewegung'
+- name: CDTBZNPL
+  description: 'Codewort Tester: Botschaftszähler nicht plausibel'
 - name: CDTCAIR
   description: 'Codewort Tester: Airbag-Botschaft'
 - name: CDTCAIRP
@@ -1550,6 +1554,12 @@
   description: 'Codewort Tester: CAN-Schnittstelle, Timeout ASC'
 - name: CDTCAT
   description: 'Codewort Tester: CAN-Schnittstelle, Timeout ASR'
+- name: CDTCBR1
+  description: 'Codewort Tester: Bremse 1-Botschaft'
+- name: CDTCBR2
+  description: 'Codewort Tester: Bremse 2-Botschaft'
+- name: CDTCBR3
+  description: 'Codewort Tester: Bremse 3-Botschaft'
 - name: CDTCGE
   description: 'Codewort Tester: CAN-Schnittstelle, Timeout EGS'
 - name: CDTCGRA

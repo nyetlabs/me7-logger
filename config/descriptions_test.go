@@ -138,6 +138,9 @@ func TestScales(t *testing.T) {
 	if DisplayRadix("CDHSH", "z", 8) != 16 || DisplayRadix("CDTCBR1", "z", 8) != 16 || DisplayRadix("CLAHSH", "z", 8) != 16 || DisplayRadix("KRALH", "z", 8) != 0 {
 		t.Fatal("cd radix")
 	}
+	if Description("CDTCBR1") == "" || Description("CDTCBR3") == "" {
+		t.Fatal("cdt cbr description")
+	}
 	if bits, radix, ok := ScalarCodeword("CDTCBR2"); !ok || bits != 8 || radix != 16 {
 		t.Fatal("codeword pattern")
 	}

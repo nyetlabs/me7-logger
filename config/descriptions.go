@@ -11,6 +11,7 @@ import (
 	"sync"
 	"unicode/utf8"
 
+	"go.nyet.org/me7-logger/internal/ecucorpus"
 	"gopkg.in/yaml.v3"
 )
 
@@ -148,23 +149,56 @@ func BuildDescriptions(dir string) ([]byte, error) {
 			}
 		}
 	}
-	names := make([]string, 0, len(by))
-	for n, g := range by {
-		if sentence(n, g.m, g.damos) != "" {
-			names = append(names, n)
+	held, err := heldDescriptions()
+	if err != nil {
+		return nil, err
+	}
+	text := map[string]string{}
+	for _, h := range held {
+		if h.Name != "" && h.Description != "" {
+			text[h.Name] = h.Description
 		}
+	}
+	for n, g := range by {
+		if s := sentence(n, g.m, g.damos); s != "" {
+			text[n] = s
+		}
+	}
+	names := make([]string, 0, len(text))
+	for n := range text {
+		names = append(names, n)
 	}
 	sort.Strings(names)
 	rows := make([]descRow, 0, len(names))
 	for _, n := range names {
-		g := by[n]
-		rows = append(rows, descRow{Name: n, Description: sentence(n, g.m, g.damos)})
+		rows = append(rows, descRow{Name: n, Description: text[n]})
 	}
 	body, err := yaml.Marshal(rows)
 	if err != nil {
 		return nil, err
 	}
 	return append([]byte(descHeader), body...), nil
+}
+
+// heldDescriptions is a sentence the corpus does not supply. The file keeps
+// it. A name the corpus describes is left to that sentence.
+func heldDescriptions() ([]descRow, error) {
+	root, err := ecucorpus.ModuleRoot()
+	if err != nil {
+		return nil, err
+	}
+	b, err := os.ReadFile(filepath.Join(root, "config", "descriptions.yaml"))
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	var rows []descRow
+	if err := yaml.Unmarshal(b, &rows); err != nil {
+		return nil, err
+	}
+	return rows, nil
 }
 
 // sentence is M's wording, or the DAMOS sentence that appears most often,
