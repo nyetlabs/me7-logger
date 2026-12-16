@@ -58,8 +58,9 @@ open and block are the names that did not hit. `absent` is listed for this layou
 ## Corpus
 
 `me7parity corpus` lists every parity image and what `--submit` would store.
-`--submit` writes `defs/<stem>.json`, sets that row's `def` column, and does not
-commit, push, or upload. Columns: status, tier, delta, confidence.
+`--submit` writes `defs/<stem>.json`, sets that row's `def` column, and writes
+`config/categories.json` into the corpus checkout. It does not commit, push,
+or upload. Columns: status, tier, delta, confidence.
 
 - `--grades`: name, stage, confidence, and source for the download page (no submit).
 - `--staged`: read each zip's definition instead of locating maps again.

@@ -19,7 +19,7 @@ flowchart LR
   port --> cfg[config/*.yaml]
   bin --> gen["me7info ecu, xdf, full, json, labels"]
   cfg --> gen
-  cats -->|make corpus-bump copies| cfg
+  cfg -->|corpus --submit| cats
   def -->|"make -C publish"| packs["IMAGE-DATE.zip, IMAGE-tuner.xdf"]
   cats -->|"make -C publish"| packs
   gen -->|xdf.Model| kit[xdfkit model + XDF writer]
@@ -41,7 +41,7 @@ Stage new originals under `testdata/parity/incoming/` (gitignored except its REA
 
 The corpus is a full [ecu-corpus](https://github.com/nyetlabs/ecu-corpus) clone when configured, otherwise the `./ecu-corpus` submodule (`CORPUS=` overrides). It does not commit.
 
-- Corpus edits, `categories.json` included, are committed and pushed in ecu-corpus, then pulled with `make corpus`.
+- Definition edits are committed and pushed in ecu-corpus, then the submodule moves with `make corpus-bump`.
 - `ecu-corpus/` is a read-only shallow submodule (xdfkit `docs/corpus.md`).
 - `make -C publish` writes `build/publish/stage/IMAGE-DATE.zip` from the corpus JSON and `categories.json`, including `IMAGE-tuner.xdf`.
 - `make -C publish upload` rsyncs that directory (`publish/README.md`).
@@ -76,7 +76,7 @@ Flags use pflag (`internal/cli`): a long name takes two hyphens (`--names`), its
 
 `signatures.yaml` and the selected `mapsigs.d/` shards run top to bottom (common first, then the block's list), RAM first, and the first row that hits fills a name. Prepended axis counts become rows and columns only when they account for every byte up to the body; never invent a count of 1. Only named maps reach the XDF.
 
-`config/categories.json` is the corpus `categories.json` (xdfkit `docs/corpus.md`), copied by `make corpus-bump`; a test fails when they differ. It files each XDF map under a category. The tuner XDF holds only its names plus the maps at their axis addresses; `me7info full` holds every named map, with the rest under `Other`. `me7info json` writes that full model as JSON for the corpus (`publish/README.md`). The model checksum is the ME7Sum slot for the image family. ME71 is ME7.1. A family with no row leaves it unset. Corpus `--submit` sets the same field from the bin (`docs/parity.md`).
+`config/categories.json` files each tuner XDF map under a category (xdfkit `docs/corpus.md`). `me7parity corpus --submit` writes that file into the corpus checkout (`docs/parity.md`). A test fails when a detected map has no category. The tuner XDF holds only its names plus the maps at their axis addresses; `me7info full` holds every named map, with the rest under `Other`. `me7info json` writes that full model as JSON for the corpus (`publish/README.md`). The model checksum is the ME7Sum slot for the image family. ME71 is ME7.1. A family with no row leaves it unset. Corpus `--submit` sets the same field from the bin (`docs/parity.md`).
 
 Maps / axes sizing:
 

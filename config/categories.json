@@ -1,9 +1,29 @@
 {
   "categories": {
+    "Air conditioning": [
+      "CLACKLA",
+      "CLAKORL1",
+      "CLAKORL2",
+      "CLAKORL3",
+      "CLAKORL4",
+      "CLAKORLE",
+      "TDMKO",
+      "ZKMDKO"
+    ],
     "ARMD": [
       "KFDMDADP",
       "KFDMDARO",
-      "KIFZGHG"
+      "KIFZGAWG",
+      "KIFZGHG",
+      "KIFZGHG_2_A",
+      "NARAO",
+      "NARASTG",
+      "SGA06MDUB",
+      "TVARSS",
+      "TVKUPAR",
+      "TVKUPHS",
+      "TVKUPRS",
+      "VARAU"
     ],
     "Boost": [
       "DPUPS",
@@ -14,7 +34,11 @@
       "KFLDRAPP",
       "KFMIRL",
       "KISRM",
-      "LDPBN"
+      "LDPBN",
+      "LDRAPP",
+      "PUE",
+      "PUMN",
+      "PUMX"
     ],
     "Boost DIAG": [
       "EDLDRP",
@@ -34,11 +58,14 @@
       "LDEIAP",
       "LDHIA",
       "LDIATA",
+      "LDMXNN",
+      "LDMXNP",
       "LDRQ0DY",
       "LDRQ0S",
       "LDRQ1DY",
       "LDRQ1ST",
       "NLDIAPU",
+      "STV10LDSW",
       "TLDIAPN",
       "UMDYLDR"
     ],
@@ -65,6 +92,7 @@
       "LDRXNZK"
     ],
     "CAN": [
+      "CWGC",
       "CWMSRCAN",
       "KLDMASRL"
     ],
@@ -74,6 +102,8 @@
       "CDLDP",
       "CDLSHV",
       "CDSLS",
+      "CDSLVE",
+      "CDTANKL",
       "CDTES",
       "CWKONABG",
       "CWKONLS",
@@ -86,6 +116,7 @@
     "Emissions DTCs": [
       "CDHSH",
       "CDHSHE",
+      "CDHSV",
       "CDKAT",
       "CDLSH",
       "CLAHSH",
@@ -116,7 +147,10 @@
       "NLLM_0_A",
       "NLLM_1_A",
       "NLLM_2_A",
-      "NLLM_3_A"
+      "NLLM_3_A",
+      "NLLMG",
+      "NLLMGFS",
+      "NSLFAKAT"
     ],
     "Engine speed (misc)": [
       "MDIMX"
@@ -125,7 +159,8 @@
       "CWDNMAX",
       "DNMAXH",
       "NMAX",
-      "NMAXF"
+      "NMAXF",
+      "NMAXGA"
     ],
     "Engine speed maximum (elevated)": [
       "ITNMXH",
@@ -133,6 +168,19 @@
       "TMOTNMX",
       "TNMXH",
       "VNMX"
+    ],
+    "EVAP and SAI": [
+      "CLALDP",
+      "CLALDPE",
+      "CLASLPE",
+      "CLASLS",
+      "CLASLV",
+      "CLASLVE",
+      "CLATANKL",
+      "CLATES",
+      "CLATEVE",
+      "MDSLPE",
+      "ZKMDSLP"
     ],
     "Exhaust gas temperature": [
       "TABGBTS",
@@ -157,6 +205,7 @@
       "DLAMFAW",
       "DLAMTANS",
       "DLBTS",
+      "ETALAM",
       "FBSTABGM",
       "FKKVS",
       "KFLAFWL",
@@ -166,6 +215,7 @@
       "KFLF",
       "KRKTE",
       "LAMFA",
+      "SRL12GKUW",
       "TEMIN",
       "TEMINVA",
       "TVUB",
@@ -175,11 +225,17 @@
     ],
     "Knock regulation": [
       "DWKRMSN",
+      "KFFLDEO",
       "KFFLLDE",
       "KRALH",
       "KRANH",
       "KRDWA",
       "KRFKLN"
+    ],
+    "Login": [
+      "ADRONLOGIN",
+      "GRAOFLOGIN",
+      "GRAONLOGIN"
     ],
     "MAF": [
       "KFKHFM",
@@ -195,14 +251,18 @@
     ],
     "Speed limiter": [
       "AIMVM",
-      "VMAXNB"
+      "CWZWVMX",
+      "VMAXNB",
+      "VMAXNB_0_A",
+      "VMAXNB_1_A"
     ],
     "Start and warm up": [
       "FZWWLRLN",
       "KFFWLW",
       "KFFWL_0_A",
       "KFFWL_1_A",
-      "KFZWWLNM"
+      "KFZWWLNM",
+      "TZSPINI"
     ],
     "Throttle": [
       "KFMSNWDK",
@@ -212,6 +272,10 @@
       "WDKUGDN"
     ],
     "Timing": [
+      "CWMDKOG",
+      "CWTEZW",
+      "DELRL",
+      "ETADZW",
       "KFTSRL",
       "KFZW",
       "KFZW2",
@@ -219,20 +283,33 @@
       "KFZW2_1_A",
       "KFZWOP",
       "KFZWOP2",
-      "SNM16OPUW"
+      "SNM16OPUW",
+      "SNS04ZUSB"
     ],
     "Torque": [
+      "FGMIFAL",
+      "FGZLSD",
       "KFMDZOF_UM",
+      "KFMRESTA",
       "KFMIOP",
       "KFMIZUFIL",
       "KFMIZUNS",
       "KFMIZUOF",
       "KFMI_UM",
       "KFMPED_UM",
+      "KFWMIFAL",
+      "KFWZLSD",
       "KFPED",
+      "KFPED_0_A",
+      "KFPED_1_A",
       "KFPEDR",
+      "KFPEDR_0_A",
+      "KFPEDR_1_A",
+      "MRESLL",
       "NASNOTKL",
-      "TMNSMN"
+      "TDMRESLL",
+      "TMNSMN",
+      "VLSD"
     ],
     "Variable cam timing (NWS)": [
       "KFNW",

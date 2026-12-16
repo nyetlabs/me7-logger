@@ -9,8 +9,7 @@
 #   make install          after make build: me7info, me7logger, and config/ in PREFIX/lib/me7-logger, links in PREFIX/bin
 #                         (PREFIX=/usr/local; DESTDIR stages a package). me7parity is not installed.
 #   make uninstall        remove those and the links that point into them
-#   make ecu-corpus       move the ecu-corpus submodule to its head and copy its
-#                         categories.json to config/ (commit them yourself). corpus-bump is the same.
+#   make corpus-bump      move the ecu-corpus submodule to its head.
 #   make go.work          gitignored go.work that builds against ../xdfkit
 #   make xdfkit-bump      pin go.mod to the pushed xdfkit master (pseudo-version)
 #   make check-pinned     build and vet; uses go.work when that file exists
@@ -119,9 +118,8 @@ bump: xdfkit-bump corpus-bump
 # --checkout overrides update = none in .gitmodules. --remote is the bump.
 corpus-bump:
 	git submodule update --init --checkout --remote --depth 1 ecu-corpus
-	cp ecu-corpus/categories.json config/categories.json
 	@git -C ecu-corpus log -1 --format='corpus now at %h %s'
-	@git status --short ecu-corpus config/categories.json
+	@git status --short ecu-corpus
 
 # go.work and go.work.sum are gitignored; DEVELOPER.md has the cross-repo workflow.
 go.work:

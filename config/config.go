@@ -51,7 +51,7 @@ const (
 	MapSigDir = "mapsigs.d"
 	// ESKONFFile is the dispatcher needle for the end-stage handler table.
 	ESKONFFile = "eskonf.yaml"
-	// CategoriesFile is the corpus category table, copied by make corpus-bump.
+	// CategoriesFile is the tuner category table.
 	CategoriesFile = "categories.json"
 	// SetsFile is the map set list, sets.yaml.
 	SetsFile = "sets.yaml"

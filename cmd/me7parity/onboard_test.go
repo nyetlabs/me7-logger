@@ -2,6 +2,7 @@ package main
 
 import (
 	"archive/zip"
+	"bytes"
 	"os"
 	"path/filepath"
 	"slices"
@@ -11,8 +12,27 @@ import (
 	"go.nyet.org/xdfkit/canon"
 	"go.nyet.org/xdfkit/model"
 
+	"go.nyet.org/me7-logger/config"
 	"go.nyet.org/me7-logger/info/parity"
 )
+
+func TestWriteCategories(t *testing.T) {
+	want, err := config.Read("", config.CategoriesFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	if err := writeCategories(dir); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(filepath.Join(dir, config.CategoriesFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(got, want) {
+		t.Fatal("categories.json")
+	}
+}
 
 func TestCanonDisplay(t *testing.T) {
 	prev := &model.Model{Objects: []*model.Object{{

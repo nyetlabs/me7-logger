@@ -25,7 +25,8 @@ import (
 
 const corpusHelp = `
 Lists every parity image and what --submit would store.
---submit writes those rows and does not commit or upload.
+--submit writes those rows and config/categories.json into the corpus.
+It does not commit or upload.
 An identical row is stored when its stamp digests differ. stamp.tool
 is not one of those digests, so a tool name or version does not count.
 Origin stays.
@@ -346,6 +347,9 @@ func cmdCorpus(args []string) error {
 	}
 	if !*submit {
 		return nil
+	}
+	if err := writeCategories(dir); err != nil {
+		return err
 	}
 	for _, item := range eligible {
 		dst := filepath.Join(dir, "defs", item.name+".json")
@@ -1698,6 +1702,19 @@ func writePublished(path string, m *model.Model, keepOrigin bool, ref *model.Ref
 	if err != nil {
 		return err
 	}
+	if err := os.WriteFile(path, b, 0o644); err != nil {
+		return err
+	}
+	fmt.Fprintf(os.Stderr, "wrote %s\n", path)
+	return nil
+}
+
+func writeCategories(dir string) error {
+	b, err := config.Read("", config.CategoriesFile)
+	if err != nil {
+		return err
+	}
+	path := filepath.Join(dir, config.CategoriesFile)
 	if err := os.WriteFile(path, b, 0o644); err != nil {
 		return err
 	}

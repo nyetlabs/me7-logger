@@ -13,7 +13,6 @@ import (
 	"testing"
 
 	"go.nyet.org/me7-logger/info/opcode"
-	"go.nyet.org/me7-logger/internal/ecucorpus"
 	"go.nyet.org/me7-logger/mapfile"
 	"go.nyet.org/me7-logger/needle"
 )
@@ -171,15 +170,9 @@ func TestReadMapSigsForLayout(t *testing.T) {
 	}
 }
 
-// TestShippedCategories: the shipped table loads and is the corpus copy
-// (make corpus copies it).
 func TestShippedCategories(t *testing.T) {
-	cats, err := LoadCategories("")
-	if err != nil {
+	if _, err := LoadCategories(""); err != nil {
 		t.Fatal(err)
-	}
-	if cats.Category("KFZW") == "" {
-		t.Fatal("KFZW has no category")
 	}
 	bad := filepath.Join(t.TempDir(), CategoriesFile)
 	if err := os.WriteFile(bad, []byte(`{"schema": 2, "categories": {"Timing": ["KFZW"]}, "extra": 1}`), 0o644); err != nil {
@@ -188,17 +181,35 @@ func TestShippedCategories(t *testing.T) {
 	if _, err := LoadCategories(bad); err == nil {
 		t.Error("unknown key: no error")
 	}
-	c := ecucorpus.Open(t)
-	want, err := os.ReadFile(filepath.Join(c.Dir, CategoriesFile))
-	if err != nil {
-		t.Skip(err)
-	}
-	got, err := os.ReadFile(CategoriesFile)
+}
+
+func TestDetectedMapsHaveCategory(t *testing.T) {
+	cats, err := LoadCategories("")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Equal(got, want) {
-		t.Fatalf("config/%s differs from the corpus copy: run make corpus", CategoriesFile)
+	parts, err := ReadMapSigs("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc, err := opcode.ParseSigs(parts...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var missing []string
+	seen := map[string]bool{}
+	for _, m := range doc.Maps {
+		if m.Name == "" || m.Name[0] < 'A' || m.Name[0] > 'Z' || seen[m.Name] {
+			continue
+		}
+		seen[m.Name] = true
+		if cats.Category(m.Name) == "" {
+			missing = append(missing, m.Name)
+		}
+	}
+	sort.Strings(missing)
+	if len(missing) != 0 {
+		t.Fatalf("detected maps with no category:\n%s", strings.Join(missing, "\n"))
 	}
 }
 
