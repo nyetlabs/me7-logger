@@ -55,6 +55,13 @@ mapsigs:
 - {name: CDTCAIRP, anchor: cdtcan_b, add: 16}
 - {name: CDTCAS, anchor: cdtcan_b, add: 18}
 - {name: CDTCAT, anchor: cdtcan_b, add: 20}
+# CW_CAN_R_0..3 at 0x81359C. RAM 0xF508 selects the word. Each is 0x00AF.
+# Bits read: 0, 1, 2, 3, 5, 7, 9. Bits 4, 6, 8, and 10-15 are not read.
+- {name: cwcanr_b, pattern: 404DB800100E480D800CB80B60096009F4019A193F00, table: true}
+- {name: CW_CAN_R_0___A, anchor: cwcanr_b, add: 22}
+- {name: CW_CAN_R_1___A, anchor: cwcanr_b, add: 24}
+- {name: CW_CAN_R_2___A, anchor: cwcanr_b, add: 26}
+- {name: CW_CAN_R_3___A, anchor: cwcanr_b, add: 28}
 
 # Scalars
 - {name: krdwa_b, pattern: 07030000030000000000000000000000, table: true, add: 1}
