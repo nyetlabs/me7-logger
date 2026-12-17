@@ -18,6 +18,8 @@
 # Whichever this ECU has is logged. A missing name is skipped.
 # Torque adds the S4 wiki verify set: misolv, mimax, mibas, miszul, mizsolv.
 # ARMD is the anti-jerk flags, dmar, and the KFDMDAR thresholds.
+# Limp is the plate against the pedal, predicted overshoot, and the latched
+# boost and ASR flags. Turbo-only names are optional.
 # A running log ends with pedal, gear, and filtered CPU load. Trim groups do not.
 groups:
   MAF: [nmot_w, mshfm_w, rl_w, wped_w, gangi, perffilt_w]
@@ -33,6 +35,8 @@ groups:
     B_bit2_CWARMD, B_bit3_CWARMD, B_tvarss, dmar_w, fdar, fdars,
     out_DMARMX_w, out_KFDMDADP_w, out_KFDMDARO_w, out_KFDMDAROS_w,
     wped_w, gangi, perffilt_w]
+  Limp: [wped_w, wdkba, rlmax_w, pdpld, E_ldo, E_ldra, B_ldob, B_ldra,
+    B_asr_can, B_msr_can, B_airbag, gangi, perffilt_w]
   LTTrims: [nmot_w, rl_w, lamsoni_w, fra_w, frau_w, frao_w, rkat_w, rkaz_w,
     fra2_w, frau2_w, frao2_w, rkat2_w, rkaz2_w]
   LTFT: [nmot_w, rl_w, lamsoni_w, fra_w, fra2_w]
@@ -134,8 +138,9 @@ optional: [te2_w, fr2_w, frm2_w, wkr_4, wkr_5, wkr_6, wkr_7,
   fra2_w, frau2_w, frao2_w, rkat2_w, rkaz2_w,
   lamsbg2_w, lamsoni_w, lamsoni2_w, usvk, usvk2,
   misolv_w, mimax_w, mibas_w, miszul_w, mizsolv_w,
-  ti_b2, ldrlts_w, ldrlms_w, ldimx_w, ldrdtv,
-  fdar, fdars, out_DMARMX_w, out_KFDMDAROS_w]
+  ti_b2, ldrlts_w, ldrlms_w, ldimx_w, ldrdtv, rlmax_w,
+  fdar, fdars, out_DMARMX_w, out_KFDMDAROS_w,
+  pdpld, E_ldo, E_ldra, B_ldra, B_ldob, B_asr_can, B_msr_can, B_airbag]
 quiet: [Typical]
 watch:
   perffilt_w: {warn: 90, slow: 95}

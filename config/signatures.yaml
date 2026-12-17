@@ -245,3 +245,7 @@ signatures:
 - {name: gangi, size: 1, from: '0x820000', pattern: EA2004D1EA0014D1D7403D00C2F8F402, single: true, at: 14}
 # 07K906032B. Filtered speed word, capped at 0x9600. The timer word 0xF28A is not this store.
 - {name: nmot_w, size: 2, from: '0x820000', pattern: C4500200A8C046FC0096FD03E6FCXXXX0D01A8C0F6FC4A93, single: true, at: 22}
+# 07K906032B pedal curve. The F2 FD word is the axis. Same call loads wped_w on 4D1907558-0004.
+- {name: wped_w, size: 2, from: '0x820000', pattern: DB00889088808860E6FCXXXXF2FDXXXXDA00E027, single: true, at: 14}
+# 07K906032B. Word prep of the KFZW load column. Same call loads rl_w on 4D1907558-0004.
+- {name: rl_w, size: 2, from: '0x820000', pattern: F2FDDAF3F2FE7EC0DA00CE28F6F47EC0, single: true, at: 2}
