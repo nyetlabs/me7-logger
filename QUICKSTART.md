@@ -28,10 +28,10 @@ A K-line cable and the stock bin for your ECU.
    me7logger typical.cfg
    ```
 
-   The CSV is `logs/typical_<date>_<time>.csv`. Stderr shows how many
-   variables will be logged and the target rate, then one status line that
-   updates when its text changes. `-q` omits both. `-c 0`, `-c 1`, and
-   `--one` omit the status line.
+   The CSV is `logs/typical_<date>_<time>.csv`. Stderr shows the version,
+   how many variables will be logged, and the target rate, then one status
+   line that updates when its text changes. `-q` quiets stderr except
+   errors. `-c 0`, `-c 1`, and `--one` omit the status line.
    A single cable is used.
    `me7logger usb` lists them when you have more than one (`--usb N` or
    `-p`). Add `--no-echo` when the cable does not echo TX onto RX.

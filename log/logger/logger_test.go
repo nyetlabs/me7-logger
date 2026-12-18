@@ -204,8 +204,11 @@ func (p *txPort) Write(b []byte) (int, error) {
 }
 
 func kwpFrame(payload ...byte) []byte {
-	buf := make([]byte, 16)
-	n, _ := kwp.Encode(buf, kwp.Tester, 0x10, payload)
+	buf := make([]byte, len(payload)+4)
+	n, err := kwp.Encode(buf, kwp.Tester, 0x10, payload)
+	if err != nil {
+		panic(err)
+	}
 	return append([]byte(nil), buf[:n]...)
 }
 
@@ -329,6 +332,7 @@ func TestCountZeroIdentOnly(t *testing.T) {
 		Replies: [][]byte{
 			physFrame(0xC1, 0xEF, 0x8F),
 			kwpFrame(0x50, 0x81),
+			kwpFrame(0x7F, 0x1A, 0x11),
 			kwpFrame(0xC2),
 		},
 		Timeout: kwp.ErrTimeout,
@@ -344,13 +348,117 @@ func TestCountZeroIdentOnly(t *testing.T) {
 	}
 	assertStop(t, tap.tx)
 	text := csvBuf.String()
-	if !strings.Contains(text, "ECU identification requested") || !strings.Contains(text, "TimeStamp") {
+	if !strings.Contains(text, "ECU identified with following data:\n") || !strings.Contains(text, "ModelId     = \n") || !strings.Contains(text, "TimeStamp") {
 		t.Fatal(text)
 	}
 	lines := strings.Split(strings.TrimSuffix(text, "\n"), "\n")
 	last := lines[len(lines)-1]
 	if !strings.HasPrefix(last, `"TIME"`) {
 		t.Fatalf("want header-only, last=%q", last)
+	}
+}
+
+func TestLiveIdentHeader(t *testing.T) {
+	dir := t.TempDir()
+	ecuPath := writeStubECU(t, dir, "[Communication]\nConnect = FAST-0x10\n[Identification]\n"+
+		"HWNumber = {0261207143}\nSWNumber = {1037360857}\nPartNumber = {8D0907551M}\n"+
+		"[Measurements]\n"+
+		"nmot, {Engine speed}, 0x00F88A, 2, 0xFFFF, {rpm}, 0, 0, 0.25, 0, {}\n")
+	p := &kwptest.Mem{
+		Replies: [][]byte{
+			physFrame(0xC1, 0xEF, 0x8F),
+			kwpFrame(0x50, 0x81),
+			kwpFrame(0x5A, 0x81, 0x02, 0x92, 0x02, 0x88, 0x02, 0x9B, 0x02, 0x91, 0x02, 0x9C, 0xFF),
+			kwpFrame(0x5A, 0x92, '0', '2', '6', '1', '2', '0', '7', '1', '4', '3'),
+			kwpFrame(0x5A, 0x9B, '8', 'D', '0', '9', '0', '7', '5', '5', '1', 'M', ' ', ' ', ' ', '0', '0', '0', '2'),
+			kwpFrame(0x5A, 0x91, 'G'),
+			kwpFrame(0xC2),
+		},
+		Timeout: kwp.ErrTimeout,
+	}
+	tap := &txPort{Port: p}
+	var csvBuf bytes.Buffer
+	err := Run(context.Background(), Options{
+		MyECU: ecuPath, Count: 0, Safe: true,
+		Cfg: logcfg.File{SamplesPerSecond: 10, Vars: []logcfg.Var{{Name: "nmot"}}},
+	}, func() (kwp.Port, error) { return tap, nil }, &csvBuf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := csvBuf.String()
+	for _, want := range []string{
+		"ECU identified with following data:",
+		"HWNumber    = 0261207143\n",
+		"PartNumber  = 8D0907551M   0002\n",
+		"ModelId     = G\n",
+	} {
+		if !strings.Contains(text, want) {
+			t.Fatalf("missing %q\n%s", want, text)
+		}
+	}
+	if strings.Contains(text, "SWNumber") || strings.Contains(text, "VAGHWNumber") || strings.Contains(text, "requested was") || strings.Contains(text, "ECU identification requested") || strings.Contains(text, "Flash Status") ||
+		bytes.Contains(tap.tx, kwpFrame(0x1A, 0x94)) || bytes.Contains(tap.tx, kwpFrame(0x1A, 0x88)) || bytes.Contains(tap.tx, kwpFrame(0x1A, 0x9C)) {
+		t.Fatal(text)
+	}
+	if !bytes.Contains(tap.tx, kwpFrame(0x1A, 0x92)) || !bytes.Contains(tap.tx, kwpFrame(0x1A, 0x9B)) || !bytes.Contains(tap.tx, kwpFrame(0x1A, 0x91)) {
+		t.Fatalf("tx % X", tap.tx)
+	}
+}
+
+func TestLiveIdentOmitsModel(t *testing.T) {
+	dir := t.TempDir()
+	ecuPath := writeStubECU(t, dir, "[Communication]\nConnect = FAST-0x10\n[Identification]\n"+
+		"HWNumber = {0261207143}\n[Measurements]\n"+
+		"nmot, {Engine speed}, 0x00F88A, 2, 0xFFFF, {rpm}, 0, 0, 0.25, 0, {}\n")
+	p := &kwptest.Mem{
+		Replies: [][]byte{
+			physFrame(0xC1, 0xEF, 0x8F),
+			kwpFrame(0x50, 0x81),
+			kwpFrame(0x5A, 0x81, 0x02, 0x92, 0xFF),
+			kwpFrame(0x5A, 0x92, '0', '2', '6', '1', '2', '0', '7', '1', '4', '3'),
+			kwpFrame(0xC2),
+		},
+		Timeout: kwp.ErrTimeout,
+	}
+	var csvBuf bytes.Buffer
+	err := Run(context.Background(), Options{
+		MyECU: ecuPath, Count: 0, Safe: true,
+		Cfg: logcfg.File{SamplesPerSecond: 10, Vars: []logcfg.Var{{Name: "nmot"}}},
+	}, func() (kwp.Port, error) { return p, nil }, &csvBuf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := csvBuf.String()
+	if !strings.Contains(text, "HWNumber    = 0261207143\nModelId     = \n") {
+		t.Fatal(text)
+	}
+}
+
+func TestLiveIdentPartialKeepsFields(t *testing.T) {
+	dir := t.TempDir()
+	ecuPath := writeStubECU(t, dir, "[Communication]\nConnect = FAST-0x10\n[Identification]\n"+
+		"HWNumber = {0261207143}\n[Measurements]\n"+
+		"nmot, {Engine speed}, 0x00F88A, 2, 0xFFFF, {rpm}, 0, 0, 0.25, 0, {}\n")
+	p := &kwptest.Mem{
+		Replies: [][]byte{
+			physFrame(0xC1, 0xEF, 0x8F),
+			kwpFrame(0x50, 0x81),
+			kwpFrame(0x5A, 0x81, 0x02, 0x92, 0x02, 0x94),
+			kwpFrame(0x5A, 0x92, '0', '2', '6', '1', '2', '0', '7', '1', '4', '3'),
+		},
+		Timeout: kwp.ErrTimeout,
+	}
+	var csvBuf bytes.Buffer
+	err := Run(context.Background(), Options{
+		MyECU: ecuPath, Count: 0, Safe: true,
+		Cfg: logcfg.File{SamplesPerSecond: 10, Vars: []logcfg.Var{{Name: "nmot"}}},
+	}, func() (kwp.Port, error) { return p, nil }, &csvBuf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := csvBuf.String()
+	if !strings.Contains(text, "ECU identified with following data:\nHWNumber    = 0261207143\nModelId     = \n") || strings.Contains(text, "SWNumber") || strings.Contains(text, "ECU identification requested") {
+		t.Fatal(text)
 	}
 }
 
@@ -365,6 +473,7 @@ func TestSoftContinueForcesStock(t *testing.T) {
 			kwpFrame(0x7F, 0x10, 0x33),
 			kwpFrame(0x7F, 0x10, 0x12),
 			kwpFrame(0x7F, 0x27, 0x33), // one SecurityAccess seed request
+			kwpFrame(0x7F, 0x1A, 0x11),
 			kwpFrame(0x63, 0x00, 0x00),
 			kwpFrame(0xC2),
 		},
@@ -474,6 +583,15 @@ func TestVlogLevels(t *testing.T) {
 	opt.vlog(3, "three")
 	s := buf.String()
 	if !strings.Contains(s, "one") || !strings.Contains(s, "two") || strings.Contains(s, "three") {
+		t.Fatal(s)
+	}
+	buf.Reset()
+	opt.Quiet = true
+	opt.vlog(0, "usb")
+	opt.vlog(1, "kept")
+	opt.warn("cpu")
+	s = buf.String()
+	if strings.Contains(s, "usb") || strings.Contains(s, "cpu") || !strings.Contains(s, "kept") {
 		t.Fatal(s)
 	}
 }

@@ -132,15 +132,25 @@ Framing in `log/kwp`:
 - TX echo verify / `--no-echo` is host/cable handling — not Connect or `.ecu`.
 - Port: `me7logger usb` lists FTDI/CH340 cables; `--usb N` or the sole listed
   cable when `-p` is omitted; `-p/--port` overrides (`log/kwp` USB enumerate).
-- Startup prints the variable count and the target sample rate on stderr.
-  While samples are coming, one status line rewrites when its text changes.
-  `-q` omits both. `-c 0`, `-c 1`, and `--one` omit the status line. Neither
-  hides `logging to`, `-v`, or a CPU-load warning.
+- Startup prints the `git describe` version, the opened port's USB type,
+  the variable count, and the target sample rate on stderr. While samples
+  are coming, one status line rewrites when its text changes. `-q` quiets
+  stderr except errors. `-v` still prints. `-c 0`, `-c 1`, and `--one`
+  omit the status line. `-vv` also lists the FTDI/CH340 ports.
 - Run length: omit `-c` until Ctrl-C; `-c N` / `-1` stop after samples; `-c 0`
-  is connect/ident only (no handler install). CSV: relative `sec.ms` TIME by
-  default; `-a`/`--abs-time` is clock-of-day `HH:mm:ss.SSS`; `-t`/`--time-align`
-  waits for the next wall second; `--no-header` skips the comment block and
-  header rows.
+  is connect/ident only (no handler install). After the logging baud is set,
+  the header reads KWP `1A 81`, then `1A` for each listed option that
+  has a field (`0x92` HWNumber, `0x94` SWNumber, `0x9B` PartNumber,
+  `0x95` SWVersion, `0x97` EngineId, `0x91` ModelId). A listed option
+  outside that set is not read. The block is
+  `ECU identified with following data:`. `ModelId` is the last line, and
+  it is empty when `0x91` was not listed. A negative reply skips that
+  option. Any other error keeps the fields already read. No named text
+  uses the `.ecu` identification and an empty `ModelId`. Logging
+  continues. CSV: relative
+  `sec.ms` TIME by default; `-a`/`--abs-time` is clock-of-day
+  `HH:mm:ss.SSS`; `-t`/`--time-align` waits for the next wall second;
+  `--no-header` skips the comment block and header rows.
 - User-facing rate / channel expectations: [docs/logging-rate.md](docs/logging-rate.md).
   Re-measure: `ME7_BENCH=1 go test ./log/logger/ -run TestBenchRate` (optional
   `ME7_BENCH_BIN`; `ME7_BENCH_V` is 0..3, default 1, same as `-v`).

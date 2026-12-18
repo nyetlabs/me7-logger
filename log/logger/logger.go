@@ -54,7 +54,7 @@ type Options struct {
 	All bool
 	// NoThrottle keeps the requested sample rate when a watched column is high.
 	NoThrottle bool
-	// Quiet skips the startup line and the status line.
+	// Quiet skips stderr that is not an error. -v still prints.
 	Quiet bool
 	// stat is the live status line for this run. Nil when the run has none.
 	stat *statLine
@@ -109,6 +109,11 @@ func Run(ctx context.Context, opt Options, dial func() (kwp.Port, error), w io.W
 		return err
 	}
 	defer port.Close()
+	if u, ok := port.(interface {
+		DebugUSB(func(int, string, ...any))
+	}); ok {
+		u.DebugUSB(func(level int, format string, args ...any) { opt.vlog(level, format, args...) })
+	}
 	sess := &kwp.Session{
 		Port: port, Src: kwp.Tester, NoEcho: opt.NoEcho,
 		Kind: sessionKind(f.Session, opt.Session), SoftContinue: f.SoftContinue,
@@ -151,7 +156,7 @@ func Run(ctx context.Context, opt Options, dial func() (kwp.Port, error), w io.W
 
 	// Ident-only: connect + header, no handler / samples.
 	if opt.Count == 0 {
-		return writeCSVHeader(w, opt, ecuName, sps, 10400, "HM0", note, cols)
+		return writeCSVHeader(w, opt, ecuName, sps, 10400, "HM0", withLiveIdent(sess, note, ""), cols)
 	}
 
 	logBaud := 10400
@@ -166,17 +171,19 @@ func Run(ctx context.Context, opt Options, dial func() (kwp.Port, error), w io.W
 		opt.vlog(2, "fast plan: %d block(s) -> %d data byte(s) in %d request(s)",
 			len(blocks), dataBytes, len(reqs))
 		opt.warnFastReqs(len(reqs), dataBytes)
+		suffix := ""
 		if baud == 56000 {
 			ok, err := raise56000(sess, port, opt)
 			if err != nil {
 				return err
 			}
 			if !ok {
-				note += "ECU refused LogSpeed 56000; logging at 10400\n"
+				suffix = "ECU refused LogSpeed 56000; logging at 10400\n"
 			} else {
 				logBaud = 56000
 			}
 		}
+		note = withLiveIdent(sess, note, suffix)
 		inst, err := installHandler(sess, opt)
 		if err != nil {
 			return err
@@ -189,9 +196,11 @@ func Run(ctx context.Context, opt Options, dial func() (kwp.Port, error), w io.W
 		mode = "HM0-fast"
 	} else {
 		opt.vlog(1, "safe mode: stock 0x23 at 10400")
+		suffix := ""
 		if f.LogSpeed != 0 && f.LogSpeed != 10400 {
-			note += fmt.Sprintf("ECU LogSpeed %d ignored with --safe; logging at 10400\n", f.LogSpeed)
+			suffix = fmt.Sprintf("ECU LogSpeed %d ignored with --safe; logging at 10400\n", f.LogSpeed)
 		}
+		note = withLiveIdent(sess, note, suffix)
 	}
 	opt.vlog(1, "mode=%s baud=%d", mode, logBaud)
 	if err := writeCSVHeader(w, opt, ecuName, sps, logBaud, mode, note, cols); err != nil {
@@ -378,12 +387,90 @@ func raise56000(s *kwp.Session, p kwp.Port, opt Options) (ok bool, err error) {
 
 func identNote(f *ecu.File) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "ECU identification requested:\n")
-	fmt.Fprintf(&b, "HWNumber    = %s\n", f.ID.HWNumber)
-	fmt.Fprintf(&b, "SWNumber    = %s\n", f.ID.SWNumber)
-	fmt.Fprintf(&b, "PartNumber  = %s\n", strings.TrimSpace(f.ID.PartNumber))
-	fmt.Fprintf(&b, "SWVersion   = %s\n", f.ID.SWVersion)
-	fmt.Fprintf(&b, "EngineId    = %s\n", strings.TrimRight(f.ID.EngineID, " "))
+	b.WriteString("ECU identified with following data:\n")
+	for _, row := range []struct{ key, val string }{
+		{"HWNumber", f.ID.HWNumber},
+		{"SWNumber", f.ID.SWNumber},
+		{"PartNumber", strings.TrimSpace(f.ID.PartNumber)},
+		{"SWVersion", f.ID.SWVersion},
+		{"EngineId", strings.TrimRight(f.ID.EngineID, " ")},
+		{"ModelId", ""},
+	} {
+		fmt.Fprintf(&b, "%-11s = %s\n", row.key, row.val)
+	}
+	return b.String()
+}
+
+// withLiveIdent uses the KWP block when a named field came back. suffix
+// stays after the block. No named field keeps note, which is the same
+// shape with the .ecu values and an empty ModelId.
+func withLiveIdent(s *kwp.Session, note, suffix string) string {
+	if live := liveIdent(s); live != "" {
+		note = live
+	}
+	return note + suffix
+}
+
+var identOrder = []struct {
+	opt byte
+	key string
+}{
+	{0x92, "HWNumber"},
+	{0x94, "SWNumber"},
+	{0x9B, "PartNumber"},
+	{0x95, "SWVersion"},
+	{0x97, "EngineId"},
+	{0x91, "ModelId"},
+}
+
+func identKey(opt byte) string {
+	for _, field := range identOrder {
+		if field.opt == opt {
+			return field.key
+		}
+	}
+	return ""
+}
+
+// liveIdent reads 1A 81, then 1A for each listed option that has a field.
+// A negative reply skips that option. Any other error keeps the fields
+// already read. ModelId is last. It is the 0x91 text, or empty when that
+// option was absent. No named text returns "" so the .ecu block is kept.
+func liveIdent(s *kwp.Session) string {
+	table, err := s.ReadECUIdentification(0x81)
+	if err != nil {
+		return ""
+	}
+	got := map[byte]string{}
+	for _, opt := range kwp.ScalingOptions(table) {
+		if identKey(opt) == "" {
+			continue
+		}
+		raw, err := s.ReadECUIdentification(opt)
+		if err != nil {
+			if kwp.AsNegResponse(err) != nil {
+				continue
+			}
+			break
+		}
+		text := kwp.IdentText(opt, raw)
+		if text == "" {
+			continue
+		}
+		got[opt] = text
+	}
+	if len(got) == 0 {
+		return ""
+	}
+	var b strings.Builder
+	b.WriteString("ECU identified with following data:\n")
+	for _, field := range identOrder {
+		text, ok := got[field.opt]
+		if field.key != "ModelId" && !ok {
+			continue
+		}
+		fmt.Fprintf(&b, "%-11s = %s\n", field.key, text)
+	}
 	return b.String()
 }
 
@@ -724,10 +811,14 @@ func sessionKind(fileSession, optSession byte) byte {
 }
 
 func (opt Options) vlog(level int, format string, args ...any) {
+	if level < 1 {
+		opt.warn(format, args...)
+		return
+	}
 	if opt.Verbose < level {
 		return
 	}
-	opt.warn(format, args...)
+	opt.say(format, args...)
 }
 
 // warnFastReqs tells the user when one sample needs more than one 0xBE.
@@ -741,13 +832,17 @@ func (opt Options) warnFastReqs(n, dataBytes int) {
 }
 
 func (opt Options) startLine(n, sps int) {
-	if opt.Quiet {
-		return
-	}
 	opt.warn("%d variables at %d samples/s", n, sps)
 }
 
 func (opt Options) warn(format string, args ...any) {
+	if opt.Quiet {
+		return
+	}
+	opt.say(format, args...)
+}
+
+func (opt Options) say(format string, args ...any) {
 	opt.stat.brk()
 	w := opt.Log
 	if w == nil {

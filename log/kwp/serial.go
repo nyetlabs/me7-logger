@@ -2,6 +2,7 @@ package kwp
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
 	"go.bug.st/serial"
@@ -23,7 +24,7 @@ func Open(name string) (Port, error) {
 	if err != nil {
 		return nil, fmt.Errorf("open %q: %w", name, err)
 	}
-	op := &osPort{p: p, fd: serialHandle(p), baud: openBaud}
+	op := &osPort{p: p, fd: serialHandle(p), baud: openBaud, name: name}
 	if err := op.SetBaud(initBaud); err != nil {
 		_ = p.Close()
 		return nil, err
@@ -43,6 +44,46 @@ type osPort struct {
 	p    serial.Port
 	fd   int // go-serial handle for TIOCSBRK hold when available
 	baud int
+	name string
+	// loaded is the cached USB lookup.
+	loaded bool
+	devs   []USBDevice
+	uerr   error
+}
+
+// loadUSB lists FTDI/CH340 ports once.
+func (o *osPort) loadUSB() {
+	if o.loaded {
+		return
+	}
+	o.loaded = true
+	o.devs, o.uerr = ListUSBDevices()
+}
+
+// DebugUSB reports the opened port at level 0 and the FTDI/CH340 list at level 2.
+func (o *osPort) DebugUSB(log func(int, string, ...any)) {
+	if log == nil {
+		return
+	}
+	o.loadUSB()
+	if o.uerr != nil {
+		log(0, "usb %s: %v", o.name, o.uerr)
+		return
+	}
+	typ := "not an FTDI or CH340"
+	parts := make([]string, len(o.devs))
+	for i, d := range o.devs {
+		if d.Name == o.name {
+			typ = d.Type
+		}
+		parts[i] = d.Type + " " + d.Name
+	}
+	log(0, "usb %s: %s", o.name, typ)
+	if len(parts) == 0 {
+		log(2, "usb list: none")
+		return
+	}
+	log(2, "usb list: %s", strings.Join(parts, "; "))
 }
 
 func (o *osPort) SetBaud(baud int) error {

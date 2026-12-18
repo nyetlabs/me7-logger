@@ -37,7 +37,7 @@ const helpDetail = `
   cfg        ECUCharacteristics is a .ecu from me7info ecu, not a bin
   channels   none logs @Typical. @Name in the cfg, or -g Name
   rate       startup prints the count and the target. status updates when it changes
-             -q omits both. -c 0, -c 1, and --one omit status. 90% warns, 95% halves the rate
+             -q quiets stderr except errors. -c 0, -c 1, and --one omit status. 90% warns, 95% halves the rate
 `
 
 func main() {
@@ -82,7 +82,7 @@ func run(args []string) error {
 	session := fs.String("session", "", "diagnostic `<session>` override (e.g. 0x86); empty uses .ecu Session, else stock 0x81")
 	safe := fs.Bool("safe", false, "stock 0x23 at 10400; skip RAM handler and LogSpeed switch")
 	noThrottle := fs.Bool("no-throttle", false, "keep the sample rate when CPU load is high")
-	quiet := fs.BoolP("quiet", "q", false, "do not print the variable count, sample rate, or status line")
+	quiet := fs.BoolP("quiet", "q", false, "quiet stderr except errors")
 	verbose := fs.CountP("verbose", "v", "increase stderr verbosity (-v / -vv / -vvv)")
 
 	if len(args) == 0 {
@@ -103,6 +103,9 @@ func run(args []string) error {
 	}
 	if err := fs.Parse(cli.ExpandCountShorthand(args, 'v')); err != nil {
 		return err
+	}
+	if !*quiet {
+		fmt.Fprintf(os.Stderr, "me7logger: %s\n", version)
 	}
 	sessionKind, err := parseSession(*session)
 	if err != nil {
@@ -151,7 +154,7 @@ func run(args []string) error {
 	if closer != nil {
 		defer closer()
 	}
-	if outPath != "" {
+	if outPath != "" && !*quiet {
 		fmt.Fprintf(os.Stderr, "logging to %s\n", outPath)
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)

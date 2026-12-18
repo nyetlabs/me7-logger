@@ -3,6 +3,7 @@ package kwp
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -73,5 +74,47 @@ func TestListAndSelectUSB(t *testing.T) {
 	}))
 	if FindUSBSerial() != "/dev/cu.usbserial-Z" {
 		t.Fatal("FindUSBSerial")
+	}
+}
+
+func TestOSPortDebugUSB(t *testing.T) {
+	restore := SetUSBListPorts(func() ([]*enumerator.PortDetails, error) {
+		return []*enumerator.PortDetails{
+			{Name: "COM4", VID: "1A86", Product: "CH340"},
+			{Name: "COM5", VID: "0403", Product: "FT232"},
+		}, nil
+	})
+	defer restore()
+	ch := &osPort{name: "COM4"}
+	ft := &osPort{name: "COM5"}
+	miss := &osPort{name: "COM9"}
+	var lines []string
+	log := func(level int, format string, args ...any) {
+		lines = append(lines, fmt.Sprintf("%d "+format, append([]any{level}, args...)...))
+	}
+	ch.DebugUSB(log)
+	ft.DebugUSB(log)
+	miss.DebugUSB(log)
+	want := []string{
+		"0 usb COM4: CH340",
+		"2 usb list: CH340 COM4; FTDI COM5",
+		"0 usb COM5: FTDI",
+		"2 usb list: CH340 COM4; FTDI COM5",
+		"0 usb COM9: not an FTDI or CH340",
+		"2 usb list: CH340 COM4; FTDI COM5",
+	}
+	if strings.Join(lines, "\n") != strings.Join(want, "\n") {
+		t.Fatalf("%q", lines)
+	}
+	restore()
+	restore = SetUSBListPorts(func() ([]*enumerator.PortDetails, error) {
+		return nil, errors.New("enum")
+	})
+	defer restore()
+	bad := &osPort{name: "COM4"}
+	lines = nil
+	bad.DebugUSB(log)
+	if len(lines) != 1 || lines[0] != "0 usb COM4: enum" {
+		t.Fatalf("%q", lines)
 	}
 }
