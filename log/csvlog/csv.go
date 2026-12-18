@@ -13,11 +13,18 @@ import (
 	"go.nyet.org/me7-logger/record"
 )
 
-// Col is one CSV column after TimeStamp.
+// Col is one CSV column after TimeStamp. Addr through B fill the live # line.
+// WriteHeader ignores them.
 type Col struct {
-	Name  string
-	Unit  string
-	Alias string
+	Name    string
+	Unit    string
+	Alias   string
+	Addr    uint32
+	Size    int
+	Bitmask uint16
+	Signed  bool
+	Inverse bool
+	A, B    float64
 }
 
 // Header describes the comment block above the three header rows.

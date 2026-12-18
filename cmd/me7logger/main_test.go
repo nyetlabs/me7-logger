@@ -12,6 +12,13 @@ import (
 	"go.nyet.org/me7-logger/log/kwp"
 )
 
+func TestLiveRejectsStdout(t *testing.T) {
+	err := run([]string{"-R", "-o", "-", "x.cfg"})
+	if err == nil || !strings.Contains(err.Error(), "-R and -o -") {
+		t.Fatal(err)
+	}
+}
+
 func TestResolvePort(t *testing.T) {
 	t.Cleanup(kwp.SetUSBListPorts(func() ([]*enumerator.PortDetails, error) {
 		return []*enumerator.PortDetails{

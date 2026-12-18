@@ -149,7 +149,9 @@ Framing in `log/kwp`:
   uses the `.ecu` identification and an empty `ModelId`. Logging
   continues. CSV: relative
   `sec.ms` TIME by default; `-a`/`--abs-time` is clock-of-day
-  `HH:mm:ss.SSS`; `-t`/`--time-align` waits for the next wall second;
+  `HH:mm:ss.SSS`. `-R` writes the live transcript and each sample row to
+  stdout. `-R` with `-o -` is an error. The CSV file is unchanged.
+  `-t`/`--time-align` waits for the next wall second;
   `--no-header` skips the comment block and header rows.
 - User-facing rate / channel expectations: [docs/logging-rate.md](docs/logging-rate.md).
   Re-measure: `ME7_BENCH=1 go test ./log/logger/ -run TestBenchRate` (optional

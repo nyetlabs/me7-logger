@@ -434,6 +434,88 @@ func TestLiveIdentOmitsModel(t *testing.T) {
 	}
 }
 
+func TestWriteLive(t *testing.T) {
+	var buf bytes.Buffer
+	note := "ECU identified with following data:\nHWNumber    = 0261207143\nModelId     = \nECU refused LogSpeed\n"
+	cols := []csvlog.Col{{
+		Name: "nmot", Alias: "Engine speed", Unit: "rpm",
+		Addr: 0x00F88A, Size: 2, Bitmask: 0xFFFF, A: 0.25,
+	}}
+	if err := writeLive(&buf, "typical.cfg", "image.ecu", "FAST-0x10", "HM0", 10400, 10, note, cols); err != nil {
+		t.Fatal(err)
+	}
+	text := buf.String()
+	lines := strings.Split(strings.TrimSuffix(text, "\n"), "\n")
+	if len(lines) < 4 || lines[3] != "[Communication]" {
+		t.Fatalf("preamble %q", lines)
+	}
+	for _, want := range []string{
+		"-> Reading log config file typical.cfg .... done\n",
+		"-> Reading ecu characteristics file image.ecu .... done\n",
+		"Used Ecu definition is:\n",
+		"Connect = FAST-0x10\n",
+		"Communicate = HM0\n",
+		"LogSpeed = 10400\n",
+		"[Identification]\n",
+		"HWNumber    = 0261207143\n",
+		"ModelId     = \n",
+		"Logged variables are:\n",
+		"#001: nmot, Engine speed, 00F88A, 2, FFFF, 0, 0, 0.25, 0, 'rpm'\n",
+		"Really logged are 1 entries with 2 bytes.\n",
+		"-> Start logging, 10 samples/second\n",
+		"Press ^C to stop logging\n",
+	} {
+		if !strings.Contains(text, want) {
+			t.Fatalf("missing %q\n%s", want, text)
+		}
+	}
+	if strings.Contains(text, "####") || strings.Contains(text, "ECU refused") || strings.Contains(text, "ECU identified") {
+		t.Fatal(text)
+	}
+}
+
+func TestLiveSampleCopy(t *testing.T) {
+	dir := t.TempDir()
+	ecuPath := writeStubECU(t, dir, "[Communication]\nConnect = FAST-0x10\n[Measurements]\n"+
+		"nmot, {Engine speed}, 0x00F88A, 2, 0xFFFF, {rpm}, 0, 0, 0.25, 0, {}\n")
+	p := &kwptest.Mem{
+		Replies: [][]byte{
+			physFrame(0xC1, 0xEF, 0x8F),
+			kwpFrame(0x50, 0x81),
+			kwpFrame(0x7F, 0x1A, 0x11),
+			kwpFrame(0x63, 0x00, 0x00),
+			kwpFrame(0xC2),
+		},
+		Timeout: kwp.ErrTimeout,
+	}
+	var csvBuf, live bytes.Buffer
+	err := Run(context.Background(), Options{
+		MyECU: ecuPath, Count: 1, Safe: true, Live: &live,
+		Cfg: logcfg.File{SamplesPerSecond: 10, Vars: []logcfg.Var{{Name: "nmot"}}},
+	}, func() (kwp.Port, error) { return p, nil }, &csvBuf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	csv := csvBuf.String()
+	text := live.String()
+	if strings.Contains(text, "####") || !strings.Contains(text, "Press ^C to stop logging\n") || !strings.Contains(text, ", 10 samples/second") {
+		t.Fatal(text)
+	}
+	row := lastLine(csv)
+	ready := strings.Index(text, "Press ^C to stop logging\n")
+	if row == "" || !strings.HasPrefix(row, "0.") || !strings.Contains(text[ready:], row) || !strings.HasSuffix(strings.TrimSuffix(csv, "\n"), row) {
+		t.Fatalf("csv %q\nlive %q", csv, text)
+	}
+}
+
+func lastLine(s string) string {
+	s = strings.TrimSuffix(s, "\n")
+	if i := strings.LastIndex(s, "\n"); i >= 0 {
+		return s[i+1:]
+	}
+	return s
+}
+
 func TestLiveIdentPartialKeepsFields(t *testing.T) {
 	dir := t.TempDir()
 	ecuPath := writeStubECU(t, dir, "[Communication]\nConnect = FAST-0x10\n[Identification]\n"+

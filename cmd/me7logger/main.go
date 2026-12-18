@@ -77,6 +77,7 @@ func run(args []string) error {
 	align := fs.BoolP("time-align", "t", false, "delay first sample to the next wall-clock second")
 	_ = fs.BoolP("r", "r", false, "")
 	_ = fs.MarkHidden("r")
+	live := fs.BoolP("realtime", "R", false, "live transcript and samples on stdout")
 	noHeader := fs.Bool("no-header", false, "omit CSV comment block and header rows")
 	noEcho := fs.Bool("no-echo", false, "adapter does not echo transmitted bytes back; skip echo handling")
 	session := fs.String("session", "", "diagnostic `<session>` override (e.g. 0x86); empty uses .ecu Session, else stock 0x81")
@@ -103,6 +104,9 @@ func run(args []string) error {
 	}
 	if err := fs.Parse(cli.ExpandCountShorthand(args, 'v')); err != nil {
 		return err
+	}
+	if *live && *out == "-" {
+		return fmt.Errorf("-R and -o - both use stdout")
 	}
 	if !*quiet {
 		fmt.Fprintf(os.Stderr, "me7logger: %s\n", version)
@@ -159,11 +163,16 @@ func run(args []string) error {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
+	var liveOut io.Writer
+	if *live {
+		liveOut = os.Stdout
+	}
 	return logger.Run(ctx, logger.Options{
-		Cfg: cfg, MyECU: myECU, SPS: *sps, Baud: *baud, Count: sampleCount,
+		Cfg: cfg, CfgPath: cfgPath, MyECU: myECU, SPS: *sps, Baud: *baud, Count: sampleCount,
 		NoEcho: *noEcho, Session: sessionKind, Safe: *safe,
 		AbsTime: *absTime, Align: *align, NoHeader: *noHeader, Verbose: *verbose,
 		Groups: splitGroups(*group), All: *all, NoThrottle: *noThrottle, Quiet: *quiet,
+		Live: liveOut,
 	}, func() (kwp.Port, error) {
 		return kwp.Open(name)
 	}, w)

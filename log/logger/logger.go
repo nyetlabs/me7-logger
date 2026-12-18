@@ -56,6 +56,11 @@ type Options struct {
 	NoThrottle bool
 	// Quiet skips stderr that is not an error. -v still prints.
 	Quiet bool
+	// Live receives the -R transcript and each sample row. Nil is off.
+	// It must not be the CSV writer: -R with -o - is refused.
+	Live io.Writer
+	// CfgPath is the config file named on the live transcript.
+	CfgPath string
 	// stat is the live status line for this run. Nil when the run has none.
 	stat *statLine
 }
@@ -156,7 +161,11 @@ func Run(ctx context.Context, opt Options, dial func() (kwp.Port, error), w io.W
 
 	// Ident-only: connect + header, no handler / samples.
 	if opt.Count == 0 {
-		return writeCSVHeader(w, opt, ecuName, sps, 10400, "HM0", withLiveIdent(sess, note, ""), cols)
+		note = withLiveIdent(sess, note, "")
+		if err := writeLive(opt.Live, opt.CfgPath, opt.MyECU, f.Connect, "HM0", 10400, sps, note, cols); err != nil {
+			return err
+		}
+		return writeCSVHeader(w, opt, ecuName, sps, 10400, "HM0", note, cols)
 	}
 
 	logBaud := 10400
@@ -206,6 +215,9 @@ func Run(ctx context.Context, opt Options, dial func() (kwp.Port, error), w io.W
 	if err := writeCSVHeader(w, opt, ecuName, sps, logBaud, mode, note, cols); err != nil {
 		return err
 	}
+	if err := writeLive(opt.Live, opt.CfgPath, opt.MyECU, f.Connect, mode, logBaud, sps, note, cols); err != nil {
+		return err
+	}
 
 	vals := make([]float64, len(cols))
 	scratch := make([]byte, 254)
@@ -243,6 +255,11 @@ func Run(ctx context.Context, opt Options, dial func() (kwp.Port, error), w io.W
 		}
 		if _, err := w.Write(row); err != nil {
 			return err
+		}
+		if opt.Live != nil {
+			if _, err := opt.Live.Write(row); err != nil {
+				return err
+			}
 		}
 		for i := range paces {
 			next := paces[i].note(opt, sps, vals[paces[i].col], now)
@@ -328,6 +345,63 @@ func writeCSVHeader(w io.Writer, opt Options, ecuName string, sps, baud int, mod
 		ECUFile: ecuName, SPS: sps, Baud: baud, Mode: mode,
 		Started: time.Now(), IdentNote: note, AbsTime: opt.AbsTime,
 	}, cols)
+}
+
+// writeLive prints the VisualME7Logger stdout transcript. The first three
+// lines are unread and must be non-empty. [Communication] is the fourth.
+// LogSpeed closes that section. A key = value line closes identification.
+// The start line's first comma is ", N samples/second". Press ^C marks the
+// first sample.
+func writeLive(w io.Writer, cfg, ecu, connect, mode string, baud, sps int, note string, cols []csvlog.Col) error {
+	if w == nil {
+		return nil
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "-> Reading log config file%s .... done\n", livePath(cfg))
+	fmt.Fprintf(&b, "-> Reading ecu characteristics file%s .... done\n", livePath(ecu))
+	b.WriteString("Used Ecu definition is:\n")
+	b.WriteString("[Communication]\n")
+	fmt.Fprintf(&b, "Connect = %s\n", connect)
+	fmt.Fprintf(&b, "Communicate = %s\n", mode)
+	fmt.Fprintf(&b, "LogSpeed = %d\n", baud)
+	b.WriteString("[Identification]\n")
+	for _, line := range strings.Split(note, "\n") {
+		if strings.Count(line, "=") == 1 {
+			b.WriteString(line)
+			b.WriteByte('\n')
+		}
+	}
+	b.WriteString("Logged variables are:\n")
+	n := 0
+	for i, c := range cols {
+		sz := c.Size
+		if sz == 0 {
+			sz = 1
+		}
+		n += sz
+		sign, inv := 0, 0
+		if c.Signed {
+			sign = 1
+		}
+		if c.Inverse {
+			inv = 1
+		}
+		fmt.Fprintf(&b, "#%03d: %s, %s, %06X, %d, %04X, %d, %d, %s, %s, '%s'\n",
+			i+1, c.Name, c.Alias, c.Addr, sz, c.Bitmask, sign, inv,
+			strconv.FormatFloat(c.A, 'g', 8, 64), strconv.FormatFloat(c.B, 'g', 8, 64), c.Unit)
+	}
+	fmt.Fprintf(&b, "Really logged are %d entries with %d bytes.\n", len(cols), n)
+	fmt.Fprintf(&b, "-> Start logging, %d samples/second\n", sps)
+	b.WriteString("Press ^C to stop logging\n")
+	_, err := io.WriteString(w, b.String())
+	return err
+}
+
+func livePath(p string) string {
+	if p == "" {
+		return ""
+	}
+	return " " + p
 }
 
 // definition loads MyECU (with the my_ overlay).
@@ -770,10 +844,14 @@ func plan(items []record.Item, cfg logcfg.File) ([]block, []csvlog.Col, error) {
 	var blocks []block
 	cols := make([]csvlog.Col, len(cfg.Vars))
 	for _, s := range sels {
-		cols[s.ord] = csvlog.Col{Name: s.it.Name, Unit: s.it.Unit, Alias: s.alias}
 		sz := s.it.Size
 		if sz == 0 {
 			sz = 1
+		}
+		cols[s.ord] = csvlog.Col{
+			Name: s.it.Name, Unit: s.it.Unit, Alias: s.alias,
+			Addr: s.it.Addr, Size: sz, Bitmask: s.it.Bitmask,
+			Signed: s.it.Signed, Inverse: s.it.Inverse, A: s.it.A, B: s.it.B,
 		}
 		if len(blocks) > 0 {
 			bl := &blocks[len(blocks)-1]
