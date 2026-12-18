@@ -96,6 +96,15 @@ func varLine(line string) (string, string) {
 		}
 		return name, ""
 	}
+	// ME7Logger rows are name;alias; comment. A brace alias above wins.
+	if i := strings.Index(line, ";"); i >= 0 {
+		name := strings.TrimSpace(line[:i])
+		rest := strings.TrimSpace(line[i+1:])
+		if j := strings.Index(rest, ";"); j >= 0 {
+			rest = strings.TrimSpace(rest[:j])
+		}
+		return name, rest
+	}
 	fields := strings.Fields(line)
 	if len(fields) == 0 {
 		return "", ""

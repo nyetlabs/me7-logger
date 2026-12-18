@@ -14,6 +14,13 @@ func TestParse(t *testing.T) {
 	if f.Vars[1].Name != "rl" || f.Vars[1].Alias != "EngineLoad" {
 		t.Fatalf("%+v", f.Vars[1])
 	}
+	semi, err := Parse("nmot            ;EngineSpeed                         ; comment\nrl_w            ;                                     ;\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(semi.Vars) != 2 || semi.Vars[0].Name != "nmot" || semi.Vars[0].Alias != "EngineSpeed" || semi.Vars[1].Name != "rl_w" || semi.Vars[1].Alias != "" {
+		t.Fatalf("%+v", semi.Vars)
+	}
 	g, err := Parse("[Configuration]\n[LogVariables]\n@Boost\n@ Fuel\nnmot\n")
 	if err != nil {
 		t.Fatal(err)
