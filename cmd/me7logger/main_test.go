@@ -2,7 +2,6 @@ package main
 
 import (
 	"bytes"
-	"errors"
 	"io"
 	"strings"
 	"testing"
@@ -27,15 +26,13 @@ func TestResolvePort(t *testing.T) {
 		}, nil
 	}))
 	var stderr bytes.Buffer
-	if _, err := resolvePort("", nil, &stderr); !errors.Is(err, errAlreadyReported) {
-		t.Fatalf("many: %v", err)
-	}
-	if !strings.Contains(stderr.String(), "More than one") || !strings.Contains(stderr.String(), "0  FTDI") {
-		t.Fatalf("stderr=%q", stderr.String())
+	name, err := resolvePort("", nil, &stderr)
+	if err != nil || name != "/dev/cu.usbserial-A" || stderr.Len() != 0 {
+		t.Fatalf("first: %q %v stderr=%q", name, err, stderr.String())
 	}
 
 	idx := 1
-	name, err := resolvePort("", &idx, io.Discard)
+	name, err = resolvePort("", &idx, io.Discard)
 	if err != nil || name != "/dev/cu.usbserial-B" {
 		t.Fatalf("usb 1: %q %v", name, err)
 	}

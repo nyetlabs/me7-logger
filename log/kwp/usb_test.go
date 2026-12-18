@@ -59,8 +59,8 @@ func TestListAndSelectUSB(t *testing.T) {
 	if name, _, err := selectUSBDevice(one, nil); err != nil || name != got[0].Name {
 		t.Errorf("one: %q %v", name, err)
 	}
-	if name, _, err := selectUSBDevice(two, nil); !errors.Is(err, ErrManyUSB) || name != "" {
-		t.Errorf("many: %q %v", name, err)
+	if name, _, err := selectUSBDevice(two, nil); err != nil || name != got[0].Name {
+		t.Errorf("first: %q %v", name, err)
 	}
 	if name, _, err := selectUSBDevice(two, &idx); err != nil || name != got[1].Name {
 		t.Errorf("idx: %q %v", name, err)

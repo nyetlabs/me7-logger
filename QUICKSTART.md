@@ -32,9 +32,9 @@ A K-line cable and the stock bin for your ECU.
    how many variables will be logged, and the target rate, then one status
    line that updates when its text changes. `-q` quiets stderr except
    errors. `-c 0`, `-c 1`, and `--one` omit the status line.
-   A single cable is used.
-   `me7logger usb` lists them when you have more than one (`--usb N` or
-   `-p`). Add `--no-echo` when the cable does not echo TX onto RX.
+   The first listed cable is used.
+   `me7logger usb` lists them (`--usb N` or `-p`). Add `--no-echo` when
+   the cable does not echo TX onto RX.
 
 If it does not connect (no sync), stop the engine and run
 `me7info ecu --connect SLOW-0x00 stock.bin`. Start the engine after

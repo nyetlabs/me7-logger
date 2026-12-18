@@ -14,9 +14,6 @@ import (
 // ErrNoUSB is returned when no FTDI/CH340 serial device is listed.
 var ErrNoUSB = errors.New("no USB serial device")
 
-// ErrManyUSB is returned when more than one device is listed and no index was given.
-var ErrManyUSB = errors.New("more than one USB serial device; pass --usb N")
-
 // USBDevice is one FTDI or CH340 serial node after filtering and sorting.
 type USBDevice struct {
 	Type, Name, Description, Serial string
@@ -114,16 +111,14 @@ func ReportUSBSelect(w io.Writer, err error, devs []USBDevice) {
 	switch {
 	case errors.Is(err, ErrNoUSB):
 		fmt.Fprintln(w, "No USB serial device.")
-	case errors.Is(err, ErrManyUSB):
-		fmt.Fprintln(w, "More than one USB serial device. Pass --usb N.")
 	case err != nil:
 		fmt.Fprintln(w, err.Error())
 	}
 	WriteUSBDevices(w, devs)
 }
 
-// SelectUSBDevice picks a port path. index nil means use the sole device.
-// On ErrNoUSB / ErrManyUSB / bad index, devices is the current list for printing.
+// SelectUSBDevice picks a port path. index nil means the first device in
+// Name order. On ErrNoUSB or a bad index, devices is the current list.
 func SelectUSBDevice(index *int) (name string, devices []USBDevice, err error) {
 	devices, err = ListUSBDevices()
 	if err != nil {
@@ -142,10 +137,7 @@ func selectUSBDevice(devices []USBDevice, index *int) (string, []USBDevice, erro
 		}
 		return devices[*index].Name, devices, nil
 	}
-	if len(devices) == 1 {
-		return devices[0].Name, devices, nil
-	}
-	return "", devices, ErrManyUSB
+	return devices[0].Name, devices, nil
 }
 
 // FindUSBSerial returns the first listed FTDI/CH340 path, or "".

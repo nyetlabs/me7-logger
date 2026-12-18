@@ -37,7 +37,7 @@ flowchart LR
 1. Read the flash image from the ECU with a flash tool. These programs don't read flash.
 2. `me7info ecu image.bin` writes `image.ecu` in the working directory (Connect, Session or SafeOnly, LogSpeed, measurements). `me7info xdf image.bin` writes `image.xdf` there. `me7info -F ecu,xdf image.bin` writes both from one scan. Nothing is written beside the bin. Use the stock bin. A 5120 mbar tune whose code is unchanged is the case for the modified bin ([QUICKSTART.md](QUICKSTART.md)).
 3. Copy [examples/typical.cfg](examples/typical.cfg) into your own directory and point `ECUCharacteristics` in that copy at `image.ecu`. Leave `examples/` unchanged. With no channel lines it logs `@Typical`. The `.ecu` is the full measurement list. A cfg chooses channels (`@Boost`, or a Bosch name). `-g Fuel` adds a group for one run.
-4. `me7logger typical.cfg` (sole USB cable, or `--usb N` / `-p PORT`)
+4. `me7logger typical.cfg` (first USB cable, or `--usb N` / `-p PORT`)
    writes `logs/typical_<date>_<time>.csv` until Ctrl-C (`--tag` optional; `-o` appends / `-o -` stdout).
    `Session=0x86` allows the embedded RAM handler at LogSpeed; `SafeOnly=yes` (or `--safe`) stays on stock `0x23` at 10400.
 

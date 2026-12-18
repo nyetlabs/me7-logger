@@ -64,7 +64,7 @@ func run(args []string) error {
 		fmt.Fprintf(os.Stderr, "%s\nFlags:\n%s%s", usageText, fs.FlagUsages(), helpDetail)
 	}
 	port := fs.StringP("port", "p", "", "serial `<port>`, for example /dev/cu.usbserial or COM3")
-	usbIdx := fs.Int("usb", 0, "USB device `<index>` from `me7logger usb` (sole cable if omitted)")
+	usbIdx := fs.Int("usb", 0, "USB device `<index>` from `me7logger usb` (first cable if omitted)")
 	sps := fs.IntP("sps", "s", 0, "`<samples>` per second, overrides the cfg")
 	baud := fs.IntP("baud", "b", 0, "`<baud>` override (10400 or 56000); default is .ecu LogSpeed")
 	out := fs.StringP("output", "o", "", "csv output `<file>`, appended to; `-` for stdout (default logs/<cfg>_<date>_<time>.csv)")
@@ -205,7 +205,7 @@ func cmdUSB(stdout, stderr io.Writer) error {
 	return nil
 }
 
-// resolvePort picks -p, else --usb / sole cable. On select failure, prints the
+// resolvePort picks -p, else --usb / the first listed cable. On select failure, prints the
 // ecuflash-style message and device list to stderr.
 func resolvePort(port string, usbIdx *int, stderr io.Writer) (string, error) {
 	if port != "" {

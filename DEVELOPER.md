@@ -130,7 +130,7 @@ Framing in `log/kwp`:
 - Headerless TX is confirmed for slow-init on `24BCD`-class images, not every
   layout or fast init.
 - TX echo verify / `--no-echo` is host/cable handling — not Connect or `.ecu`.
-- Port: `me7logger usb` lists FTDI/CH340 cables; `--usb N` or the sole listed
+- Port: `me7logger usb` lists FTDI/CH340 cables; `--usb N` or the first listed
   cable when `-p` is omitted; `-p/--port` overrides (`log/kwp` USB enumerate).
 - Startup prints the `git describe` version, the opened port's USB type,
   the variable count, and the target sample rate on stderr. While samples
