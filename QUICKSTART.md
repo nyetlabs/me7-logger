@@ -28,7 +28,7 @@ A K-line cable and the stock bin for your ECU.
    me7logger typical.cfg
    ```
 
-   The CSV is `logs/typical_<date>_<time>.csv`. Stderr shows the version,
+   The CSV is `logs/typical_yyyy-mm-dd_hh-mm-ss.csv`. Stderr shows the version,
    how many variables will be logged, and the target rate, then one status
    line that updates when its text changes. `-q` quiets stderr except
    errors. `-c 0`, `-c 1`, and `--one` omit the status line.
@@ -42,3 +42,9 @@ logging has started. Or set `Connect=FAST-0x10` when the `.ecu` comment
 lists that target.
 [docs/kwp-connect.md](docs/kwp-connect.md). Rates:
 [docs/logging-rate.md](docs/logging-rate.md).
+VisualME7Logger: [docs/visual-me7-logger.md](docs/visual-me7-logger.md).
+
+[Complete Guide on How to Take and Graph Logs](https://www.audizine.com/threads/complete-guide-on-how-to-take-and-graph-logs.479416/)
+is for the older ME7Logger GUI, not this program.
+[S4 Wiki logging utilities](https://s4wiki.com/wiki/Tuning#Logging_utilities)
+may be out of date.
