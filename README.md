@@ -84,8 +84,8 @@ With `Session=0x86` in the `.ecu`, the default path matches ME7Logger (embedded
   the status line. `perffilt_w` at 90% warns once. At 95% the rate halves
   unless `--no-throttle`.
 - `-c 0` connects and writes the ident header only (no handler; CSV stays
-  `10400`/`HM0`); `-1` / `-c N` stop after samples. `--abs-time`, `--align`,
-  and `--no-header` adjust TIME and CSV headers.
+  `10400`/`HM0`); `-1` / `-c N` stop after samples. `-a`/`--abs-time`,
+  `-t`/`--time-align`, and `--no-header` adjust TIME and CSV headers.
 - Typical SPS and how channel count affects rate:
   [docs/logging-rate.md](docs/logging-rate.md).
 - Connect / Session / SoftContinue background:
