@@ -14,7 +14,7 @@ import (
 // Handoff F6/ACK/EOC can succeed while second init stays KW1281 (keys 01 8A),
 // same as NefMoto --slow "held". Prefer SLOW-0x11 on those boxes.
 func TestLiveDoubleSlow(t *testing.T) {
-	s, close := liveSession(t, 5*time.Second)
+	s, close := liveSession(t)
 	defer close()
 	t.Log("double slow")
 	err := s.StartDoubleSlow(3500 * time.Millisecond)
@@ -31,7 +31,7 @@ func TestLiveDoubleSlow(t *testing.T) {
 
 func TestLiveFast(t *testing.T) {
 	skipWrongFast(t, 0x01)
-	s, close := liveSession(t, 3*time.Second)
+	s, close := liveSession(t)
 	defer close()
 	t.Log("fast connect")
 	if err := s.FastConnect(0x01); err != nil {
@@ -51,7 +51,7 @@ func TestLiveFast10Only(t *testing.T) { liveFastInitSession(t, 0x10) }
 func liveFastInitSession(t *testing.T, tgt byte) {
 	t.Helper()
 	skipWrongFast(t, tgt)
-	s, close := liveSession(t, 5*time.Second)
+	s, close := liveSession(t)
 	defer close()
 	t.Logf("fast init %02X", tgt)
 	if err := s.FastInit(tgt); err != nil {
@@ -68,7 +68,7 @@ func liveFastInitSession(t *testing.T, tgt byte) {
 
 func TestLiveKwp01Fast10Ident(t *testing.T) {
 	skipWrongFast(t, 0x10)
-	s, close := liveSession(t, 5*time.Second)
+	s, close := liveSession(t)
 	defer close()
 	t.Log("fast init 10")
 	if err := s.FastInit(0x10); err != nil {
@@ -83,7 +83,7 @@ func TestLiveKwp01Fast10Ident(t *testing.T) {
 }
 
 func TestLiveKwp01Slow01Ident(t *testing.T) {
-	s, close := liveSession(t, 5*time.Second)
+	s, close := liveSession(t)
 	defer close()
 	t.Log("slow init 01")
 	kb1, kb2, comp, err := s.SlowInit(0x01)
@@ -91,8 +91,10 @@ func TestLiveKwp01Slow01Ident(t *testing.T) {
 		t.Fatal(err)
 	}
 	if kw1281Keys(kb1, kb2) {
+		releaseWake(t, s, kb1, kb2)
 		t.Skip("KW1281 keys; KWP slow-init test")
 	}
+	s.Tgt = kw1281Addr
 	if kb1 != kwpKey1 || kb2 != kwpKey2 || comp != kwpCompAt01 {
 		t.Fatalf("keys %02X %02X comp %02X want EF 8F FE", kb1, kb2, comp)
 	}
@@ -109,18 +111,18 @@ func TestLiveKwp01Slow01Ident(t *testing.T) {
 }
 
 func TestLiveKwp01Slow00Fail(t *testing.T) {
-	s, close := liveSession(t, 5*time.Second)
+	s, close := liveSession(t)
 	defer close()
 	t.Log("double slow")
 	err := s.StartDoubleSlow(1500 * time.Millisecond)
 	if err == nil {
-		t.Fatal("unexpected SLOW-0x00 success")
+		t.Skip("SLOW-0x00 remap; kwp01 fail test is the other class")
 	}
 	msg := err.Error()
 	if strings.Contains(msg, "KWP keys") || (strings.Contains(msg, "KWP init") && strings.Contains(msg, "timeout")) {
 		t.Skip("KW1281 box; KWP stage failed")
 	}
-	if !strings.Contains(err.Error(), "KW1281 keys") {
+	if !strings.Contains(msg, "KW1281 keys") {
 		t.Fatalf("want KW1281 key miss, got %v", err)
 	}
 	t.Logf("SLOW-0x00 fail OK: %v", err)
@@ -130,7 +132,7 @@ func TestLiveKwp01Slow00Fail(t *testing.T) {
 // SLOW-0x01 StartComm. Used to close EG/DQ ASW-vs-live Session contradictions.
 // Cold-boot the ECU (no flasher) before ME7_BENCH=1.
 func TestLiveSessionNRCProbe(t *testing.T) {
-	s, close := liveSession(t, 5*time.Second)
+	s, close := liveSession(t)
 	defer close()
 	t.Log("slow init 01")
 	kb1, kb2, comp, err := s.SlowInit(0x01)
@@ -139,8 +141,10 @@ func TestLiveSessionNRCProbe(t *testing.T) {
 	}
 	t.Logf("keys %02X %02X comp %02X", kb1, kb2, comp)
 	if kw1281Keys(kb1, kb2) {
+		releaseWake(t, s, kb1, kb2)
 		t.Skip("KW1281 keys; KWP slow-init test")
 	}
+	s.Tgt = kw1281Addr
 	s.sleep(w5)
 	if err := s.startComm(); err != nil {
 		t.Fatalf("StartComm: %v", err)
@@ -178,13 +182,9 @@ func TestLiveSessionNRCProbe(t *testing.T) {
 	}
 }
 
-func liveSession(t *testing.T, idle time.Duration) (*Session, func()) {
+func liveSession(t *testing.T) (*Session, func()) {
 	t.Helper()
 	port := livePort(t)
-	if idle > 0 {
-		t.Logf("idle %s", idle)
-		time.Sleep(idle)
-	}
 	t.Logf("open %s", port)
 	p, err := Open(port)
 	if err != nil {
@@ -198,17 +198,17 @@ func liveSession(t *testing.T, idle time.Duration) (*Session, func()) {
 		// SlowInit alone does not set Tgt. A KWP 0x82 there is not a stop.
 		if s.Active != 0 || s.Tgt != 0 {
 			_ = s.End()
+			s.sleep(SettleGap)
 		}
 		_ = p.Close()
 	}
 }
 
-func kw1281Keys(kb1, kb2 byte) bool {
-	return kb1 == kw1281Key1 && kb2 == kw1281Key2
-}
-
-func kwpKeys(kb1, kb2 byte) bool {
-	return kb1 == kwpKey1 && kb2 == kwpKey2
+func releaseWake(t *testing.T, s *Session, kb1, kb2 byte) {
+	t.Helper()
+	if err := s.releaseAfterWake(kb1, kb2); err != nil {
+		t.Logf("release: %v", err)
+	}
 }
 
 var (
@@ -222,7 +222,7 @@ var (
 func liveFastClass(t *testing.T) (kw1281, kwpBox bool) {
 	t.Helper()
 	liveClassOnce.Do(func() {
-		s, done := liveSession(t, 5*time.Second)
+		s, done := liveSession(t)
 		defer done()
 		t.Log("class slow init")
 		kb1, kb2, _, err := s.SlowInit(0x01)
@@ -233,6 +233,9 @@ func liveFastClass(t *testing.T) (kw1281, kwpBox bool) {
 		liveSawKW1281 = kw1281Keys(kb1, kb2)
 		liveSawKWP = kwpKeys(kb1, kb2)
 		t.Logf("class keys %02X %02X", kb1, kb2)
+		if liveSawKW1281 || liveSawKWP {
+			releaseWake(t, s, kb1, kb2)
+		}
 	})
 	return liveSawKW1281, liveSawKWP
 }

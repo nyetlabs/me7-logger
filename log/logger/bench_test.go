@@ -86,18 +86,12 @@ func benchDrop56000(t *testing.T, s *kwp.Session) {
 }
 
 // benchFinish is deferred at connect, before the handler restore, so 0x82
-// runs once after the distributor is put back.
+// runs once after the distributor is put back. The quiet gap is this test's.
 func benchFinish(t *testing.T, p kwp.Port, s *kwp.Session) {
 	t.Helper()
 	benchDrop56000(t, s)
+	time.Sleep(kwp.SettleGap)
 	_ = p.Close()
-}
-
-// benchSettle waits out the post-session gap so the next init is not a false timeout.
-func benchSettle(t *testing.T) {
-	t.Helper()
-	t.Log("settle 5s")
-	time.Sleep(5 * time.Second)
 }
 
 func benchNoEcho() bool { return os.Getenv("ME7_BENCH_NO_ECHO") == "1" }
@@ -158,7 +152,6 @@ func benchConnect(t *testing.T, port string, f *ecu.File, name string) (kwp.Port
 	if f.Connect == "" {
 		t.Fatalf("%s: empty Connect", name)
 	}
-	benchSettle(t)
 	t.Logf("open %s", port)
 	p, err := kwp.Open(port)
 	if err != nil {
@@ -172,7 +165,7 @@ func benchConnect(t *testing.T, port string, f *ecu.File, name string) (kwp.Port
 	}
 	t.Logf("connect %s", f.Connect)
 	if err := connectSession(s, f); err != nil {
-		_ = p.Close()
+		benchFinish(t, p, s)
 		benchFail(t, "connect %s: %v", f.Connect, err)
 		t.FailNow()
 	}
@@ -489,7 +482,6 @@ func benchImage(t *testing.T, port string, roots []string) (img []byte, name, pa
 
 func benchKW1281(t *testing.T, port string) (part, ver string) {
 	t.Helper()
-	benchSettle(t)
 	t.Logf("open %s", port)
 	p, err := kwp.Open(port)
 	if err != nil {
@@ -498,9 +490,11 @@ func benchKW1281(t *testing.T, port string) (part, ver string) {
 	}
 	benchTuneLatency(t, p)
 	t.Logf("KW1281 ident %s", port)
-	lines, err := (&kwp.Session{
-		Port: p, Src: kwp.Tester, NoEcho: benchNoEcho(),
-	}).ReadKW1281Ident()
+	s := &kwp.Session{Port: p, Src: kwp.Tester, NoEcho: benchNoEcho()}
+	lines, err := s.ReadKW1281Ident()
+	if err == nil {
+		err = s.ReleaseKW1281()
+	}
 	_ = p.Close()
 	if err != nil {
 		benchFail(t, "KW1281 ident on %s: %v", port, err)

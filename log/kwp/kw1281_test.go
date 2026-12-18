@@ -129,6 +129,40 @@ func TestEncodePhysicalStartComm(t *testing.T) {
 	}
 }
 
+func remapStopWire(t *testing.T) [][]byte {
+	t.Helper()
+	return [][]byte{
+		replyFrame(t, []byte{sidStartComm + 0x40}),
+		nil,
+		replyFrame(t, []byte{sidStartComm + 1 + 0x40}),
+	}
+}
+
+func TestReleaseKW1281KWP(t *testing.T) {
+	reads := [][]byte{nil, {0x55}, {kwpKey1}, {kwpKey2}, {kwpCompAt01}}
+	reads = append(reads, remapStopWire(t)...)
+	s := &Session{Port: &kwptest.Script{Timeout: ErrTimeout, Reads: reads}, NoEcho: true, Sleep: func(time.Duration) {}, Tgt: 0x11, Active: 0x86}
+	if err := s.ReleaseKW1281(); err != nil {
+		t.Fatal(err)
+	}
+	if s.Tgt != 0 || s.Active != 0 {
+		t.Fatalf("tgt %02X active %02X", s.Tgt, s.Active)
+	}
+}
+
+func TestReleaseKW1281ThenKWP(t *testing.T) {
+	reads := doubleSlowThroughEOC()
+	reads = append(reads, nil, []byte{0x55}, []byte{kwpKey1}, []byte{kwpKey2}, []byte{kwpCompAt01})
+	reads = append(reads, remapStopWire(t)...)
+	s := &Session{Port: &kwptest.Script{Timeout: ErrTimeout, Reads: reads}, NoEcho: true, Sleep: func(time.Duration) {}}
+	if err := s.ReleaseKW1281(); err != nil {
+		t.Fatal(err)
+	}
+	if s.Tgt != 0 || s.Active != 0 {
+		t.Fatalf("tgt %02X active %02X", s.Tgt, s.Active)
+	}
+}
+
 func fastNow() func() time.Time {
 	base := time.Now()
 	n := 0

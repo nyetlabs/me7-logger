@@ -63,6 +63,9 @@ const (
 	bitTime   = 200 * time.Millisecond
 
 	initBaud = 10400
+
+	// SettleGap is the quiet after stop communication, before the next 5-baud init.
+	SettleGap = 5 * time.Second
 )
 
 // ErrTimeout is a read that produced no byte inside the KWP window.

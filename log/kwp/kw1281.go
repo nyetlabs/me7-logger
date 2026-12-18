@@ -20,6 +20,10 @@ const (
 
 	// DefaultDoubleDelay is ME7Logger's default (12 * 100 ms = 1.2 s).
 	DefaultDoubleDelay = 12
+
+	// remapGap is the quiet after KW1281 EOC before the next 5-baud wake.
+	// NefMoto waits 1500 ms (Galletto); an immediate address times out.
+	remapGap = 1500 * time.Millisecond
 )
 
 // DoubleDelay returns d*100ms when d is in 1..100; otherwise the default 1.2 s.
@@ -68,13 +72,21 @@ func (s *Session) slowKeys(addr, k1, k2, wantComp byte, label string) error {
 	return nil
 }
 
+func kw1281Keys(kb1, kb2 byte) bool {
+	return kb1 == kw1281Key1 && kb2 == kw1281Key2
+}
+
+func kwpKeys(kb1, kb2 byte) bool {
+	return kb1 == kwpKey1 && kb2 == kwpKey2
+}
+
 func (s *Session) kw1281Handoff() error {
 	_, err := s.kw1281IdentBlocks()
 	return err
 }
 
 // ReadKW1281Ident opens KW1281 at 0x01, returns ASCII F6 blocks, then ACK+EOC.
-// The bus needs a few seconds idle before a later prefer SLOW-0x11.
+// EOC can arm SLOW-0x00. The caller runs ReleaseKW1281 before the next init.
 func (s *Session) ReadKW1281Ident() ([]string, error) {
 	s.Src = Tester
 	s.Tgt = kw1281Addr
@@ -82,6 +94,64 @@ func (s *Session) ReadKW1281Ident() ([]string, error) {
 		return nil, err
 	}
 	return s.kw1281IdentBlocks()
+}
+
+// ReleaseKW1281 returns the ECU to resting 5-baud after a KW1281 end-of-communication.
+// remapGap passes before the 0x01 wake. KWP keys spend the remap arm: StartCommunication,
+// then stop. KW1281 keys mean that wake opened a block session. The handoff may arm the
+// remap, so one more wake spends it. A second KW1281 gets one handoff and no further
+// wake. SettleGap is slept here.
+func (s *Session) ReleaseKW1281() error {
+	s.sleep(remapGap)
+	kb1, kb2, _, err := s.SlowInit(kw1281Addr)
+	if err != nil {
+		return s.settled(err)
+	}
+	return s.releaseAfterWake(kb1, kb2)
+}
+
+// releaseAfterWake finishes a SlowInit that already returned. KW1281 keys start at
+// the handoff; the keyword exchange is not repeated.
+func (s *Session) releaseAfterWake(kb1, kb2 byte) error {
+	if kwpKeys(kb1, kb2) {
+		return s.settled(s.finishRemapWake())
+	}
+	if kw1281Keys(kb1, kb2) {
+		if err := s.kw1281Handoff(); err != nil {
+			return s.settled(err)
+		}
+		s.sleep(remapGap)
+		var err error
+		kb1, kb2, _, err = s.SlowInit(kw1281Addr)
+		if err != nil {
+			return s.settled(err)
+		}
+		if kwpKeys(kb1, kb2) {
+			return s.settled(s.finishRemapWake())
+		}
+		if kw1281Keys(kb1, kb2) {
+			return s.settled(s.kw1281Handoff())
+		}
+	}
+	return s.settled(fmt.Errorf("kwp: release keys 0x%02X 0x%02X", kb1, kb2))
+}
+
+func (s *Session) finishRemapWake() error {
+	s.Src = Tester
+	s.Tgt = kw1281Addr
+	s.sleep(w5)
+	if err := s.startComm(); err != nil {
+		return err
+	}
+	s.Pace()
+	return s.StopCommunication()
+}
+
+func (s *Session) settled(err error) error {
+	s.sleep(SettleGap)
+	s.Tgt = 0
+	s.Active = 0
+	return err
 }
 
 func (s *Session) kw1281IdentBlocks() ([]string, error) {

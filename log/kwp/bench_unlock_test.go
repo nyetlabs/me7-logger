@@ -2,13 +2,12 @@ package kwp
 
 import (
 	"testing"
-	"time"
 )
 
 // TestLiveUnlockDevelopment: SoftContinue EG/DQ — SA then 0x86 then 0x23.
 // Cold-boot the ECU. ME7_BENCH=1.
 func TestLiveUnlockDevelopment(t *testing.T) {
-	s, close := liveSession(t, 5*time.Second)
+	s, close := liveSession(t)
 	defer close()
 	t.Log("slow init 01")
 	kb1, kb2, comp, err := s.SlowInit(0x01)
@@ -17,8 +16,10 @@ func TestLiveUnlockDevelopment(t *testing.T) {
 	}
 	t.Logf("keys %02X %02X comp %02X", kb1, kb2, comp)
 	if kw1281Keys(kb1, kb2) {
+		releaseWake(t, s, kb1, kb2)
 		t.Skip("KW1281 keys; KWP slow-init test")
 	}
+	s.Tgt = kw1281Addr
 	s.sleep(w5)
 	if err := s.startComm(); err != nil {
 		t.Fatalf("StartComm: %v", err)
