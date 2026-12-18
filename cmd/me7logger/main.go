@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/spf13/pflag"
@@ -161,7 +162,10 @@ func run(args []string) error {
 	if outPath != "" && !*quiet {
 		fmt.Fprintf(os.Stderr, "logging to %s\n", outPath)
 	}
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	// SIGTERM is kill and service stop on Unix, and console close, logoff,
+	// and shutdown on Windows. SIGHUP is closing the terminal on Unix.
+	// Windows never sends SIGHUP. SIGKILL and Process.Kill are not signals.
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
 	defer stop()
 	var liveOut io.Writer
 	if *live {

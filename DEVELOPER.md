@@ -137,7 +137,9 @@ Framing in `log/kwp`:
   are coming, one status line rewrites when its text changes. `-q` quiets
   stderr except errors. `-v` still prints. `-c 0`, `-c 1`, and `--one`
   omit the status line. `-vv` also lists the FTDI/CH340 ports.
-- Run length: omit `-c` until Ctrl-C; `-c N` / `-1` stop after samples; `-c 0`
+- Run length: omit `-c` until Ctrl-C. On Unix, `SIGTERM` and `SIGHUP` use that
+  same stop. On Windows, console close, logoff, and shutdown do too.
+  `Process.Kill` does not. `-c N` / `-1` stop after samples; `-c 0`
   is connect/ident only (no handler install). After the logging baud is set,
   the header reads KWP `1A 81`, then `1A` for each listed option that
   has a field (`0x92` HWNumber, `0x94` SWNumber, `0x9B` PartNumber,

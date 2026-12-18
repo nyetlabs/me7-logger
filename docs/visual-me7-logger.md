@@ -31,12 +31,13 @@ return `0x91`. `Logging with:`, `Used speed is:`, `Used mode is:`, and
 ## Known issues
 
 1. **Stop leaves the ECU in the logging session.** Close is
-   `Process.Kill`. `me7logger` waits on Ctrl-C, so the distributor
-   restore and the session end (`0x82`, then baud back to 10400) do not
-   run. The handler stays installed. The next connect can fail until
-   the ECU is power-cycled. The commented stdin `\x3` write in the GUI
-   is not Ctrl-C. Fixing this means changing the GUI to send a console
-   Ctrl-C and wait until the process exits.
+   `Process.Kill`. That is not a signal, so the distributor restore and
+   the session end (`0x82`, then baud back to 10400) do not run. The
+   handler stays installed. The next connect can fail until the ECU is
+   power-cycled. Closing a console window is a different path: Windows
+   delivers `SIGTERM` and the session ends. The commented stdin `\x3`
+   write in the GUI is not Ctrl-C. Fixing Kill means changing the GUI
+   to send a console Ctrl-C and wait until the process exits.
 
 2. **The FTDI option is rejected.** `-f`, `-S`, `-D`, and `-L` abort
    the process. The default connection does not send them. They are
