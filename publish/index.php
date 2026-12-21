@@ -21,6 +21,15 @@ function percent(string $frac): string {
 	return round(100 * $m[1] / $m[2]).'%';
 }
 
+// lowConfidence is a scored hit/total under 95%. "-", blank, and a zero
+// denominator stay unmarked.
+function lowConfidence(string $frac): bool {
+	if (!preg_match('/^(\d+)\/(\d+)$/', $frac, $m) || $m[2] === '0') {
+		return false;
+	}
+	return ((int)$m[1] / (int)$m[2]) < 0.95;
+}
+
 function note(string $name, array $notes): array {
 	if (isset($notes[$name])) {
 		return $notes[$name];
@@ -96,9 +105,22 @@ thead .num button { display: block; width: 100%; text-align: right; }
 tr.group th { border-top: 1px solid #ccc; border-bottom: 0; padding-top: 0.9rem; font-weight: 600; }
 tr.group:first-child th { border-top: 0; padding-top: 0.6rem; }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
+.low { font-weight: 600; }
 </style>
 <p><a href="../">Parent directory</a></p>
 <h1>Map definitions for Bosch ME7 and related ECUs</h1>
+<?php
+$low = [];
+foreach ($rows as [$file, $name, $date, $cells, $count]) {
+	$cells = array_pad($cells, 10, '');
+	if (lowConfidence($cells[8])) {
+		$low[] = $name;
+	}
+}
+if ($low):
+?>
+<p>Confidence is under 95% for <?= htmlspecialchars(implode(', ', $low)) ?>. Check the maps against the image before writing.</p>
+<?php endif ?>
 <?php
 $cols = [
 	['image', 'Image', false],
@@ -136,7 +158,7 @@ $cols = [
 <td><?= htmlspecialchars($cells[$i]) ?></td>
 <?php endforeach ?>
 <td><?= htmlspecialchars($cells[9]) ?></td>
-<td class="num"><?= htmlspecialchars(percent($cells[8])) ?></td>
+<td class="num<?= lowConfidence($cells[8]) ? ' low' : '' ?>"><?= htmlspecialchars(percent($cells[8])) ?></td>
 <td class="num"><?= $count === null ? '' : number_format($count) ?></td>
 <td class="num"><?= htmlspecialchars($date) ?></td>
 </tr>
@@ -307,6 +329,7 @@ $cols = [
 <ul>
 <li>How many located tuner bodies hold up (monotonic axes, peer agreement). Shown for <code>detected</code>, <code>matched</code>, <code>handmade</code>, and <code>verified</code> in the locate set.</li>
 <li><code>-</code> outside that set, and for <code>DAMOS</code>: those columns are not a locate score.</li>
+<li>A scored Confidence under 95% is marked. Check those maps against the image before writing.</li>
 </ul>
 <h2>Inside a zip</h2>
 <ul>

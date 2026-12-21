@@ -26,6 +26,10 @@ mapsigs:
 - {name: KFWPLGTA, anchor: kfwplgta_24bh, add: 0, rows: 8, cols: 8, xtable: ap_kfwplgta_x, yord: true}
 # B4 LDRLMX. E6FE 860A is unique (AR uses E90A; wide XX hits odd bodies elsewhere).
 - {name: KFTARX, pattern: 0D12F2F4XXXX8840F2F5XXXX8850E6FCXXXXE6FD0602E6FE860AE6FF0602, at: 16, frame: true}
+# CH-0001. The 0D15 call is KFTARX body 0x81EF42. X header 0x810109.
+- {name: KFTARX, pattern: 0D15F2F4A68C8840F2F5848C8850E6FCXXXX, at: 16, frame: true}
+# AR-0006. The 0D13 call is KFTARX body 0x81D3A4. X header 0x814355.
+- {name: KFTARX, pattern: 0D13F2F4BA8E8840F2F5988E8850E6FCXXXX, at: 16, frame: true}
 # B4. Count+points (Shaped wants adjacent 0808; this image interleaves).
 - {name: ap_kfldhbn_y, pattern: 080D1926324B647D96, table: true}
 # Count byte is odd; hit the points and step back.
@@ -55,6 +59,9 @@ mapsigs:
 - {name: SNM16OPUW, pattern: 4276F6F45E8EE6FCXXXXF2FD78F8, at: 8, add: 2}
 # B4. LDRXN; DA82FA7C (24bcd wants DA80) and F2FE78F8.
 - {name: LDRXN, pattern: 9A4F13F0C2F4XXXX5C848840E6FCXXXXE6FD0602F2FE78F8, at: 14, frame: true, add: 34, cols: 16, xbits: 16}
-# B4/CH. NLDIAPU body is odd; even hit on the preceding byte, then add:1.
-- {name: nldiapu_24bh, pattern: 324B6482AF0F5041362B241B1714, table: true, add: 1}
+# Curve body is the 3F byte two before this table. Count sits at body-3.
+- {name: nldiapu_24bh, pattern: 324B6482AF0F5041362B241B1714, table: true, add: -1}
 - {name: NLDIAPU, anchor: nldiapu_24bh, add: 0, cols: 2}
+# AR-0006. Table sits on an odd address, so the even table row misses.
+# The same frame also loads NDLDRAPU, so the prefix keeps this hit unique.
+- {name: NLDIAPU, pattern: EAB0005DE6FCXXXXE6FD0602C2FE048B, at: 6, frame: true, add: 3, cols: 2}

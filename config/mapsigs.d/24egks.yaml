@@ -57,6 +57,26 @@ mapsigs:
 - {name: KFDMDARO, pattern: DA83AE3CD740E100F6F4XXXX8840D740E100F2F5XXXX8850E6FCXXXXE6FDXXXXE6FEXXXXE6FFXXXX, at: 26, frame: true, rows: 6, cols: 8, xbits: 16, xtable: ap_dmddx, ytable: ap_dmddy}
 # ADP is the third frame in the cluster (ARO + 0xC0 of E6FC space on DQ/AA).
 - {name: KFDMDADP, pattern: [E6FC3820E6FD0A02E6FEB621E6FF0A02, E6FC3C09E6FD0A02E6FECA0AE6FF0A02], at: 2, frame: true, rows: 6, cols: 8, xbits: 16, xtable: ap_dmddx, ytable: ap_dmddy}
+# 006410010A0. First table is KFDMDAROS, second KFDMDADP. Shared X header 0x81A0FE.
+- {name: ap_kfdmd_x_05a, pattern: 08000102030405060706CEFC, table: true}
+- {name: KFDMDAROS, pattern: E6FCXXXXE6FD0602E6FEFE20E6FF0602DA80A4470804F7F8BA89, at: 2, frame: true, rows: 6, cols: 8, xbits: 16, xtable: ap_kfdmd_x_05a, ytable: ap_dmddy}
+- {name: KFDMDADP, pattern: E6FCXXXXE6FD0602E6FEFE20E6FF0602DA80A4470804F7F8BB89, at: 2, frame: true, rows: 6, cols: 8, xbits: 16, xtable: ap_kfdmd_x_05a, ytable: ap_dmddy}
+# 022906032DF. First table KFDMDARO, third KFDMDADP. Second body is empty flash.
+- {name: ap_kfdmd_x_022, pattern: 0800B8FE5CFF0000EC011F05CD0C0060, table: true}
+- {name: KFDMDARO, pattern: E6FC8221E6FD0702E6FEA222E6FF0702DA804A47, at: 2, frame: true, rows: 6, cols: 8, xbits: 16, xtable: ap_kfdmd_x_022, ytable: ap_dmddy}
+- {name: KFDMDADP, pattern: E6FC2221E6FD0702E6FEA222E6FF0702DA804A47, at: 2, frame: true, rows: 6, cols: 8, xbits: 16, xtable: ap_kfdmd_x_022, ytable: ap_dmddy}
+# DH-0002/0004. Second frame KFDMDAROS, third KFDMDADP. X header 0x82050E.
+- {name: KFDMDAROS, pattern: F2F2XXXX8820E6FCXXXXE6FD0A02E6FE0E05E6FF0A02DA83XXXX08047C14F6F4XXXXD740E100, at: 8, frame: true, rows: 6, cols: 8, xbits: 16, xtable: ap_dmddx, ytable: ap_dmddy}
+- {name: KFDMDADP, pattern: F2F2XXXX8820E6FCXXXXE6FD0A02E6FE0E05E6FF0A02DA83XXXX08047C14F6F4XXXXC2F5, at: 8, frame: true, rows: 6, cols: 8, xbits: 16, xtable: ap_dmddx, ytable: ap_dmddy}
+# AK-0003. Second frame KFDMDAROS, third KFDMDADP. X header 0x821DA0.
+- {name: KFDMDAROS, pattern: F2F2XXXX8820E6FCXXXXE6FD0A02E6FEA01DE6FF0A02DA83XXXX08047C14F6F4XXXXD740E100, at: 8, frame: true, rows: 6, cols: 8, xbits: 16, xtable: ap_dmddx, ytable: ap_dmddy}
+- {name: KFDMDADP, pattern: F2F2XXXX8820E6FCXXXXE6FD0A02E6FEA01DE6FF0A02DA83XXXX08047C14F6F4XXXXC2F5, at: 8, frame: true, rows: 6, cols: 8, xbits: 16, xtable: ap_dmddx, ytable: ap_dmddy}
+# DC-0001. Second frame KFDMDAROS, third KFDMDADP. X header 0x813786.
+- {name: KFDMDAROS, pattern: F2F2XXXX8820E6FCXXXXE6FD0702E6FE8637E6FF0702DA83XXXX08047C14F6F4XXXXD740E100, at: 8, frame: true, rows: 6, cols: 8, xbits: 16, xtable: ap_dmddx, ytable: ap_dmddy}
+- {name: KFDMDADP, pattern: F2F2XXXX8820E6FCXXXXE6FD0702E6FE8637E6FF0702DA83XXXX08047C14F6F4XXXXC2F5, at: 8, frame: true, rows: 6, cols: 8, xbits: 16, xtable: ap_dmddx, ytable: ap_dmddy}
+# AK-0004 / AS-0003. Second frame KFDMDAROS, third KFDMDADP. X header 0x82221C.
+- {name: KFDMDAROS, pattern: F2F2XXXX8820E6FCXXXXE6FD0A02E6FE1C22E6FF0A02DA83XXXX08047C14F6F4XXXXD740E100, at: 8, frame: true, rows: 6, cols: 8, xbits: 16, xtable: ap_dmddx, ytable: ap_dmddy}
+- {name: KFDMDADP, pattern: F2F2XXXX8820E6FCXXXXE6FD0A02E6FE1C22E6FF0A02DA83XXXX08047C14F6F4XXXXC2F5, at: 8, frame: true, rows: 6, cols: 8, xbits: 16, xtable: ap_dmddx, ytable: ap_dmddy}
 # KFKHFM. E6 FC word is the 14 by 14 header, 30 bytes before the body.
 - {name: KFKHFM, pattern: DB00E6FCXXXXC2FDXXXXC2FEXXXXDA00D425, at: 4, add: 30, rows: 14, cols: 14}
 # DQ and DH KFTARX. Page 0A02. The temperature axis count is the odd byte after 50.
@@ -64,6 +84,12 @@ mapsigs:
 - {name: ap_kftarxx, pattern: 0C00A00F2017E01A401F, table: true}
 # DQ/DH bitmasks; AA E6FC A20E / E6FE 1433 (XX frame multis with KFTARXZK).
 - {name: KFTARX, pattern: ['E6FC[00/01][08/EF]E6FD0A02E6FE[10/14][20/EC]E6FF0602', E6FCA20EE6FD0A02E6FE1433E6FF0602], at: 2, frame: true, rows: 10, cols: 12, xbits: 16, ytable: ap_kftarx, xtable: ap_kftarxx}
+# DC-0001 / CG-0002. The 0D15 call is KFTARX body 0x81EFD6. X header 0x811618.
+- {name: KFTARX, pattern: 0D15F2F41EA48840F2F5848C8850E6FCXXXX, at: 16, frame: true}
+# AK-0003. The 0D13 call is KFTARX body 0x829442. X header 0x81A19F.
+- {name: KFTARX, pattern: 0D13F2F400A68840F2F5E28C8850E6FCXXXX, at: 16, frame: true}
+# AK-0004 / AS-0003. The 0D13 call is KFTARX body 0x829998. X header 0x81A399.
+- {name: KFTARX, pattern: 0D13F2F418A68840F2F5EA8C8850E6FCXXXX, at: 16, frame: true}
 # KFLDRQ2. 4-point axis count sits one byte after 9A. Page 0A02 (DQ) / 0902 (AA).
 - {name: ap_ldrq2, pattern: 9A040A142846, table: true, add: 1}
 - {name: KFLDRQ2, pattern: 68412D13F2F4XXXX8840F2F5XXXX8850E6FCXXXXE6FDXXXXE6FEXXXXE6FFXXXX, at: 18, frame: true, rows: 4, cols: 16, ytable: ap_ldrq2}
@@ -80,6 +106,8 @@ mapsigs:
 - {name: TDLDRA, pattern: E4800A00E6FCXXXXD08DD7400602C2FEXXXX, at: 16}
 # AA/DH/AK. Count+axis sit 3 bytes in front of the body (same shape as 24BCD).
 - {name: NDLDRAPU, pattern: 0400D740E100F6F4XX0CE6FCXXXX, at: 12, frame: true, add: 3, cols: 2}
+# DC-0001. Same 1600 curve call as 24bcd; nmot compared after the lookup.
+- {name: NDLDRAPU, pattern: 1600E6FCXXXXE6FDXXXXD740E100C2FEXX08, at: 4, frame: true, add: 3, cols: 2}
 # DQ-0060. Two copies of the F2 F4 9E51 call share the address, so the
 # existing FFFF row sees two hits. The 1B13 copy is the one.
 - {name: DSLOFS, pattern: 1B13F2F20EFEF2FC0CFE6D055C2C8D037CE270C20D02E6FCFFFFF2F49E516D05004C, at: 28}
@@ -148,7 +176,12 @@ mapsigs:
 # DQ-0010 F2FE848C; DQ-0060 F2FE8A8C.
 - {name: LDIATA, pattern: D0848840E6FCXXXXE6FD0602F2FEXX8C, at: 6, frame: true, xat: 14, also: [{name: LDHIA, add: -1}]}
 - {name: KFLDIOPU, pattern: F2F5528C8850E6FCXXXXE6FD0602E6FED700, at: 8, frame: true, yat: 2}
-- {name: NLDIAPU, pattern: B980E6FCXXXXE6FD0A02D740E100C2FE6E17, at: 4, frame: true, add: 3}
+- {name: NLDIAPU, pattern: B980E6FCXXXXE6FD0A02D740E100C2FE6E17, at: 4, frame: true, add: 3, cols: 2}
+- {name: KFVPDKLD, pattern: A6A5E6FCXXXXE6FDXXXXC2FE9CF8, at: 4, frame: true, add: 24, cols: 12, rows: 10}
+# DC-0001. E10C frame; nmot 9CF8, wdkba B989. Body is header+24.
+- {name: KFVPDKLD, pattern: E10CE6FCXXXXE6FD0702C2FE9CF8C2FFB989, at: 4, frame: true, add: 24, cols: 12, rows: 10}
+- {name: KFVPDKLD, pattern: 5AA5E6FCXXXXE6FDXXXXC2FEA6F8, at: 4, frame: true, add: 24, cols: 12, rows: 10}
+- {name: KFVPDKLD, pattern: 4CA5E6FCXXXXE6FDXXXXC2FEA6F8, at: 4, frame: true, add: 24, cols: 12, rows: 10}
 - {name: KFMIOP, pattern: F6F452A7E6FCXXXXE6FD5C6E, at: 6, yat: 14}
 - {name: KFFWTBR, pattern: 8870E6FCXXXXE6FD0602C2FEBDF9, at: 4, frame: true, add: 20, cols: 8, rows: 10}
 - {name: KFMIZUNS, pattern: 0C80E6FCXXXXE6FD9800, at: 4, xat: 12, yat: 16}
@@ -216,7 +249,8 @@ mapsigs:
 - {name: KFLDRL, pattern: E6FCXXXXE6FD0902E6FEXXXXE6FF0902DA83E045, frame: true, xat: -4, yat: -18}
 # DH C389; AA C489.
 - {name: KFLDRAPP, pattern: 13B0E6FCXXXXE6FD0602C2FE9CF8C2FFXX89, at: 4, frame: true, add: 18, rows: 8, cols: 8}
-- {name: NLDIAPU, pattern: B980E6FCXXXXE6FD0902D740E100C2FE7008, at: 4, frame: true, add: 3}
+- {name: NLDIAPU, pattern: B980E6FCXXXXE6FD0902D740E100C2FE7008, at: 4, frame: true, add: 3, cols: 2}
+- {name: KFVPDKLD, pattern: C6A5E6FCXXXXE6FDXXXXC2FE9CF8, at: 4, frame: true, add: 24, cols: 12, rows: 10}
 # DH 0C3B; AA FC3B. Body is the E6FC immediate plus 2.
 - {name: SNM16OPUW, pattern: F6F4D88CE6FCXX3BF2FD9EF8, at: 6, add: 2}
 - {name: KFMIOP, pattern: F6F4XXXXE6FCXXXXE6FDXXXXF2FEXXXXF0F4, at: 6, yat: 14}
@@ -251,12 +285,15 @@ mapsigs:
 - {name: kfwdkmsn_24g, pattern: 10000600XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXA00F401FE02E803E204EC05D0000000000000000000000009002, table: true, add: 48}
 - {name: KFWDKMSN, anchor: kfwdkmsn_24g, add: 0, rows: 16, cols: 6, ybits: 16, xbits: 16}
 # 24G AA/DH. LDRPLS; F084 vs E6F20080 separates SD/SE. F2FE/F2FF → SNM12/SVP12.
-- {name: KFVPDKSD, pattern: E6FCXXXXE6FDXXXXF2FEC48CF2FFF68CDA82XXXXF084, at: 2, rows: 12, cols: 12, xbits: 16, ybits: 16, xat: 10, yat: 14}
-- {name: KFVPDKSE, pattern: E6FCXXXXE6FDXXXXF2FEC48CF2FFF68CDA82XXXXE6F20080, at: 2, rows: 12, cols: 12, xbits: 16, ybits: 16, xat: 10, yat: 14}
+- {name: KFVPDKSD, pattern: E6FCXXXXE6FDXXXXF2FEXX8CF2FFXX8CDA82XXXXF084, at: 2, rows: 12, cols: 12, xbits: 16, ybits: 16, xat: 10, yat: 14}
+- {name: KFVPDKSE, pattern: E6FCXXXXE6FDXXXXF2FEXX8CF2FFXX8CDA82XXXXE6F20080, at: 2, rows: 12, cols: 12, xbits: 16, ybits: 16, xat: 10, yat: 14}
+- {name: KFVPDKSD, pattern: E6FCXXXXE6FDXXXXF2FEXX8CF2FFXX8DDA82XXXXF084, at: 2, rows: 12, cols: 12, xbits: 16, ybits: 16, xat: 10, yat: 14}
+- {name: KFVPDKSE, pattern: E6FCXXXXE6FDXXXXF2FEXX8CF2FFXX8DDA82XXXXE6F20080, at: 2, rows: 12, cols: 12, xbits: 16, ybits: 16, xat: 10, yat: 14}
 # AK-0004 / AS-0003. Same literals as 23g.yaml AK/AS rows (24KS does not load 23g).
 - {name: KFFWTBR, pattern: 8870E6FC830CE6FD0602C2FEB9F9, at: 4, frame: true, add: 20, cols: 8, rows: 10}
 - {name: FWFTBRTA, pattern: 443DD740E100F7F82F09E6FC4F2F, at: 12, frame: true, add: 36, cols: 14}
-- {name: NLDIAPU, pattern: B980E6FCF216E6FD0A02D740E100C2FE7408, at: 4, frame: true, add: 3}
+- {name: NLDIAPU, pattern: B980E6FCF216E6FD0A02D740E100C2FE7408, at: 4, frame: true, add: 3, cols: 2}
+- {name: KFVPDKLD, pattern: 4CA6E6FCXXXXE6FDXXXXC2FE9CF8, at: 4, frame: true, add: 24, cols: 12, rows: 10}
 - {name: LDIATA, pattern: D0848840E6FC1723E6FD0602F2FE0C8D, at: 6, frame: true, xat: 14, also: [{name: LDHIA, add: -1}]}
 - {name: ZKWLAFWL, pattern: C2FC7B165C8CE6FD0080F0E4F2FFCAA2}
 - {name: KFLDHBN, pattern: 'E6FC[02/0B]1XE6FD0A02C2FE[00/41]F8D740E100C2FF[0E/0E][08/EE]', frame: true, add: 18, rows: 8, cols: 8}
@@ -272,7 +309,8 @@ mapsigs:
 - {name: KFFWTBR, pattern: 8870E6FC330AE6FD0602C2FEB9F9, at: 4, frame: true, add: 20, cols: 8, rows: 10}
 - {name: FWFTBRTA, pattern: 443DD740E100F7F82209E6FC502D, at: 12, frame: true, add: 36, cols: 14}
 - {name: LDIATA, pattern: D0848840E6FC1D21E6FD0602F2FE048D, at: 6, frame: true, xat: 14, also: [{name: LDHIA, add: -1}]}
-- {name: NLDIAPU, pattern: B980E6FC9C11E6FD0A02D740E100C2FE7508, at: 4, frame: true, add: 3}
+- {name: NLDIAPU, pattern: B980E6FC9C11E6FD0A02D740E100C2FE7508, at: 4, frame: true, add: 3, cols: 2}
+- {name: KFVPDKLD, pattern: 34A6E6FCXXXXE6FDXXXXC2FE9CF8, at: 4, frame: true, add: 24, cols: 12, rows: 10}
 - {name: KFLDRL, pattern: E6FC500EE6FD0A02E6FEB411E6FF0A02DA83E045, frame: true, xat: -4, yat: -18}
 - {name: KFLDHBN, pattern: E6FCF013E6FD0A02C2FE9CF8D740E100C2FFF508, frame: true, add: 18, rows: 8, cols: 8}
 - {name: DPUPS, pattern: 43F8070FFD03E11A75FA96A1}

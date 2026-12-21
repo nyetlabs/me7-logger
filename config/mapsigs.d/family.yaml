@@ -103,3 +103,11 @@ mapsigs:
 - {name: KFMIOP, pattern: F6F462A8E6FC5C67E6FDBC68F2FEF28CF0F4DA82, at: 6, yat: 14}
 # scanLdrxn, the calls that are not the C2F4 5C84 form. The frame is the E6FC immediate.
 - {name: LDRXN, pattern: [E6FCXXXXE6FDXXXXF2FEXXXXDA8XXXXXF094C2F4, E6FCXXXXE6FDXXXXF2FEXXXXDA8XXXXXF094F6F9, E6FCXXXXE6FDXXXXF2FEXXXXDA8XXXXXF6F4XXXX0D27], at: 2, frame: true, add: 34, cols: 16, xbits: 16}
+# 8L0906018M. LDRPID_ldrq stores ldtv from the near table at 0x2B6E. X header 0x12D9A, Y header 0x10A2A.
+- {name: ap_kfldrl_x_8lm, pattern: 0A000000D007A00F7017401F1027E02E, table: true}
+- {name: ap_kfldrl_y_8lm, pattern: 1000800CA00F7017901A401F60221027, table: true}
+- {name: KFLDRL, pattern: E6FCXXXXE6FD9A2DF2FE468DF0F4DA82EE9B, at: 2, rows: 16, cols: 10, xbits: 16, ybits: 16, xtable: ap_kfldrl_x_8lm, ytable: ap_kfldrl_y_8lm}
+# 8L0906018M. Both arms store frxta_w. The clear arm is body 0x819320. X header 0x81445E, Y header 0x8143BE.
+- {name: ap_kftarx_x_8lm, pattern: 08334D68839DB8D3E00C, table: true}
+- {name: ap_kftarx_y_8lm, pattern: 08192B323F4B7D8AA308, table: true}
+- {name: KFTARX, pattern: 0D13F2F4XXXX8840F2F5XXXX8850E6FCXXXXE6FD0602E6FEXXXXE6FF0502DA8250940804F7F83D8B, at: 16, frame: true, rows: 8, cols: 8, xtable: ap_kftarx_x_8lm, ytable: ap_kftarx_y_8lm}

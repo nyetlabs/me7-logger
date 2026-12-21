@@ -13,10 +13,12 @@ mapsigs:
 - {name: KFLDIMX, pattern: F2F5XXXX8850E6FCXXXXE6FD0A02E6FEXXXXE6FF0A02DA8344450804E005, at: 8, frame: true, yat: 2}
 - {name: KFLDRL, pattern: F2F5XXXX8850E6FCXXXXE6FD0A02E6FEXXXXE6FF0A02DA83E045, at: 8, frame: true, xat: 2, yat: -12}
 - {name: KFLDIOPU, pattern: F2F5XXXX8850E6FCXXXXE6FD0602E6FEXXXXE6FF0402DA835C440804C0849850, at: 8, frame: true, yat: 2}
-- {name: NLDIAPU, pattern: B980E6FCXXXXE6FD0A02D740E100C2FEXXXX, at: 4, frame: true, add: 3}
+- {name: NLDIAPU, pattern: B980E6FCXXXXE6FD0A02D740E100C2FEXXXX, at: 4, frame: true, add: 3, cols: 2}
 # 0A02 arm only. A trailing E6FD0602 fold hits odd addresses on unknown-layout images that load every shard.
 - {name: KFFLLDE, pattern: F6F4XXXXF2F5XXXX8850F2F2XXXX8820E6FCXXXXE6FD0A02E6FEXXXXE6FF0A02DA8344450804D740E100F6F4XXXXF2F5, at: 18, frame: true, xat: 6, yat: 12}
 - {name: KFTARX, pattern: 0D15F2F408898840F2F5E8888850E6FCF411E6FD0A02, at: 16, frame: true, xat: 10, yat: 4}
+# 0002 / C-0001. The 0D15 call is KFTARX body 0x828E9E. X header 0x81010F.
+- {name: KFTARX, pattern: 0D15F2F404898840F2F5E4888850E6FCXXXX, at: 16, frame: true}
 - {name: KFLDRAPP, pattern: 9A0112B0E6FCXXXXE6FD0602C2FEXXXXC2FFXXXX, at: 6, frame: true, add: 18, rows: 8, cols: 8}
 # 4D1907558-0004. DH knock calls. The E6 FD word is 380B, and the F2 words are E49C and E69C.
 - {name: KFMIZUNS, pattern: 0C10E6FCXXXXE6FD380BF2FEE49CF2FFE69C, at: 4, xat: 12, yat: 16}
@@ -63,3 +65,21 @@ mapsigs:
 - {name: LDRXN, pattern: F0840D09E6FCXXXXE6FD0A02F2FE1CF8DA83, at: 6, frame: true, add: 34, cols: 16, xbits: 16}
 # 4D1907558. C2 F4 word is the near pointer (0EAA).
 - {name: MDIMX, pattern: C2F4XXXX5C7440849D03, at: 2}
+# 4D1907558. ldra map takes nmot and wdkba. Header is 24 bytes before the body.
+- {name: KFVPDKLD, pattern: E6FCXXXXE6FD0A02C2FE1AF8C2FF9385, at: 2, frame: true, add: 24, cols: 12, rows: 10}
+# Same function. Curve compared with nmot. The earlier E6FD0A02 curve is a different body.
+- {name: NDLDRAPU, pattern: 1600E6FCXXXXE6FD0A02D740E100C2FEA008, at: 4, frame: true, add: 3, cols: 2}
+# ARMD. First table is KFDMDAROS, second KFDMDADP. X count is odd on 0004.
+- {name: ap_kfdmd_x, pattern: 08000102030405060706, table: true}
+- {name: ap_kfdmd_x, pattern: C8C8C8C8C8080001020304050607, table: true, add: 5}
+- {name: ap_kfdmd_y, pattern: B806182C406890B1, table: true, add: 1}
+# Caller ytable is SGA06MDUB. On this layout that name is the gear axis the ARMD call uses.
+- {name: SGA06MDUB, pattern: B806182C406890B1, table: true, add: 1}
+- {name: KFDMDAROS, pattern: E6FCXXXXE6FD0602E6FEXXXXE6FF0602DA835C440804F7F8XX9CD740, at: 2, frame: true, rows: 6, cols: 8, xbits: 16, xtable: ap_kfdmd_x, ytable: ap_kfdmd_y}
+- {name: KFDMDADP, pattern: [E6FCXXXXE6FD0602E6FE0A1DE6FF0602DA835C440804F7F8XX9CE6FC, E6FCXXXXE6FD0602E6FE0D1DE6FF0602DA835C440804F7F8XX9CE6FC], at: 2, frame: true, rows: 6, cols: 8, xbits: 16, xtable: ap_kfdmd_x, ytable: ap_kfdmd_y}
+# FUEDK. First table16 call is KFVPDKSD, second KFVPDKSE. Near pointer, DPP.
+- {name: KFVPDKSD, pattern: E6FCXXXXE6FDXX2CF2FEXX88F2FFXX89DA82XX5FF084, rows: 12, cols: 12, xbits: 16, ybits: 16, xat: 10, yat: 14}
+- {name: KFVPDKSE, pattern: E6FCXXXXE6FDXX2CF2FEXX88F2FFXX89DA82XX5FE6F2, rows: 12, cols: 12, xbits: 16, ybits: 16, xat: 10, yat: 14}
+# 4D0907559E. First ARMD table stores out_KFDMDARO_w. The next body is empty flash.
+- {name: ap_kfdmd_x_25e, pattern: 0800E1FAB8FE480133031F05CD0C0A37, table: true}
+- {name: KFDMDARO, pattern: E6FCXXXXE6FD0702E6FEXXXXE6FF0702DA82XXXX08047C14F6F4AEA8, at: 2, frame: true, rows: 6, cols: 8, xbits: 16, xtable: ap_kfdmd_x_25e, ytable: SGA06MDUB}

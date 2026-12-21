@@ -52,6 +52,18 @@ maps:
   caller: ZWGRU_ign_wl
   at: '0x2A'
   interp: map_interp_table8
+- name: KFDMDAROS
+  caller: ARMD_kfdmd
+  at: '0x116'
+  interp: map_interp_table8_page
+  rows: 6
+  ytable: SGA06MDUB
+- name: KFDMDADP
+  caller: ARMD_kfdmd
+  at: '0x15C'
+  interp: map_interp_table8_page
+  rows: 6
+  ytable: SGA06MDUB
 - name: KFDMDARO
   caller: ARMD_kfdmd
   at: ['0x1D4', '0x1EA', '0x1C8']
@@ -103,11 +115,12 @@ maps:
   interp: map_interp_table8_b
 - name: KFVPDKSD
   caller: FUEDK_kfvpdks
-  at: ['0x24', '0x88', '0x106']
+  # 0x7C is jump 05. 0x80 is 8L M and 06A BB-0004.
+  at: ['0x24', '0x88', '0x106', '0x7C', '0x80']
   interp: map_interp_table16
 - name: KFVPDKSE
   caller: FUEDK_kfvpdks
-  at: ['0x46', '0xAE', '0x12A']
+  at: ['0x46', '0xAE', '0x12A', '0xA2', '0xA6']
   interp: map_interp_table16
 - name: KFVPLGU
   caller: FUEDK_kfvplgu

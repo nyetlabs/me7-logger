@@ -1508,7 +1508,7 @@
 - {bits: 8, rows: 12, cols: 6, parts: [06A906032S, 8D0907551G], names: [KFWKSTT]}
 - {bits: 8, rows: 12, cols: 6, parts: [4Z7907551R], names: [KFRLMN, KFRLMNSA]}
 - {bits: 8, rows: 12, cols: 8, parts: [06A906032LP, 4B0906018DH], names: [KFTVLBTS]}
-- {bits: 8, rows: 12, cols: 10, parts: [4B0906018CM, 8N0906018BB], names: [KFVPDKLD]}
+- {bits: 8, rows: 12, cols: 10, parts: [4B0906018CM], names: [KFVPDKLD]}
 - {bits: 8, rows: 12, cols: 10, ordinal: true, parts: [06A906032HF], names: [KFVPDKLD]}
 - {bits: 8, rows: 12, cols: 12, parts: [4B0906018CM, 4Z7907551R], names: [
     KFWKSTT_0_A, KFWKSTT_1_A]}

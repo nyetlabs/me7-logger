@@ -236,6 +236,9 @@ functions:
         entry_after: ["DB 00"]
       # 22N pushes two registers first. The byte after 8A is 0C.
       - needle_hex: "{push:98} {sub:4} 9A 00 05 90 8A 0C"
+      # 006410010A0. Two pushes, then the first curve. Calls are table8_page.
+      - needle_hex: "{push:76} E6 FC XX XX E6 FD 06 02 C2 FE 95 F4"
+        entry_after: ["DB 00"]
 
   - name: LAMBTS_kflbts
     needle_hex:
@@ -270,6 +273,8 @@ functions:
   - name: FUEDK_kfvpdks
     needle_hex:
       - "8A XX 04 XX 8A XX 02 XX 9A XX 12 XX E6 F4 FF 7F"
+      # X22 S / 24b0 / ME7.8. Jump 05; SD at 0x7C or 0x80.
+      - "8A XX 04 XX 8A XX 02 XX 9A XX 05 XX E6 F4 FF 7F"
       # 25A entry. The calls sit past the distances used on 22m.
       - "{push:9876} {extp:0206} F3 FC DF 1E"
       # 4Z7 T: same prologue, word C521 instead of DF1E.

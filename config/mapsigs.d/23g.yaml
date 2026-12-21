@@ -25,7 +25,13 @@ mapsigs:
 # 23g K and Q. The C6 A7 call is the one F does not have. The body is KFDMDADP.
 # The frame 0x50 before it is KFDMDARO.
 - {name: KFDMDADP, pattern: F6F4C6A7D740E100F2F5E80B8850D740E100F2F24A098820E6FCXXXXE6FD0702, at: 26, frame: true}
+- {name: KFVPDKLD, pattern: 9CA6E6FCXXXXE6FDXXXXC2FE00F8, at: 4, frame: true, add: 24, cols: 12, rows: 10}
 - {name: KFDMDARO, pattern: D740E100F2F54A098850E6FCD02AE6FD0702, at: 12, frame: true}
+# 8D0907551F. First table stores out_KFDMDAROS_w, second out_KFDMDADP_w. Shared X header 0x81E7B8.
+- {name: ap_kfdmd_x_23gf, pattern: 0800DFFF000090021F05F6083413CC4CCD4CF648, table: true}
+- {name: ap_kfdmd_y_23gf, pattern: 06010203040506, table: true}
+- {name: KFDMDAROS, pattern: F2F2XXXX8820E6FCXXXXE6FD0702E6FEXXXXE6FF0702DA80324308047C14F6F4B8A7, at: 8, frame: true, rows: 6, cols: 8, xbits: 16, xtable: ap_kfdmd_x_23gf, ytable: ap_kfdmd_y_23gf}
+- {name: KFDMDADP, pattern: F2F2XXXX8820E6FCXXXXE6FD0702E6FEXXXXE6FF0702DA80324308047C14F6F4BAA7, at: 8, frame: true, rows: 6, cols: 8, xbits: 16, xtable: ap_kfdmd_x_23gf, ytable: ap_kfdmd_y_23gf}
 # 23g K and Q. The F2 word is the axis.
 - {name: KIFZGAWG, pattern: 'F2F5[10/37][23/F3]F6F5[68/ED]A7F3F8[A8/FC]8A', at: 2}
 - {name: KIFZGHG_2_A, pattern: F2F59C2BF6F578A7F3F8AB8A, at: 2}
@@ -44,7 +50,7 @@ mapsigs:
 # 7C 14/15 call. The E6 FC word and the F2 word differ.
 - {name: LDPBN, pattern: '7C[14/FE]88[40/EF]E6FC[09/1F][22/FE]E6FD0602F2FE[58/7B]8C', at: 6, frame: true, xat: 14}
 # AK and AS. The E6 FC word is F216 and the C2 FE word is 7408.
-- {name: NLDIAPU, pattern: B980E6FCF216E6FD0A02D740E100C2FE7408, at: 4, frame: true, add: 3}
+- {name: NLDIAPU, pattern: B980E6FCF216E6FD0A02D740E100C2FE7408, at: 4, frame: true, add: 3, cols: 2}
 # AK and AS. LDHIA is the byte before LDIATA. The E6 FC word is 1723 and the F2 word is 0C8D.
 - {name: LDIATA, pattern: D0848840E6FC1723E6FD0602F2FE0C8D, at: 6, frame: true, xat: 14, also: [{name: LDHIA, add: -1}]}
 # AK and AS. E6FD is 0080. The C2 FC word is 7B16.
@@ -86,6 +92,10 @@ mapsigs:
 - {name: KFFWL_1_A, pattern: 'F2F4XXXX8840F2F5XXXX8850C2F2[33/F3]FA5C22D4C2XXXXD4D2XXXXE6FEXXXXE6FF0602DA834445', at: 20, deref: 1, derefat: 4, dereffar: true, xat: 2, rows: 8, cols: 6, xbits: 16, yord: true, bits: 16}
 # AK, AS, and AA. The frame is the 12 by 10 map.
 - {name: KFTARX, pattern: '[91/91][00/C0]E6FF0602DA8344450804C4400C000D13F2F4[00/65][A4/FC]8840F2F5[C0/D1]8C8850E6FC[00/05][00/E0]', at: 32, frame: true}
+# K-0001 / Q-0001. The 0D15 call is KFTARX body 0x81E684. X header 0x8100E5.
+- {name: KFTARX, pattern: 0D15F2F4AA8D8840F2F5908D8850E6FCXXXX, at: 16, frame: true}
+# F-0001. The 0D15 call is KFTARX body 0x81E272. X header 0x8100F2.
+- {name: KFTARX, pattern: 0D15F2F4AC8D8840F2F5908D8850E6FCXXXX, at: 16, frame: true}
 # AK and AS class bits. Page is 0602. CDLSH is bit 0x10, CDHSHE is bit 0x80, CDLSHV is the next byte.
 - {name: CDLSH, pattern: 64F4168CD7400602C2F4AB0168412D05E6F41000, at: 10}
 - {name: CDHSHE, pattern: 64F4168CD7400602C2F49D0168412D05E6F48000, at: 10}

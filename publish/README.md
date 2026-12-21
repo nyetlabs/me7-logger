@@ -25,7 +25,7 @@ gearbox, market), grouped by vehicle with sortable headers.
 - Stage (parity set only): locate tuner tier 1, 2, 3-, 3, 3+ (open D is `-`).
   Outside that set, and for `DAMOS`, stage and confidence are `-`.
 - Confidence: locate body quality (page shows a whole percent after source).
-  Verified defs are not peer-compared.
+  Verified defs are not peer-compared. A scored Confidence under 95% is marked.
 - `make stage` fails when a published image has no vehicle row.
 - KP, CSV, and XDF come from the JSON. Corrections go into the JSON, never the zip.
 - Apache serves the page instead of a directory listing.

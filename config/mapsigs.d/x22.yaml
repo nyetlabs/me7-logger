@@ -57,3 +57,6 @@ mapsigs:
 - {name: fcm_cla, open: '{fcmEnd:F3F8}47F81400FDXX', pattern: F4A4XX4CEA20, count: 46F4XXXXXDXX}
 # C: fcm_dtc body. Common D740…3D05E6FX / 3D09E6FX miss; the path0/path1 marker is unique on Q/S.
 - {name: fcm_dtc, pattern: 17151715171517151411141114111411, table: true}
+# S / T. Same frame also loads NDLDRAPU. 6K uses its own nmot word.
+- {name: NLDIAPU, pattern: EAB03857E6FCXXXXE6FD0602C2FEF98A, at: 6, frame: true, add: 3, cols: 2}
+- {name: NLDIAPU, pattern: EAB0D0F8E6FCXXXXE6FD0602C2FEF18A, at: 6, frame: true, add: 3, cols: 2}
