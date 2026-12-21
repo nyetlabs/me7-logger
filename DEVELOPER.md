@@ -95,8 +95,8 @@ Maps / axes sizing:
   increase, and no other map starts inside the curve; otherwise it stays a
   constant.
 - `probe --maps` prints conflicts as `xdf: KEY at 0xADDR: ...` (axis left as
-  constant, alignment drop/move, shape from image record), naming the mapsig
-  pattern that stored the map.
+  constant, alignment drop/move, shape from image record, mapsig axis that is
+  not the lookup call), naming the mapsig pattern that stored the map.
 
 ### Axes on an interpolator call
 
@@ -105,8 +105,9 @@ Maps / axes sizing:
   of R14 or R13; header immediate stored through R12 before `MOV [ram], R4`.
 - A second header near the call is the row; conflicting or missing rows stay
   unset for `ytable`.
-- Caller may name an axis-point table with `ytable` / `rows` when that store is
-  unset (`table: true` mapsig at the pattern hit).
+- Caller may name an axis-point table with `ytable` / `rows` (`table: true`
+  mapsig at the pattern hit). A mapsig row axis at another address is a conflict
+  and the caller table stays.
 - `CALLS` into segment 0 outside flash uses the row's own `interp`.
 - ME7.2 segment-1 map calls: `map_interp_rom` in `config/needles.yaml` (same
   R12/page frame; callee not in flash).

@@ -436,14 +436,53 @@ func TestCallTableFillsUnsetRow(t *testing.T) {
 	maps := []record.Map{{Name: "KFDMDADP", Addr: 0x800010, Cols: 8}}
 	calls := []record.Call{{Name: "KFDMDADP", Rows: 6, YBits: 8, YTable: "SGA06MDUB"}}
 	tabs := map[string]uint32{"SGA06MDUB": opcode.FlashBase + 4}
-	applyCallTables(img, maps, calls, tabs)
+	maps, conflicts := applyCallTables(img, maps, calls, tabs, nil)
 	if maps[0].Y == nil || maps[0].Y.Addr != opcode.FlashBase+5 || maps[0].Y.Count != 6 || maps[0].Y.Bits != 8 || maps[0].Rows != 6 {
 		t.Fatalf("%+v", maps[0].Y)
 	}
+	if len(conflicts) != 0 {
+		t.Fatalf("%q", conflicts)
+	}
 	maps[0].Y = &record.Axis{Addr: 0x800001, Count: 6, Bits: 8}
-	applyCallTables(img, maps, calls, tabs)
-	if maps[0].Y.Addr != 0x800001 {
+	maps, conflicts = applyCallTables(img, maps, calls, tabs, nil)
+	if maps[0].Y == nil || maps[0].Y.Addr != opcode.FlashBase+5 {
 		t.Fatalf("%+v", maps[0].Y)
+	}
+	if len(conflicts) != 1 || !strings.Contains(conflicts[0], "Y axis") {
+		t.Fatalf("%q", conflicts)
+	}
+}
+
+func TestCallAxisWins(t *testing.T) {
+	callX := &record.Axis{Addr: 0x800020, Count: 8, Bits: 16}
+	maps := []record.Map{{Addr: 0x800100, Cols: 8, X: callX}}
+	hits := []opcode.MapHit{{Name: "KFDMDARO", Addr: 0x800100, Pattern: "E6FC", Cols: 6, Rows: 8, XTab: 0x800010, XBits: 8}}
+	img := make([]byte, 0x40)
+	copy(img[0x10:], []byte{6, 1, 2, 3, 4, 5, 6})
+	got, conflicts := mergeMaps(img, [4]uint16{}, maps, hits)
+	if len(got) != 1 || got[0].Name != "KFDMDARO" || got[0].X == nil || got[0].X.Addr != callX.Addr || got[0].Cols != 8 {
+		t.Fatalf("%+v", got)
+	}
+	if len(conflicts) != 1 || !strings.Contains(conflicts[0], "X axis") || !strings.Contains(conflicts[0], "E6FC") {
+		t.Fatalf("%q", conflicts)
+	}
+	// Stored Y is a second copy of the call's column axis. The stored X becomes Y.
+	img = make([]byte, 0x50)
+	copy(img[0x10:], []byte{6, 1, 2, 3, 4, 5, 6})
+	copy(img[0x20:], []byte{8, 10, 20, 30, 40, 50, 60, 70, 80})
+	copy(img[0x30:], []byte{8, 10, 20, 30, 40, 50, 60, 70, 80})
+	callX = &record.Axis{Addr: 0x800021, Count: 8, Bits: 8}
+	maps = []record.Map{{Addr: 0x800100, Cols: 8, X: callX}}
+	hits = []opcode.MapHit{{Name: "NLLMG", Addr: 0x800100, Pattern: "E6FC", Cols: 6, Rows: 8, XTab: 0x800010, XBits: 8, YTab: 0x800030, YBits: 8}}
+	got, conflicts = mergeMaps(img, [4]uint16{}, maps, hits)
+	if len(got) != 1 || got[0].X == nil || got[0].X.Addr != callX.Addr || got[0].Cols != 8 || got[0].Rows != 6 {
+		t.Fatalf("%+v", got[0])
+	}
+	if got[0].Y == nil || got[0].Y.Addr != 0x800011 || got[0].Y.Count != 6 {
+		t.Fatalf("y %+v", got[0].Y)
+	}
+	if len(conflicts) != 1 || !strings.Contains(conflicts[0], "X axis") {
+		t.Fatalf("%q", conflicts)
 	}
 }
 

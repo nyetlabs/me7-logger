@@ -534,6 +534,9 @@ func cmdProbe(args []string) error {
 		n[i], conflicts = len(m.Objects), c
 	}
 	fmt.Printf("xdf: %d in the tuner xdf, %d in the full xdf\n", n[0], n[1])
+	for _, c := range res.Conflicts {
+		fmt.Println("xdf:", c)
+	}
 	for _, c := range conflicts {
 		fmt.Println("xdf:", c)
 	}

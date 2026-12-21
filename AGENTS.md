@@ -39,6 +39,10 @@ Never run `git commit`, `push`, `tag`, `checkout`, `stash`, `reset`, or
 
 ## Project habits agents miss
 
+- Trust the code that references an object over a calibration-byte pattern.
+  A data hit with no such reference stays a candidate.
+- When the lookup call and a mapsig disagree on the axes of the same body,
+  trust the call. A call on a different body does not name that map.
 - Prefer Ghidra labeled decompilation over binutils and over ME7Info oracle
   Connect comments. Ghidra process: [docs/ghidra/](docs/ghidra/). Product
   Session/Connect behavior: [DEVELOPER.md](DEVELOPER.md) / [QUICKSTART.md](QUICKSTART.md).

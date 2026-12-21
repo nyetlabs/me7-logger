@@ -134,8 +134,9 @@ mapsigs:
 - {name: ap_nllmg_y, pattern: 08000102030405060719, table: true}
 - {name: NLLMGFS, pattern: E6FCEA1AE6FD0602, at: 2, frame: true, rows: 8, cols: 6, xbits: 8, ybits: 8, xtable: ap_nfs2m, ytable: ap_nllmg_y, also: [{name: NLLMG, add: -48}]}
 # ARMD. Frame is KFDMDARO. KFDMDADP is 0x60 earlier. Middle frame is empty.
-- {name: ap_kfdmd_y, pattern: 0800B8FE5CFF00006606CD0C66269A39, table: true}
-- {name: KFDMDARO, pattern: E6FCB03CE6FD0902, at: 2, frame: true, rows: 8, cols: 6, ybits: 16, xtable: ap_kfnll_x, ytable: ap_kfdmd_y, also: [{name: KFDMDADP, add: -96}]}
+# The call passes the 8-point axis. Gear is the row.
+- {name: ap_kfdmd_x, pattern: 0800B8FE5CFF00006606CD0C66269A39, table: true}
+- {name: KFDMDARO, pattern: E6FCB03CE6FD0902, at: 2, frame: true, rows: 6, cols: 8, xbits: 16, xtable: ap_kfdmd_x, ytable: ap_kfnll_x, also: [{name: KFDMDADP, add: -96}]}
 
 # C maps
 - {name: KFMRES, pattern: E6FC5A0DE6FD1433, at: 2, xat: 14, yat: 10, also: [{name: KFMRESK, add: 24}]}

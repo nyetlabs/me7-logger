@@ -48,6 +48,8 @@ type Result struct {
 	ScaleNote string
 	MapNote   string
 	StubNote  string
+	// Conflicts are mapsig axes that disagreed with the lookup call.
+	Conflicts []string
 	Needles   []needle.Needle
 	// LayoutID is the Bosch SW number or EPK used for mapsig selection.
 	LayoutID string
@@ -298,8 +300,10 @@ func Generate(opt Options) (*Result, error) {
 	sigs.ESKONF = esk
 	keep(opcode.ApplySigs(opt.Image, dpp, known, sigs))
 	locatedMaps := interp.Locate(opt.Image, ns, dpp, calls)
-	res.Maps = mergeMaps(opt.Image, dpp, locatedMaps, opcode.MapHits(opt.Image, dpp, sigs, known))
-	applyCallTables(opt.Image, res.Maps, calls, opcode.TableAddrs(opt.Image, sigs.Maps))
+	var axisConflicts []string
+	res.Maps, axisConflicts = mergeMaps(opt.Image, dpp, locatedMaps, opcode.MapHits(opt.Image, dpp, sigs, known))
+	res.Maps, axisConflicts = applyCallTables(opt.Image, res.Maps, calls, opcode.TableAddrs(opt.Image, sigs.Maps), axisConflicts)
+	res.Conflicts = axisConflicts
 	if n := len(locatedMaps); n > 0 {
 		note := fmt.Sprintf("%d calibration maps located from interpolation calls", n)
 		if n == 1 {
@@ -510,10 +514,10 @@ func loadAlias(path string) (map[string]string, error) {
 	return nil, err
 }
 
-// applyCallTables fills a row the call left unset from the axis-point table
-// that caller row names. A row the call already stored stays. The table count
-// has to match the row count on that caller.
-func applyCallTables(img []byte, maps []record.Map, calls []record.Call, tabs map[string]uint32) {
+// applyCallTables fills the row axis from the axis-point table that caller
+// row names. A mapsig row that stored a different Y does not hide that table.
+// The table count has to match the row count on that caller.
+func applyCallTables(img []byte, maps []record.Map, calls []record.Call, tabs map[string]uint32, conflicts []string) ([]record.Map, []string) {
 	want := map[string]record.Call{}
 	for _, c := range calls {
 		if c.YTable != "" {
@@ -522,7 +526,7 @@ func applyCallTables(img []byte, maps []record.Map, calls []record.Call, tabs ma
 	}
 	for i := range maps {
 		c, ok := want[maps[i].Name]
-		if !ok || maps[i].Y != nil {
+		if !ok {
 			continue
 		}
 		addr, ok := tabs[c.YTable]
@@ -533,9 +537,13 @@ func applyCallTables(img []byte, maps []record.Map, calls []record.Call, tabs ma
 		if !ok || y.Count != c.Rows {
 			continue
 		}
+		if maps[i].Y != nil && maps[i].Y.Addr != y.Addr {
+			conflicts = append(conflicts, axisConflict(maps[i], "Y", y.Addr, maps[i].Y.Addr))
+		}
 		maps[i].Rows = y.Count
 		maps[i].Y = &y
 	}
+	return maps, conflicts
 }
 
 // fillPacked copies axes onto the caller map of this name when that map is the
@@ -638,12 +646,15 @@ func readAxes(img []byte, dpp [4]uint16, h opcode.MapHit, m *record.Map) {
 
 // mergeMaps keeps a caller-slot name when both locators found it.
 // A pattern or an anchor supplies a name the caller list does not have.
-// An unnamed call to that body takes the name. An axis the hit does not
-// decode stays the one the call stored.
+// An unnamed call to that body takes the name. The column axis the call
+// stored stays, and a mapsig axis at another address is a conflict. When that
+// call axis is the stored row, the stored column becomes the row. An axis
+// the hit does not decode stays the one the call stored.
 // A packed header in front of that body fills the row and column counts.
 // A hit that decodes no axes on a body another name holds with axes is
 // that map seen from another call, and is dropped.
-func mergeMaps(img []byte, dpp [4]uint16, maps []record.Map, hits []opcode.MapHit) []record.Map {
+func mergeMaps(img []byte, dpp [4]uint16, maps []record.Map, hits []opcode.MapHit) ([]record.Map, []string) {
+	var conflicts []string
 	have := map[string]struct{}{}
 	for _, m := range maps {
 		if m.Name != "" {
@@ -668,11 +679,21 @@ func mergeMaps(img []byte, dpp [4]uint16, maps []record.Map, hits []opcode.MapHi
 		have[h.Name] = struct{}{}
 		if i := unnamedAt(maps, h.Addr); i >= 0 {
 			if m.X != nil || m.Y != nil {
-				if m.X == nil && maps[i].X != nil {
+				if maps[i].X != nil {
+					if m.X != nil && m.X.Addr != maps[i].X.Addr {
+						conflicts = append(conflicts, axisConflict(m, "X", maps[i].X.Addr, m.X.Addr))
+						if samePoints(img, m.Y, maps[i].X) {
+							m.Y, m.Rows = m.X, m.X.Count
+						}
+					}
 					m.X = maps[i].X
 					m.Cols = maps[i].Cols
 				}
 				if m.Y == nil && maps[i].Y != nil {
+					m.Y = maps[i].Y
+					m.Rows = maps[i].Rows
+				} else if maps[i].Y != nil && m.Y != nil && m.Y.Addr != maps[i].Y.Addr {
+					conflicts = append(conflicts, axisConflict(m, "Y", maps[i].Y.Addr, m.Y.Addr))
 					m.Y = maps[i].Y
 					m.Rows = maps[i].Rows
 				}
@@ -686,7 +707,36 @@ func mergeMaps(img []byte, dpp [4]uint16, maps []record.Map, hits []opcode.MapHi
 		maps = append(maps, m)
 	}
 	sort.Slice(maps, func(i, j int) bool { return maps[i].Addr < maps[j].Addr })
-	return maps
+	return maps, conflicts
+}
+
+// samePoints reports whether two axes are the same points. A second copy of
+// the table counts: the call and the mapsig can name different addresses.
+func samePoints(img []byte, a, b *record.Axis) bool {
+	if a == nil || b == nil || a.Count < 1 || a.Count != b.Count || a.Bits != b.Bits {
+		return false
+	}
+	if a.Addr == b.Addr {
+		return true
+	}
+	n := a.Count
+	if a.Bits == 16 {
+		n *= 2
+	}
+	ao, bo := int(opcode.FileOffset(a.Addr)), int(opcode.FileOffset(b.Addr))
+	if ao+n > len(img) || bo+n > len(img) {
+		return false
+	}
+	return bytes.Equal(img[ao:ao+n], img[bo:bo+n])
+}
+
+// axisConflict names a mapsig axis that is not the axis the lookup call stored.
+func axisConflict(m record.Map, axis string, call, sig uint32) string {
+	s := fmt.Sprintf("%s at 0x%X: %s axis 0x%X from call, mapsig 0x%X", m.Name, opcode.FileOffset(m.Addr), axis, opcode.FileOffset(call), opcode.FileOffset(sig))
+	if m.Pattern != "" {
+		s += " (" + m.Pattern + ")"
+	}
+	return s
 }
 
 func unnamedAt(maps []record.Map, addr uint32) int {

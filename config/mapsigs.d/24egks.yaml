@@ -51,12 +51,12 @@ mapsigs:
 - {name: LDEIAP, pattern: D740060243F8XXXXBD07, at: 6}
 - {name: UMDYLDR, pattern: D7400602D2FFXXXXDA83XXXX, at: 6}
 - {name: TLDIAPN, pattern: E6FCXXXXE6FDXXXXF2FEXXXXDA837043E4800200E6FC, at: 2, frame: true, xat: 10}
-# KFDMDADP / KFDMDARO. Gear axis 6 points; 16-bit axis is the shared E6 FE word.
-- {name: ap_dmddx, pattern: 06010203040506, table: true}
-- {name: ap_dmddy, pattern: 080052F8B8FE480133031F05CD0C0A37, table: true}
-- {name: KFDMDARO, pattern: DA83AE3CD740E100F6F4XXXX8840D740E100F2F5XXXX8850E6FCXXXXE6FDXXXXE6FEXXXXE6FFXXXX, at: 26, frame: true, rows: 8, cols: 6, ybits: 16, xtable: ap_dmddx, ytable: ap_dmddy}
+# KFDMDADP / KFDMDARO. The shared E6 FE word is the 8-point X axis. Gear is Y.
+- {name: ap_dmddx, pattern: 080052F8B8FE480133031F05CD0C0A37, table: true}
+- {name: ap_dmddy, pattern: 06010203040506, table: true}
+- {name: KFDMDARO, pattern: DA83AE3CD740E100F6F4XXXX8840D740E100F2F5XXXX8850E6FCXXXXE6FDXXXXE6FEXXXXE6FFXXXX, at: 26, frame: true, rows: 6, cols: 8, xbits: 16, xtable: ap_dmddx, ytable: ap_dmddy}
 # ADP is the third frame in the cluster (ARO + 0xC0 of E6FC space on DQ/AA).
-- {name: KFDMDADP, pattern: [E6FC3820E6FD0A02E6FEB621E6FF0A02, E6FC3C09E6FD0A02E6FECA0AE6FF0A02], at: 2, frame: true, rows: 8, cols: 6, ybits: 16, xtable: ap_dmddx, ytable: ap_dmddy}
+- {name: KFDMDADP, pattern: [E6FC3820E6FD0A02E6FEB621E6FF0A02, E6FC3C09E6FD0A02E6FECA0AE6FF0A02], at: 2, frame: true, rows: 6, cols: 8, xbits: 16, xtable: ap_dmddx, ytable: ap_dmddy}
 # KFKHFM. E6 FC word is the 14 by 14 header, 30 bytes before the body.
 - {name: KFKHFM, pattern: DB00E6FCXXXXC2FDXXXXC2FEXXXXDA00D425, at: 4, add: 30, rows: 14, cols: 14}
 # DQ and DH KFTARX. Page 0A02. The temperature axis count is the odd byte after 50.

@@ -43,5 +43,7 @@ Checkout paths for the toolkit stay in local agent rules.
 ## What not to trust
 
 - ME7Info oracle **Connect** comments are not protocol truth; labeled C is.
+- A calibration-byte pattern loses to the code that references that object.
+  With no such reference, the hit stays a candidate.
 - Matching a whole call frame from a finished image onto a new one usually
   fails; widen immediates from a donor row instead.
