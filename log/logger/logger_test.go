@@ -12,10 +12,10 @@ import (
 	"testing"
 	"time"
 
-	"go.nyet.org/me7-logger/config"
 	"go.nyet.org/me7-logger/ecu"
 	"go.nyet.org/me7-logger/internal/kwptest"
 	"go.nyet.org/me7-logger/log/csvlog"
+	"go.nyet.org/me7-logger/log/groups"
 	"go.nyet.org/me7-logger/log/kwp"
 	"go.nyet.org/me7-logger/log/logcfg"
 	"go.nyet.org/me7-logger/record"
@@ -40,9 +40,9 @@ func TestPlanMergesNeighbors(t *testing.T) {
 	}
 }
 
-func testGroups(t *testing.T) config.Groups {
+func testGroups(t *testing.T) groups.Groups {
 	t.Helper()
-	g, err := config.ParseGroups([]byte(`
+	g, err := groups.Parse([]byte(`
 groups:
   MAF: [nmot_w, mshfm_w]
   Fuel: [nmot_w, mshfm_w, te_w, te2_w]
@@ -935,7 +935,7 @@ func TestCPUPace(t *testing.T) {
 	if got := floor.note(opt, 1, 95, t0.Add(cpuHold)); got != 1 || buf.Len() != 0 {
 		t.Fatalf("floor again %d %q", got, buf.String())
 	}
-	if cpuPaces([]csvlog.Col{{Name: "fra_w"}}, []config.Watch{{Name: "perffilt_w", Warn: 90, Slow: 95}}) != nil {
+	if cpuPaces([]csvlog.Col{{Name: "fra_w"}}, []groups.Watch{{Name: "perffilt_w", Warn: 90, Slow: 95}}) != nil {
 		t.Fatal("trim")
 	}
 }

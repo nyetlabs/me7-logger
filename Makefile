@@ -39,6 +39,10 @@ endif
 # The binaries read config/ beside themselves.
 CONFIG_EXCLUDE := --exclude '*.go' --exclude '.DS_Store'
 CONFIG_SYNC := rsync -a --delete $(CONFIG_EXCLUDE) config/
+# groups.yaml lives with the logger embed; the shipped tree still has config/groups.yaml.
+SHIP_GROUPS := cp log/groups/groups.yaml
+# Release archives omit the symbol table, DWARF, and local filesystem paths.
+RELEASE := -trimpath -ldflags "-s -w -X main.version=$(VERSION)"
 
 # install: binaries and config/ in LIBDIR, symlinks in BINDIR. DESTDIR stages
 # a package (PREFIX=/usr gives /usr/lib/me7-logger and /usr/bin).
@@ -68,6 +72,7 @@ build: lint
 	go build -ldflags "-X main.version=$(VERSION)" -o build/me7logger$(EXE) ./cmd/me7logger
 	go build -ldflags "-X main.version=$(VERSION)" -o build/me7parity$(EXE) ./cmd/me7parity
 	$(CONFIG_SYNC) build/config/
+	$(SHIP_GROUPS) build/config/groups.yaml
 
 version:
 	@echo $(VERSION)
@@ -76,6 +81,7 @@ version:
 # macOS and Linux are tar.gz. Windows is zip.
 # USB listing on macOS links IOKit, so darwin uses cgo and a Mac host. Linux and Windows stay cgo off.
 # Off a Mac, darwin specs are skipped.
+# Release binaries are stripped (-s -w) and built with -trimpath.
 package:
 	@go list -m -f '{{.Version}}' go.nyet.org/xdfkit | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?$$' || \
 		echo 'warning: xdfkit is pinned to a pseudo-version, not a tag' >&2
@@ -99,10 +105,11 @@ package:
 		stage=dist/$$name; \
 		rm -rf "$$stage"; \
 		mkdir -p "$$stage"; \
-		CGO_ENABLED=$$cgo GOOS=$$goos GOARCH=$$arch go build -ldflags "-X main.version=$(VERSION)" -o "$$stage/me7info$$ext" ./cmd/me7info; \
-		CGO_ENABLED=$$cgo GOOS=$$goos GOARCH=$$arch go build -ldflags "-X main.version=$(VERSION)" -o "$$stage/me7logger$$ext" ./cmd/me7logger; \
+		CGO_ENABLED=$$cgo GOOS=$$goos GOARCH=$$arch go build $(RELEASE) -o "$$stage/me7info$$ext" ./cmd/me7info; \
+		CGO_ENABLED=$$cgo GOOS=$$goos GOARCH=$$arch go build $(RELEASE) -o "$$stage/me7logger$$ext" ./cmd/me7logger; \
 		cp README.md QUICKSTART.md DEVELOPER.md LICENSE "$$stage/"; \
 		$(CONFIG_SYNC) "$$stage/config/"; \
+		$(SHIP_GROUPS) "$$stage/config/groups.yaml"; \
 		rsync -a --exclude '.DS_Store' examples/ "$$stage/examples/"; \
 		rsync -a --exclude '.DS_Store' docs/ "$$stage/docs/"; \
 		if [[ $$goos == windows ]]; then \
@@ -150,6 +157,7 @@ install:
 	install -d "$(DESTDIR)$(LIBDIR)" "$(DESTDIR)$(BINDIR)"
 	install -m 0755 $(addprefix build/,$(addsuffix $(EXE),$(PROGRAMS))) "$(DESTDIR)$(LIBDIR)/"
 	rsync -rlt --delete $(CONFIG_EXCLUDE) config/ "$(DESTDIR)$(LIBDIR)/config/"
+	$(SHIP_GROUPS) "$(DESTDIR)$(LIBDIR)/config/groups.yaml"
 	chmod -R u=rwX,go=rX "$(DESTDIR)$(LIBDIR)/config"
 	for p in $(PROGRAMS); do ln -sfn "$(LIBDIR)/$$p$(EXE)" "$(DESTDIR)$(BINDIR)/$$p$(EXE)"; done
 

@@ -16,4 +16,6 @@ if errorlevel 1 exit /b 1
 
 robocopy config build\config /MIR /XF *.go .DS_Store /NFL /NDL /NJH /NJS /NP >nul
 if errorlevel 8 exit /b 1
+copy /Y log\groups\groups.yaml build\config\groups.yaml >nul
+if errorlevel 1 exit /b 1
 exit /b 0

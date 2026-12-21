@@ -14,9 +14,9 @@ import (
 	"strings"
 	"time"
 
-	"go.nyet.org/me7-logger/config"
 	"go.nyet.org/me7-logger/ecu"
 	"go.nyet.org/me7-logger/log/csvlog"
+	"go.nyet.org/me7-logger/log/groups"
 	"go.nyet.org/me7-logger/log/kwp"
 	"go.nyet.org/me7-logger/log/logcfg"
 	"go.nyet.org/me7-logger/record"
@@ -87,12 +87,12 @@ func Run(ctx context.Context, opt Options, dial func() (kwp.Port, error), w io.W
 	opt.vlog(1, "Connect=%s Session=0x%02X LogSpeed=%d wantBaud=%d",
 		f.Connect, sessionKind(f.Session, opt.Session), f.LogSpeed, baud)
 
-	groups, err := config.LoadGroups("")
+	g, err := groups.Load("")
 	if err != nil {
 		return err
 	}
-	stampGroups(f.Items, groups)
-	vars, warns, err := expand(f.Items, opt.Cfg, groups, opt.Groups, opt.All)
+	stampGroups(f.Items, g)
+	vars, warns, err := expand(f.Items, opt.Cfg, g, opt.Groups, opt.All)
 	for _, w := range warns {
 		opt.vlog(1, "%s", w)
 	}
@@ -232,7 +232,7 @@ func Run(ctx context.Context, opt Options, dial func() (kwp.Port, error), w io.W
 	anchor := start
 	tick := 0
 	period := time.Second / time.Duration(sps)
-	paces := cpuPaces(cols, groups.Watch)
+	paces := cpuPaces(cols, g.Watch)
 	st := startLive(&opt, cols)
 	defer st.brk()
 	for n := 0; ; n++ {
@@ -295,7 +295,7 @@ type cpuPace struct {
 	hold       time.Time
 }
 
-func cpuPaces(cols []csvlog.Col, watch []config.Watch) []cpuPace {
+func cpuPaces(cols []csvlog.Col, watch []groups.Watch) []cpuPace {
 	var out []cpuPace
 	for _, w := range watch {
 		if i := colAt(cols, w.Name); i >= 0 {
@@ -714,7 +714,7 @@ type block struct {
 	vars []placed
 }
 
-func stampGroups(items []record.Item, g config.Groups) {
+func stampGroups(items []record.Item, g groups.Groups) {
 	for i := range items {
 		if names := g.Of[items[i].Name]; len(names) > 0 {
 			items[i].Groups = append([]string(nil), names...)
@@ -725,7 +725,7 @@ func stampGroups(items []record.Item, g config.Groups) {
 // expand selects columns. Explicit cfg names come first, then cfg groups,
 // then extra (-g). The first selection of a name wins. all adds every
 // measurement. An empty selection logs Typical.
-func expand(items []record.Item, cfg logcfg.File, g config.Groups, extra []string, all bool) ([]logcfg.Var, []string, error) {
+func expand(items []record.Item, cfg logcfg.File, g groups.Groups, extra []string, all bool) ([]logcfg.Var, []string, error) {
 	byName := map[string]record.Item{}
 	for _, it := range items {
 		byName[it.Name] = it

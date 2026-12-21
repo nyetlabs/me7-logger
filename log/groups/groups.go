@@ -1,11 +1,37 @@
-package config
+// Package groups loads config/groups.yaml for me7logger.
+// A file in config/ beside the executable, symlinks resolved, overrides the
+// copy embedded at build time.
+package groups
 
 import (
+	_ "embed"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strconv"
+	"sync"
 
 	"gopkg.in/yaml.v3"
 )
+
+//go:embed groups.yaml
+var embedded []byte
+
+const fileName = "groups.yaml"
+
+// Dir is config/ beside the executable, symlinks resolved when they can be.
+var dir = sync.OnceValue(func() string { return dirFor(os.Executable) })
+
+func dirFor(exe func() (string, error)) string {
+	p, err := exe()
+	if err != nil {
+		return "config"
+	}
+	if r, err := filepath.EvalSymlinks(p); err == nil {
+		p = r
+	}
+	return filepath.Join(filepath.Dir(p), "config")
+}
 
 // Member is one Bosch name in a log group. Optional names that this image
 // does not have are skipped.
@@ -31,17 +57,35 @@ type Groups struct {
 	Watch []Watch
 }
 
-// LoadGroups reads groups.yaml. An empty path uses the shipped file.
-func LoadGroups(path string) (Groups, error) {
-	b, err := Read(path, GroupsFile)
+// Load reads groups.yaml. An empty path uses the shipped file.
+func Load(path string) (Groups, error) {
+	b, err := read(path)
 	if err != nil {
 		return Groups{}, err
 	}
-	return ParseGroups(b, GroupsFile)
+	return Parse(b, fileName)
 }
 
-// ParseGroups parses groups.yaml text. name is used in errors.
-func ParseGroups(b []byte, name string) (Groups, error) {
+func read(path string) ([]byte, error) {
+	def := filepath.Join(dir(), fileName)
+	if path == "" || path == def {
+		if path == "" {
+			path = def
+		}
+		b, err := os.ReadFile(path)
+		if err == nil {
+			return b, nil
+		}
+		if !os.IsNotExist(err) {
+			return nil, err
+		}
+		return embedded, nil
+	}
+	return os.ReadFile(path)
+}
+
+// Parse parses groups.yaml text. name is used in errors.
+func Parse(b []byte, name string) (Groups, error) {
 	var doc yaml.Node
 	if err := yaml.Unmarshal(b, &doc); err != nil {
 		return Groups{}, fmt.Errorf("%s: %w", name, err)

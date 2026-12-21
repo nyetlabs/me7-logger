@@ -129,7 +129,7 @@ Related projects:
 
 ## Releases
 
-`make package` writes `dist/`. Tag `vX.Y.Z` builds each OS on that OS and publishes the archives; `-rcN` is a prerelease. Darwin archives are skipped off a Mac because USB listing links IOKit.
+`make package` writes `dist/`. Those binaries are stripped and built with `-trimpath`. Tag `vX.Y.Z` builds each OS on that OS and publishes the archives; `-rcN` is a prerelease. Darwin archives are skipped off a Mac because USB listing links IOKit.
 
 ## Warning
 

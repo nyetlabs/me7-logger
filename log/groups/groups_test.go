@@ -1,14 +1,12 @@
-package config
+package groups
 
 import (
 	"strings"
 	"testing"
-
-	"go.nyet.org/me7-logger/mapfile"
 )
 
 func TestLogGroups(t *testing.T) {
-	g, err := LoadGroups("")
+	g, err := Load("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -89,17 +87,6 @@ func TestLogGroups(t *testing.T) {
 	}
 	if len(g.Watch) != 1 || g.Watch[0].Name != "perffilt_w" || g.Watch[0].Warn != 90 || g.Watch[0].Slow != 95 {
 		t.Fatalf("watch %+v", g.Watch)
-	}
-	b, err := Read("", AliasFile)
-	if err != nil {
-		t.Fatal(err)
-	}
-	a, err := mapfile.ParseAliases(b)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if a["ps_w"] != "ME7L ps_w" {
-		t.Fatalf("ps_w %q", a["ps_w"])
 	}
 }
 

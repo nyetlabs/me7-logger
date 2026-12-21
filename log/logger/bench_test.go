@@ -12,11 +12,11 @@ import (
 	"testing"
 	"time"
 
-	"go.nyet.org/me7-logger/config"
 	"go.nyet.org/me7-logger/ecu"
 	"go.nyet.org/me7-logger/ident"
 	"go.nyet.org/me7-logger/info/generate"
 	"go.nyet.org/me7-logger/log/csvlog"
+	"go.nyet.org/me7-logger/log/groups"
 	"go.nyet.org/me7-logger/log/kwp"
 	"go.nyet.org/me7-logger/log/logcfg"
 )
@@ -228,7 +228,7 @@ func benchRunRate(t *testing.T, safe bool, sps, n int, planFn func(*testing.T, *
 
 func benchTypical(t *testing.T, f *ecu.File) ([]block, []csvlog.Col) {
 	t.Helper()
-	g, err := config.LoadGroups("")
+	g, err := groups.Load("")
 	if err != nil {
 		t.Fatal(err)
 	}
