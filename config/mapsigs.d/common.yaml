@@ -221,7 +221,11 @@ mapsigs:
 - {name: KFMRESK, pattern: 9D0DE6FCXXXXE6FD, at: 4}
 - {name: KFZWOP, pattern: 22A5E6FCXXXX, at: 4}
 - {name: KFZWOP2, pattern: 'F1E8E6FCXXXXE6FD[54/F5]69', at: 4}
-- {name: KLDMASRL, pattern: E6FDXXXXE6FE7C1B}
+# Curve lookup: r12 is the count byte, and the body follows the five axis bytes.
+# The curve interpolation is 0x246E or 0x716A.
+- {name: KLDMASRL, pattern: [C2F4XXXX68442D1FC2F4XXXX66F410002D0DE6FCXXXXC2FDXXXXDA006E24, C2F4XXXX68442D1FC2F4XXXX66F410002D0DE6FCXXXXC2FDXXXXDA006A71], at: 20, add: 6, cols: 5}
+- {name: KLDMASRL, pattern: [C2F4XXXX68442D0FE6FCXXXXC2FDXXXXDA006E24, C2F4XXXX68442D0FE6FCXXXXC2FDXXXXDA006A71], at: 10, add: 6, cols: 5}
+- {name: KLDMASRL, pattern: F3FCXXXX9AF61E20F3FCXXXX9AF60D40E6FCXXXXC2FDXXXXDA006E24, at: 18, add: 6, cols: 5}
 # DQ-0060. The short 3D 0F row was reading the body as a 4-point axis. These F2 words are KFZW2's axes.
 # 25C/25E 0D0C (page low 2C/2D/32). Family 88X0 is multi-E6FC in-window; DQ/AK use page 3C/39.
 # Absent: 25C page-0702 loads (1A26 / 2E29). Do not use E6FD0702 alone — DC/CM keep a real 3D0F.

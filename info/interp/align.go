@@ -64,6 +64,29 @@ func oneRecord(hit []Record) (Record, bool) {
 	return hit[0], true
 }
 
+// LocatedAt is the one record whose values start at values and whose rows,
+// columns, and axes are the ones already located for that body. The
+// nested-candidate rule of At can drop that record when another reading of
+// the same bytes starts earlier, including a reading with the same rows and
+// columns and a different axis width. Two matching records, or none, is not
+// ok. An odd address is not a 16-bit value start. Axis addresses are flash
+// addresses, and a zero address is an axis that was not located in the image.
+func LocatedAt(data []byte, values uint32, rows, cols int, x, y record.Axis) (Record, bool) {
+	if values%2 == 1 {
+		return Record{}, false
+	}
+	same := func(a, b record.Axis) bool {
+		return a.Addr == b.Addr && (a.Addr == 0 || a.Bits == b.Bits)
+	}
+	hit := slices.DeleteFunc(recordsAt(data, values), func(r Record) bool {
+		return r.Rows != rows || r.Cols != cols || !same(r.X, x) || !same(r.Y, y)
+	})
+	if len(hit) != 1 {
+		return Record{}, false
+	}
+	return hit[0], true
+}
+
 // tablesAt is an axis-point table: a count word, then that many increasing
 // words at v.
 func tablesAt(data []byte, v uint32) []Record {

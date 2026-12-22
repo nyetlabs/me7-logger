@@ -766,6 +766,29 @@ func TestEvenZeroPointIsBytes(t *testing.T) {
 	}
 }
 
+// TestLocatedAt: KLDMASRL is count 05 and five 8-bit axis points.
+// The earlier byte 03 also reads as a count of three 16-bit words, and the
+// bytes before it read as the counts of a map. On the third layout the
+// earlier 16-bit reading also has five columns. The located axis is 8-bit.
+func TestLocatedAt(t *testing.T) {
+	for _, c := range []struct {
+		at   int
+		head []byte
+	}{
+		{0x156, []byte{0x00, 0x02, 0x00, 0x03, 0x05, 0x19, 0x32, 0x4B, 0x64, 0x7D}},
+		{0x1159A, []byte{0x05, 0x02, 0x00, 0x03, 0x05, 0x19, 0x32, 0x4B, 0x64, 0x7D}},
+		{0x1019A, []byte{0x32, 0x05, 0xFF, 0x02, 0x00, 0x03, 0x05, 0x19, 0x32, 0x4B, 0x64, 0x7D}},
+	} {
+		img := make([]byte, 0x12000)
+		copy(img[c.at-len(c.head):], c.head)
+		x := record.Axis{Addr: opcode.FlashBase + uint32(c.at) - 5, Count: 5, Bits: 8}
+		rec, ok := LocatedAt(img, opcode.FlashBase+uint32(c.at), 1, 5, x, record.Axis{})
+		if !ok || rec.Rows != 1 || rec.Cols != 5 || rec.Y.Addr != 0 || rec.X.Bits != 8 || rec.X.Addr != x.Addr {
+			t.Errorf("0x%x: ok=%v %+v", c.at, ok, rec)
+		}
+	}
+}
+
 func TestROMCallee(t *testing.T) {
 	img := make([]byte, 0x20000)
 	// CALLS 0x01B624 with R12=0x1000 and page 0x0206. Body is 0x819000.

@@ -169,6 +169,12 @@ func fitRecord(m *model.Model, image []byte, pat map[string]string, fromCall map
 			continue
 		}
 		rec, ok := interp.At(image, opcode.FlashBase+uint32(o.Address))
+		// The nested-candidate rule of At can drop the record that has the
+		// located rows, columns, and axes when another reading starts earlier.
+		if located, found := interp.LocatedAt(image, opcode.FlashBase+uint32(o.Address), o.Rows, o.Cols, locatedAxis(o.X), locatedAxis(o.Y)); found &&
+			(!ok || rec.Start < located.Start && located.Start < rec.Values) {
+			rec, ok = located, true
+		}
 		if !ok || sameShape(o, rec) {
 			continue
 		}
@@ -266,6 +272,14 @@ func ordered(image []byte, addr model.Addr, n int, d *model.Data) bool {
 	return config.SignedOnly(image, int(addr), n, d.Bits, d.Endian)
 }
 
+// locatedAxis is an axis already read from the image, as a record axis.
+func locatedAxis(a *model.Axis) record.Axis {
+	if a == nil || a.Source != "image" || a.Address == nil || a.Data == nil {
+		return record.Axis{}
+	}
+	return record.Axis{Addr: opcode.FlashBase + uint32(*a.Address), Bits: a.Data.Bits}
+}
+
 func sameShape(o *model.Object, r interp.Record) bool {
 	return o.Rows == r.Rows && o.Cols == r.Cols && sameAxis(o.X, r.X) && sameAxis(o.Y, r.Y)
 }
@@ -322,7 +336,11 @@ func moved(name, role string, old *model.Axis, r record.Axis) *model.Axis {
 	}
 	a := axis(name, role, &r, false, signed, 0)
 	if old != nil && !rawValue(old.Value) {
-		a.Value = old.Value
+		same := old.Data == nil || a.Data == nil || old.Data.Bits == a.Data.Bits
+		_, known := config.Conversion(name, role, keptBits(r), 0)
+		if same || !known {
+			a.Value = old.Value
+		}
 	}
 	return a
 }
