@@ -65,3 +65,40 @@ mapsigs:
 # AR-0006. Table sits on an odd address, so the even table row misses.
 # The same frame also loads NDLDRAPU, so the prefix keeps this hit unique.
 - {name: NLDIAPU, pattern: EAB0005DE6FCXXXXE6FD0602C2FE048B, at: 6, frame: true, add: 3, cols: 2}
+# AL-0002 / AR-0006.
+- {name: CWLAMFAW, pattern: D7400602C2F4CA0C68412D28, at: 6}
+- {name: KRKTE, pattern: D7400602C2FABC0C, at: 6, bits: 8}
+- {name: DPUPS, pattern: 43F8XXXXFD03XE2F0D01XE2F}
+- {name: KFMIRL, pattern: F6F2XXXXE6FC0C19F2FD84F8F2FEXXXXDA00DE73, at: 6, add: 60, rows: 16, cols: 12, xbits: 16, ybits: 16}
+- {name: SNM16OPUW, pattern: 4276F6F4XXXXE6FC9X00F2FDXXF8, at: 8, add: 2, cols: 16, xbits: 16}
+- {name: LDPBN, pattern: F2F50CFEE6FCXXXXE6FD0602F2FE, at: 6, frame: true, cols: 8, xbits: 16}
+- {name: LDIATA, pattern: 00849D02E6F8FFFFE6FCXXXXE6FD0602F2FEXXXXDA82F686, at: 10, frame: true, cols: 8}
+- {name: KFLDIMX, pattern: F2F5XXXX8850E6FCXXXXE6FD0702E6FEBX00E6FF0402, at: 8, frame: true, rows: 16, cols: 8}
+- {name: LDRXN, pattern: C2F4XXXX5C848840E6FCXXXXE6FD0702F2FE84F8DA82XXXX9820, at: 10, frame: true, add: 34, cols: 16, xbits: 16}
+- {name: KFFLLDE, pattern: F2F5XXXX8850F2F2XXXX8820E6FCXXXXE6FD0702E6FEF000E6FF0402, at: 14, frame: true, rows: 8, cols: 8}
+- {name: KFLDHBN, pattern: XX8E8840F2F2XXXX8820E6FCXXXXE6FD0602E6FEXXXXE6FF0502, at: 12, frame: true, rows: 8, cols: 8, xbits: 8, ybits: 8, xtable: ap_kfldhbn_x_al, ytable: ap_kfldhbn_y_al}
+- {name: ap_kfldhbn_y_al, pattern: 2B080D1926324B647D9608, table: true, add: 1}
+- {name: ap_kfldhbn_x_al, pattern: 081B35506B85A0BBD5, table: true}
+- {name: kflamkrl_al, pattern: A08080808080808080807A747480807A777474807A7774706D807474706D6A8074746D69, table: true, add: 1}
+- {name: ap_kflamkrl_x_al, pattern: 67063032333A3C3D, table: true, add: 1}
+- {name: KFLAMKRL, anchor: kflamkrl_al, add: 0, rows: 6, cols: 6, xtable: ap_kflamkrl_x_al, ytable: ap_kflamkrl_y}
+- {name: KFTARX, pattern: 0D13F2F4BC8E8840F2F59A8E8850E6FCXXXX, at: 16, frame: true}
+# C rows from x22, which 24b0 does not load.
+- {name: KFMRESK, pattern: 9D0CE6FCXXXXE6FDXX00F2FEXXXXF2FFXXXXDA005678, at: 4, xat: 16, yat: 12}
+- {name: KFMRES, pattern: 0D0BE6FCXXXXE6FDXX00F2FEXXXXF2FFXXXXDA005678B840, at: 4, xat: 16, yat: 12}
+- {name: FKKVS, pattern: D7400602C2FFXXXXDA82AA8C06F00C00F6F4, at: 6, add: 49, rows: 16, cols: 16, xbits: 16, ybits: 8}
+- {name: TABGSS, pattern: 0D08F2F4XXXXD740060242F4XXXXFD01, at: 12}
+- {name: KFLF, pattern: '06F480018840E6FCXXXXE6FD0602{nmot:C2FE}C2FFA5F9DA826483', at: 8, frame: true, add: 30, rows: 12, cols: 16}
+- {name: TVUB, pattern: E6FEXXXXC2FFXX8ADA00427B, cols: 5, xbits: 8}
+- {name: CWDLSAHK, pattern: F3FXXXXX69XX2D02XX140D089A1406XXF2F4XXXX8AF40290258F, at: 2}
+- {name: CATR, pattern: 9A16XXXXD7400602F3F8XXXX69812D02, at: 10}
+- {name: CDHSHE, open: 28028400XXBBE6FC, first: true, pattern: D7400602C2F4XXXX68412D05E6F48000, at: 6}
+- {name: CDLSHV, open: 28028400XXBBE6FC, first: true, pattern: FBFF64F4XX8DD7400602C2F4XXXX68412D04E084, at: 12}
+- {name: CDLSH, open: 28028400XXBBE6FC, first: true, pattern: FFFB64F4XX8DD7400602C2F4XXXX68412D05E6F41000, at: 12}
+- {name: CDLATV, open: 28028400XXBBE6FC, first: true, pattern: EFFF64F4XX8DD7400602C2F4XXXX68412D05E6F42000, at: 12}
+- {name: CDLASH, open: 28028400XXBBE6FC, first: true, pattern: DFFF64F4XX8DD7400602C2F4XXXX68412D05E6F44000, at: 12}
+- {name: ap_nllm, pattern: 06182C405B83AB06, table: true}
+- {name: ap_nllm, pattern: 182C405B83AB06, table: true, add: -1}
+- {name: NLLM, pattern: E6FC9117E6FD0602F2FEXX8EDA82, at: 2, frame: true, cols: 6, xtable: ap_nllm}
+- {name: fcm_cla, open: '{fcmEnd:F3F8}47F81400FDXX', pattern: F4A4XX4CEA20, count: 46F4XXXXXDXX}
+- {name: fcm_dtc, pattern: 17151715171517151411141114111411, table: true}

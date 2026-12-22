@@ -69,11 +69,19 @@ absent:
     - KFLAFWL # KFLAFWL_0_A + KFLAFWL_1_A located; plain name not stored
     - KFLAMKR # KFLAMKR_0_A + KFLAMKR_1_A located; plain name not stored
     - KFVPLGU # no DA 00 42 76 reader
+    - KFWPLGTA # AL/AR LDRPID_ldiopu reads byte 0x194A0 before KFLDIOPU; no table8 call on the P KFWPLGTA axes 0x355/0x0502
     - RLSALULL # KLRLSALULL located; byte form not stored
     - RLSALUN # RLSALUNG_0_A/_1_A located; RLSALUN byte not stored
     - TABGBTS # no 42F4…FD04E118 reader; DA8X lbts arm never addConst TABGBTS
     - TABGSS2 # TABGSS located; TABGSS2 not stored
     - VMAXNB # no D740…F2F5…48906D05 flash form (CM/CH only)
+    # AL/AR fcm_dtc table at 0x1030E has the X22 codes and lacks these.
+    - CLAATR # no 1456 in FCM table
+    - CLAATR2 # no 1460 in FCM table
+    - CLAATS # no 1453 in FCM table
+    - CLAATS2 # no 1457 in FCM table
+    - CLAHSH2 # no 1140 in FCM table
+    - KFNLLNST # no CM KFNLLNST call E6FC…E6FEAB02E6FF0602; nllnst function has no twin on AL, AR, R, -0004
     - VMAXNB_0_A # no D45X…CC00 flash pair
     - VMAXNB_1_A # no D45X…CC00 flash pair
   24bH:
