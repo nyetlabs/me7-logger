@@ -20,8 +20,8 @@ func TestGradePackedUsesDef(t *testing.T) {
 	if len(got) != 1 || got[0].Name != "img.bin" || got[0].Tier != "-" || !got[0].NoDef {
 		t.Fatalf("row %+v", got)
 	}
-	if got[0].Confidence.Hit != 1 || got[0].Confidence.Total != 1 {
-		t.Fatalf("confidence %d/%d", got[0].Confidence.Hit, got[0].Confidence.Total)
+	if got[0].Confidence.Scored || got[0].Confidence.Grade() != "-" {
+		t.Fatalf("confidence %s", got[0].Confidence.Grade())
 	}
 }
 
@@ -47,8 +47,8 @@ func TestGradePackedKeepsDuplicate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got[0].Confidence.Hit != 1 || got[0].Confidence.Total != 1 {
-		t.Fatalf("confidence %d/%d", got[0].Confidence.Hit, got[0].Confidence.Total)
+	if got[0].Confidence.Scored || got[0].Confidence.Grade() != "-" {
+		t.Fatalf("confidence %s", got[0].Confidence.Grade())
 	}
 }
 
@@ -60,8 +60,8 @@ func TestGradePackedCountsConstantCurve(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got[0].Confidence.Hit != 1 || got[0].Confidence.Total != 1 {
-		t.Fatalf("confidence %d/%d", got[0].Confidence.Hit, got[0].Confidence.Total)
+	if got[0].Confidence.Scored || got[0].Confidence.Grade() != "-" {
+		t.Fatalf("confidence %s", got[0].Confidence.Grade())
 	}
 }
 
@@ -74,8 +74,11 @@ func TestGradePackedCountsOrdinalAxis(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got[0].Confidence.Total != 1 {
-		t.Fatalf("confidence %d/%d", got[0].Confidence.Hit, got[0].Confidence.Total)
+	if _, ok := got[0].ConfByName["LAMFA"]; !ok {
+		t.Fatalf("LAMFA not scored: %+v", got[0].ConfByName)
+	}
+	if got[0].Confidence.Scored || got[0].Confidence.Grade() != "-" {
+		t.Fatalf("confidence %s", got[0].Confidence.Grade())
 	}
 }
 
@@ -87,8 +90,8 @@ func TestGradePackedSkipsMapWithoutAxis(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got[0].Confidence.Total != 0 {
-		t.Fatalf("confidence %d/%d", got[0].Confidence.Hit, got[0].Confidence.Total)
+	if got[0].Confidence.Scored {
+		t.Fatalf("confidence %s", got[0].Confidence.Grade())
 	}
 }
 

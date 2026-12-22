@@ -472,7 +472,7 @@ func loadGrades(data string, c *ecucorpus.Corpus) (map[string]grade, error) {
 		name := strings.TrimSuffix(im.Name, ".bin")
 		out[name] = grade{
 			stage:  parity.StageLabel(im.Tier),
-			conf:   fmt.Sprintf("%d/%d", im.Confidence.Hit, im.Confidence.Total),
+			conf:   im.Confidence.Grade(),
 			source: parity.SourceClass(im.Provenance),
 		}
 	}

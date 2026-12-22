@@ -131,8 +131,8 @@ func TestInsertImageKeepsComments(t *testing.T) {
 }
 
 func TestGateReason(t *testing.T) {
-	high := parity.Fraction{Hit: 73, Total: 74}
-	half := parity.Fraction{Hit: 37, Total: 74}
+	high := parity.FileConf{Pct: 98.6, Scored: true}
+	low := parity.FileConf{Pct: 50, Scored: true}
 	if got := gateReason("D", high, nil, false, ""); got != "" {
 		t.Fatalf("missing def: %s", got)
 	}
@@ -142,16 +142,16 @@ func TestGateReason(t *testing.T) {
 	if got := gateReason("-", high, nil, false, ""); got != "grade -" {
 		t.Fatalf("open grade: %s", got)
 	}
-	if got := gateReason("D", half, nil, false, ""); got != "confidence 37/74" {
-		t.Fatalf("half: %s", got)
+	if got := gateReason("D", low, nil, false, ""); got != "confidence 50.0%" {
+		t.Fatalf("low: %s", got)
 	}
-	if got := gateReason("D", parity.Fraction{}, nil, false, ""); got != "confidence 0/0" {
+	if got := gateReason("D", parity.FileConf{}, nil, false, ""); got != "" {
 		t.Fatalf("empty: %s", got)
 	}
 	if got := gateReason("-", high, nil, true, "handmade"); got != "" {
 		t.Fatalf("manual does not wait for D: %s", got)
 	}
-	if got := gateReason("D", half, nil, true, "handmade"); got != "confidence 37/74" {
+	if got := gateReason("D", low, nil, true, "handmade"); got != "confidence 50.0%" {
 		t.Fatalf("manual confidence: %s", got)
 	}
 	if got := gateReason("C", high, nil, true, "handmade"); got != "" {
@@ -160,34 +160,17 @@ func TestGateReason(t *testing.T) {
 	if got := gateReason("A", high, nil, true, "damos"); got != "origin damos" {
 		t.Fatalf("damos: %s", got)
 	}
-	if got := gateReason("-", parity.Fraction{}, map[string]parity.Conf{"KFZW": {Reason: "axis"}}, true, "a2l"); got != "origin a2l" {
+	if got := gateReason("-", parity.FileConf{}, map[string]parity.Conf{"KFZW": {Reason: "axis"}}, true, "a2l"); got != "origin a2l" {
 		t.Fatalf("canonical: %s", got)
 	}
 	if got := gateReason("-", high, nil, true, ""); got != "origin unset" {
 		t.Fatalf("unset: %s", got)
 	}
-	turned := map[string]parity.Conf{
-		"KFZW":  {Reason: "axis"},
-		"LAMFA": {Reason: "axis-zeros"},
-	}
-	if got := gateReason("D", high, turned, true, "detected"); got != "axis KFZW" {
-		t.Fatalf("hard axis: %s", got)
-	}
-	if got := gateReason("D", high, map[string]parity.Conf{"LAMFA": {Reason: "axis-zeros"}}, true, "detected"); got != "" {
+	if got := gateReason("D", parity.FileConf{Pct: 0, Scored: true}, map[string]parity.Conf{"LAMFA": {Reason: "axis-zeros"}}, true, "detected"); got != "confidence 0.0%" {
 		t.Fatalf("soft zeros: %s", got)
-	}
-	if got := gateReason("D", high, map[string]parity.Conf{"KFZW": {Reason: "shape"}}, true, "detected"); got != "" {
-		t.Fatalf("soft shape: %s", got)
 	}
 	if got := gateReason("D", high, map[string]parity.Conf{"KFZW": {Reason: "body"}}, true, "detected"); got != "body KFZW" {
 		t.Fatalf("hard body: %s", got)
-	}
-	both := map[string]parity.Conf{
-		"KFZW":  {Reason: "body"},
-		"LAMFA": {Reason: "axis"},
-	}
-	if got := gateReason("D", high, both, true, "detected"); got != "axis LAMFA" {
-		t.Fatalf("axis before body: %s", got)
 	}
 }
 
@@ -386,33 +369,33 @@ func TestHandCover(t *testing.T) {
 		t.Fatalf("auto comment replace: %q", autoMerged.Objects[0].Comment)
 	}
 	annotateConfidence(autoMerged, map[string]parity.Conf{
-		"KFZW": {High: true, Reason: "short"},
+		"KFZW": {Pct: 100, Reason: "verified", Scored: true},
 	}, nil)
 	if autoMerged.Objects[0].Comment != "map_interp_table8: no scale" {
 		t.Fatalf("high keeps needle: %q", autoMerged.Objects[0].Comment)
 	}
 	annotateConfidence(autoMerged, map[string]parity.Conf{
-		"KFZW": {High: false, Reason: "peer-diff 6/192 peerA"},
+		"KFZW": {Reason: "peer-diff 6/192 peerA", Scored: true},
 	}, nil)
 	if autoMerged.Objects[0].Comment != "map_interp_table8: differs from peerA by 6/192 cells: no scale" {
 		t.Fatalf("low annotate: %q", autoMerged.Objects[0].Comment)
 	}
 	annotateConfidence(autoMerged, map[string]parity.Conf{
-		"KFZW": {High: false, Reason: "peer-diff 6/192 peerA"},
+		"KFZW": {Reason: "peer-diff 6/192 peerA", Scored: true},
 	}, nil)
 	if autoMerged.Objects[0].Comment != "map_interp_table8: differs from peerA by 6/192 cells: no scale" {
 		t.Fatalf("annotate twice: %q", autoMerged.Objects[0].Comment)
 	}
 	emptyNeedle := modelOf(pubObj("LAMFA", 0x200, 1, ""))
-	annotateConfidence(emptyNeedle, map[string]parity.Conf{"LAMFA": {High: false, Reason: "zeros"}}, nil)
-	annotateConfidence(emptyNeedle, map[string]parity.Conf{"LAMFA": {High: false, Reason: "zeros"}}, nil)
+	annotateConfidence(emptyNeedle, map[string]parity.Conf{"LAMFA": {Reason: "zeros", Scored: true}}, nil)
+	annotateConfidence(emptyNeedle, map[string]parity.Conf{"LAMFA": {Reason: "zeros", Scored: true}}, nil)
 	if emptyNeedle.Objects[0].Comment != "zero body with no zero peer: no scale" {
 		t.Fatalf("empty needle doubled: %q", emptyNeedle.Objects[0].Comment)
 	}
 	keptConv := modelOf(pubObj("KFZW", 0x100, 0.75, "grad KW"))
 	keptConv.Objects[0].Comment = "hand"
 	annotateConfidence(keptConv, map[string]parity.Conf{
-		"KFZW": {High: false, Reason: "zeros"},
+		"KFZW": {Reason: "zeros", Scored: true},
 	}, nil)
 	if keptConv.Objects[0].Comment != "hand" {
 		t.Fatalf("scaled keeps comment: %q", keptConv.Objects[0].Comment)

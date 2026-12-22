@@ -32,7 +32,7 @@ import (
 // full catalog. A measurement name is left out of that count.
 // Axis and Confidence are set on a Tuner row. Axis is the axes on the
 // maps that scored, and a hit matches that image's XDF. Confidence is the
-// body-byte result for the names that row scored.
+// lowest map agreement on that row.
 // Axis on an XDF or Manual row is every axis in that file.
 // XDF rows score DAMOS sourced corpus definitions. Manual rows score handmade
 // ones, which are oracles, not targets. Origin detected is not an oracle.
@@ -75,7 +75,7 @@ type Image struct {
 	NoDef      bool
 	Provenance *model.Provenance
 	Axis       Fraction
-	Confidence Fraction
+	Confidence FileConf
 	// ConfByName is per tuner name on a Tuner row after confidence scoring.
 	ConfByName map[string]Conf
 	Block      Fraction
@@ -156,7 +156,7 @@ func (r *Report) Text() string {
 		corpus  Fraction
 		tier    string
 		axis    Fraction
-		conf    Fraction
+		conf    FileConf
 		block   Fraction
 		head    bool
 		me7info bool
@@ -238,8 +238,8 @@ func (r *Report) Text() string {
 				axisW = len(axes[i])
 			}
 		}
-		if ln.tuner && ln.conf.Total > 0 {
-			confs[i] = fmt.Sprintf("%d/%d", ln.conf.Hit, ln.conf.Total)
+		if ln.tuner {
+			confs[i] = ln.conf.Grade()
 			if len(confs[i]) > confW {
 				confW = len(confs[i])
 			}
@@ -255,8 +255,8 @@ func (r *Report) Text() string {
 	if axisW < 3 {
 		axisW = 3
 	}
-	if confW < 3 {
-		confW = 3
+	if confW < len("confidence") {
+		confW = len("confidence")
 	}
 	showTier := false
 	for _, ln := range lines {
@@ -280,7 +280,7 @@ func (r *Report) Text() string {
 			axisStart := tierStart + len("tier") + 2
 			axisSpan := 6 + 2 + axisW
 			confStart := axisStart + axisSpan + 2
-			confSpan := 6 + 2 + confW
+			confSpan := confW
 			end := confStart + confSpan
 			if showBlock {
 				end += 2 + blockW + 2 + 6
@@ -339,13 +339,9 @@ func (r *Report) Text() string {
 					nameW, ln.label, countW, counts[i], ln.frac.percent(), tail)
 			}
 		case ln.tuner:
-			confPct := ""
-			if ln.conf.Total > 0 {
-				confPct = ln.conf.percent()
-			}
-			fmt.Fprintf(&b, "%-*s  %*s  %6s  %-4s  %*s  %6s  %*s  %6s",
+			fmt.Fprintf(&b, "%-*s  %*s  %6s  %-4s  %*s  %6s  %*s",
 				nameW, ln.label, countW, counts[i], ln.frac.percent(), ln.tier,
-				axisW, axes[i], ln.axis.percent(), confW, confs[i], confPct)
+				axisW, axes[i], ln.axis.percent(), confW, confs[i])
 			if showBlock {
 				blockPct := ""
 				if ln.block.Total > 0 {
@@ -377,6 +373,14 @@ func (r *Report) Text() string {
 
 func stemName(name string) string {
 	return strings.TrimSuffix(name, ".bin")
+}
+
+// partOf is the corpus part of a stem: 4Z7907551S-0020 is 4Z7907551S.
+func partOf(stem string) string {
+	if i := strings.LastIndex(stem, "-"); i > 0 {
+		return stem[:i]
+	}
+	return stem
 }
 
 // StageLabel is the publish Stage column for a tuner grade. D through A are
@@ -460,7 +464,37 @@ func (r *Report) Detail(stems []string) string {
 	}
 	writeOpen("open", tunerRows)
 	writeOpen("block", blockRows)
+	writeLow(sel, one, &b)
 	return b.String()
+}
+
+// writeLow lists scored maps whose agreement is under 95%.
+func writeLow(r *Report, one bool, b *strings.Builder) {
+	type row struct {
+		stem string
+		line string
+	}
+	var rows []row
+	for _, im := range r.Tuner {
+		stem := stemName(im.Name)
+		for _, line := range LowLines(im.ConfByName) {
+			rows = append(rows, row{stem, line})
+		}
+	}
+	if len(rows) == 0 {
+		return
+	}
+	if b.Len() > 0 && !strings.HasSuffix(b.String(), "\n\n") {
+		b.WriteByte('\n')
+	}
+	b.WriteString("confidence\n")
+	for _, row := range rows {
+		if one {
+			fmt.Fprintf(b, "  %s\n", row.line)
+			continue
+		}
+		fmt.Fprintf(b, "  %s  %s\n", row.stem, row.line)
+	}
 }
 
 func (r *Report) selectStems(stems []string) *Report {
@@ -504,9 +538,9 @@ func (r *Report) selectStems(stems []string) *Report {
 // openNames is the wanted names that are not a complete hit, lowest tier first.
 // tier may be nil for a list that has no tier. An absent name is kept and marked.
 // A family form whose slot is already located records the member that fills it.
-// A located table missing an axis or a scale is kept and marked.
-func openNames(want []string, tier map[string]string, scored map[string]record.Map, absent map[string]bool, families []family, dims map[string]int) []OpenName {
-	hit := tierHit(scored, dims, absent)
+// A located table missing a scale is kept and marked.
+func openNames(want []string, tier map[string]string, scored map[string]record.Map, absent map[string]bool, families []family, dims map[string]int, img []byte) []OpenName {
+	hit := tierHit(scored, dims, absent, img)
 	filled := map[string]string{}
 	for _, f := range families {
 		why := metBy(f, hit)
@@ -658,12 +692,12 @@ func run(dir string, images []string, defOf func(string) string, gen imageGen) (
 		if len(tuner) > 0 {
 			blk := block[LayoutID(img)]
 			want := lists.forBlock(blk)
-			scored := tunerMaps(want, axes, maps, oracle)
+			scored := tunerMaps(want, axes, maps, oracle, img)
 			if kind == handmadeXDF {
 				rep.Disagree = append(rep.Disagree, disagreements(base, want, scored, xrows)...)
 			}
 			gone := absent[blk]
-			tier := nameGrade(ntier, lists.byBlock[blk], lists.any, tierHit(scored, axes, gone))
+			tier := nameGrade(ntier, lists.byBlock[blk], lists.any, tierHit(scored, axes, gone, img))
 			rep.Tuner = append(rep.Tuner, Image{
 				Name: base, Fraction: countScored(tuner, scored),
 				Block:      countScored(lists.byBlock[blk], scored),
@@ -671,8 +705,8 @@ func run(dir string, images []string, defOf func(string) string, gen imageGen) (
 				NoDef:      noDef(tier, prov),
 				Provenance: prov,
 				Axis:       scoreAxes(scored, axes),
-				Open:       openNames(tuner, ntier, scored, gone, lists.any, axes),
-				BlockOpen:  openNames(lists.byBlock[blk], nil, scored, gone, lists.any, axes),
+				Open:       openNames(tuner, ntier, scored, gone, lists.any, axes, img),
+				BlockOpen:  openNames(lists.byBlock[blk], nil, scored, gone, lists.any, axes, img),
 			})
 			held = append(held, kept{base: base, stem: stem, img: img, maps: maps, oracle: oracle})
 		}
@@ -714,12 +748,12 @@ func run(dir string, images []string, defOf func(string) string, gen imageGen) (
 					continue
 				}
 				peers = append(peers, binBody{
-					stem: stem, img: o.img, maps: o.maps, scored: tunerMaps(tuner, axes, o.maps, o.oracle),
+					stem: stem, part: partOf(stem), img: o.img, scored: tunerMaps(tuner, axes, o.maps, o.oracle, o.img),
 				})
 			}
 			var byName map[string]Conf
 			p := rep.Tuner[i].Provenance
-			rep.Tuner[i].Confidence, byName = scoreConfidence(confTuner, axes, h.img, h.maps, h.oracle, peers, p != nil && p.Verified)
+			rep.Tuner[i].Confidence, byName = scoreConfidence(confTuner, axes, h.img, partOf(h.stem), h.maps, h.oracle, peers, p != nil && p.Verified)
 			rep.Tuner[i].ConfByName = byName
 		}
 	}
@@ -1628,13 +1662,13 @@ func ramAddrs(items []record.Item) map[string]map[uint32]struct{} {
 }
 
 // tunerScore is the tuner names and, beside them, the axes of the maps that
-// scored. A name counts at one address with an axis. An axis count of 0 is a
-// scalar, so the address is enough. A second address is a miss. When the XDF
-// names that row, the body address has to match. dims is how many axes that
-// table has: 1 is the column, 2 is the column and the row. A hit is that axis
-// present on the map. The address file is a separate score.
+// scored. A name counts at one address with each listed axis. An axis count
+// of 0 is a scalar, so the address is enough. A second address is a miss.
+// When the XDF names that row, the body address has to match. dims is how
+// many axes that table has: 1 is the column, 2 is the column and the row.
+// The address file is a separate score.
 func tunerScore(want []string, dims map[string]int, maps []record.Map, rows []refRow) (names, axes Fraction) {
-	scored := tunerMaps(want, dims, maps, rows)
+	scored := tunerMaps(want, dims, maps, rows, nil)
 	return countScored(want, scored), scoreAxes(scored, dims)
 }
 
@@ -1655,12 +1689,12 @@ func scoreTuner(want []string, dims map[string]int, maps []record.Map, rows []re
 }
 
 // tierHit is the nameGrade hit for one image. A located table counts when
-// every axis its list gives it is set and its cell and image axes have a
-// scale. An absent name counts and is not located.
-func tierHit(scored map[string]record.Map, dims map[string]int, absent map[string]bool) func(string) (bool, bool) {
+// every axis its list gives it is set, each image axis is ordered, and its
+// cell and image axes have a scale. An absent name counts and is not located.
+func tierHit(scored map[string]record.Map, dims map[string]int, absent map[string]bool, img []byte) func(string) (bool, bool) {
 	return func(n string) (bool, bool) {
 		m, located := scored[n]
-		full := located && axesReady(m, dims, n) && scaled(m)
+		full := located && axesReady(m, dims, n) && scaled(m) && (img == nil || orderedAxes(img, m))
 		return full || absent[n], full
 	}
 }

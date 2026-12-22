@@ -15,27 +15,27 @@ func TestConfidence(t *testing.T) {
 	t.Run("zeros", func(t *testing.T) {
 		img := make([]byte, 32)
 		m := record.Map{Name: "S", Addr: opcode.FlashBase, Rows: 4, Cols: 4, X: axis}
-		got, by := scoreConfidence(tuner, nil, img, []record.Map{m}, nil, nil, false)
-		if got.Hit != 0 || got.Total != 1 || by["S"].Reason != "zeros" {
-			t.Fatalf("%+v %+v", got, by["S"])
+		got, by := scoreConfidence(tuner, nil, img, "", []record.Map{m}, nil, nil, false)
+		if got.Scored || by["S"].Reason != "no-peer" || by["S"].Scored {
+			t.Fatalf("%s %+v", got.Grade(), by["S"])
 		}
 	})
 
 	t.Run("short repeated", func(t *testing.T) {
 		img := []byte{0x11, 0x22, 0, 0, 0x11, 0x22}
 		m := record.Map{Name: "S", Addr: opcode.FlashBase, Cols: 2, X: axis}
-		got, by := scoreConfidence(tuner, nil, img, []record.Map{m}, nil, nil, false)
-		if got.Hit != 1 || got.Total != 1 || by["S"].Reason != "short" {
-			t.Fatalf("%+v %+v", got, by["S"])
+		got, by := scoreConfidence(tuner, nil, img, "", []record.Map{m}, nil, nil, false)
+		if got.Scored || by["S"].Reason != "no-peer" || by["S"].Scored {
+			t.Fatalf("%s %+v", got.Grade(), by["S"])
 		}
 	})
 
 	t.Run("miss stays out", func(t *testing.T) {
 		img := []byte{0x11, 0x22, 0, 0}
 		m := record.Map{Name: "S", Addr: opcode.FlashBase, Cols: 2, X: axis}
-		got, by := scoreConfidence([]string{"S", "Gone"}, nil, img, []record.Map{m}, nil, nil, false)
-		if got.Hit != 1 || got.Total != 1 || by["Gone"].Reason != "" || by["S"].Reason != "short" {
-			t.Fatalf("%+v %+v", got, by)
+		got, by := scoreConfidence([]string{"S", "Gone"}, nil, img, "", []record.Map{m}, nil, nil, false)
+		if got.Scored || by["Gone"].Reason != "" || by["S"].Reason != "no-peer" {
+			t.Fatalf("%s %+v", got.Grade(), by)
 		}
 	})
 
@@ -43,9 +43,9 @@ func TestConfidence(t *testing.T) {
 		img := make([]byte, 32)
 		m := record.Map{Name: "S", Addr: opcode.FlashBase, Rows: 4, Cols: 4, X: axis}
 		peer := binBody{stem: "peerA", img: img, scored: map[string]record.Map{"S": m}}
-		got, by := scoreConfidence(tuner, nil, img, []record.Map{m}, nil, []binBody{peer}, false)
-		if got.Hit != 1 || got.Total != 1 || by["S"].Reason != "peer-same peerA" {
-			t.Fatalf("%+v %+v", got, by["S"])
+		got, by := scoreConfidence(tuner, nil, img, "", []record.Map{m}, nil, []binBody{peer}, false)
+		if got.Grade() != "100.0%" || by["S"].Reason != "peer-same peerA" {
+			t.Fatalf("%s %+v", got.Grade(), by["S"])
 		}
 	})
 
@@ -55,9 +55,9 @@ func TestConfidence(t *testing.T) {
 			peerImg := []byte{1, 1}
 			m := record.Map{Name: "S", Addr: opcode.FlashBase, Bits: bits}
 			peer := binBody{stem: "peerA", img: peerImg, scored: map[string]record.Map{"S": m}}
-			got, by := scoreConfidence(tuner, map[string]int{"S": 0}, img, []record.Map{m}, nil, []binBody{peer}, false)
-			if got.Hit != 1 || got.Total != 1 || by["S"].Reason != "short" {
-				t.Fatalf("%d bits: %+v %+v", bits, got, by["S"])
+			got, by := scoreConfidence(tuner, map[string]int{"S": 0}, img, "", []record.Map{m}, nil, []binBody{peer}, false)
+			if got.Grade() != "0.0%" || by["S"].Reason != "peer-diff 1/1 peerA" {
+				t.Fatalf("%d bits: %s %+v", bits, got.Grade(), by["S"])
 			}
 		}
 	})
@@ -68,9 +68,9 @@ func TestConfidence(t *testing.T) {
 		filled[0] = 1
 		m := record.Map{Name: "S", Addr: opcode.FlashBase, Rows: 4, Cols: 4, X: axis}
 		peer := binBody{stem: "peerA", img: filled, scored: map[string]record.Map{"S": m}}
-		got, by := scoreConfidence(tuner, nil, img, []record.Map{m}, nil, []binBody{peer}, false)
-		if got.Hit != 0 || got.Total != 1 || by["S"].Reason != "zeros peerA" {
-			t.Fatalf("%+v %+v", got, by["S"])
+		got, by := scoreConfidence(tuner, nil, img, "", []record.Map{m}, nil, []binBody{peer}, false)
+		if got.Grade() != "0.0%" || by["S"].Reason != "zeros peerA" {
+			t.Fatalf("%s %+v", got.Grade(), by["S"])
 		}
 	})
 
@@ -78,9 +78,9 @@ func TestConfidence(t *testing.T) {
 		img := []byte{0x11, 0x22, 0, 0}
 		m := record.Map{Name: "S", Addr: opcode.FlashBase, Cols: 2, X: axis}
 		other := record.Map{Name: "T", Addr: opcode.FlashBase, Cols: 2, X: axis}
-		got, by := scoreConfidence(tuner, nil, img, []record.Map{m, other}, nil, nil, false)
-		if got.Hit != 1 || got.Total != 1 || by["S"].Reason != "short" {
-			t.Fatalf("%+v %+v", got, by["S"])
+		got, by := scoreConfidence(tuner, nil, img, "", []record.Map{m, other}, nil, nil, false)
+		if got.Scored || by["S"].Reason != "no-peer" || by["S"].Scored {
+			t.Fatalf("%s %+v", got.Grade(), by["S"])
 		}
 	})
 
@@ -88,9 +88,9 @@ func TestConfidence(t *testing.T) {
 		img := bodyImage(0x22)
 		peer := bodyImage(0x22)
 		m := subject(opcode.FlashBase+16, axis)
-		got, by := scoreConfidence(tuner, nil, img, trio(axis), nil, []binBody{peerBody(peer, axis)}, false)
-		if got.Hit != 1 || got.Total != 1 || by["S"].Reason != "peer-same peerA" {
-			t.Fatalf("exact %+v %+v body %x", got, by["S"], m.Addr)
+		got, by := scoreConfidence(tuner, nil, img, "", trio(axis), nil, []binBody{peerBody(peer, axis)}, false)
+		if got.Grade() != "100.0%" || by["S"].Reason != "peer-same peerA" {
+			t.Fatalf("exact %s %+v body %x", got.Grade(), by["S"], m.Addr)
 		}
 	})
 
@@ -98,9 +98,9 @@ func TestConfidence(t *testing.T) {
 		img := bodyImage(0x22)
 		peer := bodyImage(0x22)
 		peer[16], peer[17] = 0x99, 0x98
-		got, by := scoreConfidence(tuner, nil, img, trio(axis), nil, []binBody{peerBody(peer, axis)}, false)
-		if got.Hit != 1 || got.Total != 1 || by["S"].Reason != "peer-near 2/16 peerA" {
-			t.Fatalf("%+v %+v", got, by["S"])
+		got, by := scoreConfidence(tuner, nil, img, "", trio(axis), nil, []binBody{peerBody(peer, axis)}, false)
+		if got.Grade() != "87.5%" || by["S"].Reason != "peer-diff 2/16 peerA" {
+			t.Fatalf("%s %+v", got.Grade(), by["S"])
 		}
 	})
 
@@ -114,11 +114,11 @@ func TestConfidence(t *testing.T) {
 			{Name: "S", Addr: opcode.FlashBase + 16, Cols: 192, X: axis},
 			{Name: "C", Addr: opcode.FlashBase + 16 + 192, Cols: 16, X: axis},
 		}
-		got, by := scoreConfidence(tuner, nil, img, maps, nil, []binBody{{
-			stem: "peerA", img: peer, maps: maps, scored: map[string]record.Map{"S": maps[1]},
+		got, by := scoreConfidence(tuner, nil, img, "", maps, nil, []binBody{{
+			stem: "peerA", img: peer, scored: map[string]record.Map{"S": maps[1]},
 		}}, false)
-		if got.Hit != 1 || got.Total != 1 || by["S"].Reason != "peer-near 4/192 peerA" {
-			t.Fatalf("%+v %+v", got, by["S"])
+		if got.Grade() != "97.9%" || by["S"].Reason != "peer-diff 4/192 peerA" {
+			t.Fatalf("%s %+v", got.Grade(), by["S"])
 		}
 	})
 
@@ -134,20 +134,20 @@ func TestConfidence(t *testing.T) {
 			{Name: "S", Addr: opcode.FlashBase + 16, Cols: 192, X: axis},
 			{Name: "C", Addr: opcode.FlashBase + 16 + 192, Cols: 16, X: axis},
 		}
-		got, by := scoreConfidence(tuner, nil, img, maps, nil, []binBody{{
-			stem: "peerA", img: peer, maps: maps, scored: map[string]record.Map{"S": maps[1]},
+		got, by := scoreConfidence(tuner, nil, img, "", maps, nil, []binBody{{
+			stem: "peerA", img: peer, scored: map[string]record.Map{"S": maps[1]},
 		}}, false)
-		if got.Hit != 0 || got.Total != 1 || by["S"].Reason != "peer-diff 6/192 peerA" {
-			t.Fatalf("%+v %+v", got, by["S"])
+		if got.Grade() != "96.9%" || by["S"].Reason != "peer-diff 6/192 peerA" || by["S"].UnderMark() {
+			t.Fatalf("%s %+v", got.Grade(), by["S"])
 		}
 	})
 
 	t.Run("one axis of a map", func(t *testing.T) {
 		img := []byte{0x11, 0x22, 0, 0}
 		m := record.Map{Name: "S", Addr: opcode.FlashBase, Cols: 2, X: axis}
-		got, by := scoreConfidence(tuner, map[string]int{"S": 2}, img, []record.Map{m}, nil, nil, false)
-		if got.Hit != 0 || got.Total != 1 || by["S"].Reason != "shape" {
-			t.Fatalf("%+v %+v", got, by["S"])
+		got, by := scoreConfidence(tuner, map[string]int{"S": 2}, img, "", []record.Map{m}, nil, nil, false)
+		if got.Scored || by["S"].Reason != "" {
+			t.Fatalf("%s %+v", got.Grade(), by["S"])
 		}
 	})
 
@@ -155,12 +155,12 @@ func TestConfidence(t *testing.T) {
 		img := []byte{0x11, 0x22, 1, 3, 2, 4}
 		x := &record.Axis{Addr: opcode.FlashBase + 2, Count: 4, Bits: 8}
 		m := record.Map{Name: "S", Addr: opcode.FlashBase, Cols: 2, X: x}
-		if got, by := scoreConfidence(tuner, nil, img, []record.Map{m}, nil, nil, false); got.Hit != 0 || by["S"].Reason != "axis" {
-			t.Fatalf("%+v %+v", got, by["S"])
+		if got, by := scoreConfidence(tuner, nil, img, "", []record.Map{m}, nil, nil, false); got.Scored || by["S"].Reason != "" {
+			t.Fatalf("%s %+v", got.Grade(), by["S"])
 		}
 		img[3], img[4] = 2, 3
-		if got, by := scoreConfidence(tuner, nil, img, []record.Map{m}, nil, nil, false); got.Hit != 1 || by["S"].Reason != "short" {
-			t.Fatalf("%+v %+v", got, by["S"])
+		if got, by := scoreConfidence(tuner, nil, img, "", []record.Map{m}, nil, nil, false); got.Scored || by["S"].Reason != "no-peer" {
+			t.Fatalf("%s %+v", got.Grade(), by["S"])
 		}
 	})
 
@@ -168,12 +168,9 @@ func TestConfidence(t *testing.T) {
 		img := []byte{0x11, 0x22, 0, 0, 0, 0}
 		x := &record.Axis{Addr: opcode.FlashBase + 2, Count: 4, Bits: 8}
 		m := record.Map{Name: "S", Addr: opcode.FlashBase, Cols: 2, X: x}
-		got, by := scoreConfidence(tuner, nil, img, []record.Map{m}, nil, nil, false)
-		if got.Hit != 0 || by["S"].Reason != "axis-zeros" {
-			t.Fatalf("%+v %+v", got, by["S"])
-		}
-		if got := by["S"].Comment("map_interp_table8"); got != "map_interp_table8: all zeros" {
-			t.Fatalf("comment %q", got)
+		got, by := scoreConfidence(tuner, nil, img, "", []record.Map{m}, nil, nil, false)
+		if got.Scored || by["S"].Reason != "" {
+			t.Fatalf("%s %+v", got.Grade(), by["S"])
 		}
 	})
 
@@ -181,8 +178,8 @@ func TestConfidence(t *testing.T) {
 		img := []byte{0x11, 0x22, 0xFE, 0xFF, 0, 1}
 		x := &record.Axis{Addr: opcode.FlashBase + 2, Count: 4, Bits: 8}
 		m := record.Map{Name: "S", Addr: opcode.FlashBase, Cols: 2, X: x}
-		if got, by := scoreConfidence(tuner, nil, img, []record.Map{m}, nil, nil, false); got.Hit != 1 || by["S"].Reason != "short" {
-			t.Fatalf("%+v %+v", got, by["S"])
+		if got, by := scoreConfidence(tuner, nil, img, "", []record.Map{m}, nil, nil, false); got.Scored || by["S"].Reason != "no-peer" {
+			t.Fatalf("%s %+v", got.Grade(), by["S"])
 		}
 	})
 
@@ -190,9 +187,13 @@ func TestConfidence(t *testing.T) {
 		img := bodyImage(0x22)
 		peer := bodyImage(0x77)
 		for _, verified := range []bool{false, true} {
-			got, by := scoreConfidence(tuner, nil, img, trio(axis), nil, []binBody{peerBody(peer, axis)}, verified)
-			if got.Hit == 1 != verified || got.Total != 1 {
-				t.Fatalf("verified %v: %+v %+v", verified, got, by["S"])
+			got, by := scoreConfidence(tuner, nil, img, "", trio(axis), nil, []binBody{peerBody(peer, axis)}, verified)
+			want := "0.0%"
+			if verified {
+				want = "100.0%"
+			}
+			if got.Grade() != want {
+				t.Fatalf("verified %v: %s %+v", verified, got.Grade(), by["S"])
 			}
 			if verified && by["S"].Reason != "verified" {
 				t.Fatalf("verified reason %+v", by["S"])
@@ -204,8 +205,8 @@ func TestConfidence(t *testing.T) {
 		x := &record.Axis{Addr: opcode.FlashBase, Count: 4, Bits: 8}
 		img[1] = 0x10
 		maps := trio(x)
-		if got, by := scoreConfidence(tuner, nil, img, maps, nil, []binBody{peerBody(peer, x)}, true); got.Hit != 0 || by["S"].Reason != "axis" {
-			t.Fatalf("axis turns: %+v %+v", got, by["S"])
+		if got, by := scoreConfidence(tuner, nil, img, "", maps, nil, []binBody{peerBody(peer, x)}, true); got.Scored || by["S"].Reason != "" {
+			t.Fatalf("axis turns: %s %+v", got.Grade(), by["S"])
 		}
 	})
 
@@ -214,36 +215,115 @@ func TestConfidence(t *testing.T) {
 		peer := bodyImage(0x22)
 		peer[16], peer[17] = 0x99, 0x98
 		peer[32], peer[33], peer[34] = 0x44, 0x45, 0x46
-		got, by := scoreConfidence(tuner, nil, img, trio(axis), nil, []binBody{peerBody(peer, axis)}, false)
-		if got.Hit != 0 || got.Total != 1 || by["S"].Reason != "peer-neighbor 2/16 peerA" {
-			t.Fatalf("%+v %+v", got, by["S"])
+		got, by := scoreConfidence(tuner, nil, img, "", trio(axis), nil, []binBody{peerBody(peer, axis)}, false)
+		if got.Grade() != "87.5%" || by["S"].Reason != "peer-diff 2/16 peerA" {
+			t.Fatalf("%s %+v", got.Grade(), by["S"])
+		}
+	})
+
+	t.Run("worst of two maps", func(t *testing.T) {
+		img := bodyImage(0x22)
+		peer := bodyImage(0x22)
+		peer[16] = 0x99
+		maps := trio(axis)
+		got, by := scoreConfidence([]string{"S", "B"}, nil, img, "", maps, nil, []binBody{{
+			stem: "peerA", img: peer, scored: map[string]record.Map{"S": maps[1], "B": maps[0]},
+		}}, false)
+		if got.Grade() != "93.8%" || by["B"].Pct != 100 {
+			t.Fatalf("%s %+v %+v", got.Grade(), by["S"], by["B"])
+		}
+		peer[0] = 0x99
+		short := record.Map{Name: "T", Addr: opcode.FlashBase, Bits: 8}
+		got, by = scoreConfidence([]string{"S", "T"}, map[string]int{"T": 0}, img, "", append(maps, short), nil, []binBody{{
+			stem: "peerA", img: peer, scored: map[string]record.Map{"S": maps[1], "T": short},
+		}}, false)
+		if got.Grade() != "93.8%" || by["T"].Pct != 0 {
+			t.Fatalf("short %s %+v", got.Grade(), by["T"])
+		}
+	})
+
+	t.Run("storage shape", func(t *testing.T) {
+		// MLHFM is 512 columns in storage. Cols 0 must not compare it as one cell.
+		img := make([]byte, 1024)
+		peer := make([]byte, 1024)
+		for i := 0; i < 1024; i += 2 {
+			img[i], peer[i] = 1, 1
+		}
+		peer[0] = 2
+		m := record.Map{Name: "MLHFM", Addr: opcode.FlashBase, Cols: 512}
+		short := record.Map{Name: "MLHFM", Addr: opcode.FlashBase}
+		got, by := scoreConfidence([]string{"MLHFM"}, map[string]int{"MLHFM": 0}, img, "", []record.Map{m}, nil, []binBody{{
+			stem: "peerA", img: peer, scored: map[string]record.Map{"MLHFM": short},
+		}}, false)
+		if got.Grade() != "99.8%" || by["MLHFM"].Reason != "peer-diff 1/512 peerA" {
+			t.Fatalf("%s %+v", got.Grade(), by["MLHFM"])
+		}
+	})
+
+	t.Run("storage width", func(t *testing.T) {
+		// KFLDIMX is 16-bit in storage. Bits 0 must not compare it as bytes.
+		// Byte 5 is inside the 16-bit body and past a 4-byte 8-bit body.
+		img := []byte{1, 0, 2, 0, 3, 0, 4, 0, 1, 2, 3, 4}
+		peer := []byte{1, 0, 2, 0, 3, 1, 4, 0, 1, 2, 3, 4}
+		x := &record.Axis{Addr: opcode.FlashBase + 8, Count: 4, Bits: 8}
+		m := record.Map{Name: "KFLDIMX", Addr: opcode.FlashBase, Cols: 4, X: x}
+		got, by := scoreConfidence([]string{"KFLDIMX"}, map[string]int{"KFLDIMX": 1}, img, "", []record.Map{m}, nil, []binBody{{
+			stem: "peerA", img: peer, scored: map[string]record.Map{"KFLDIMX": m},
+		}}, false)
+		if got.Grade() != "75.0%" || by["KFLDIMX"].Reason != "peer-diff 1/4 peerA" {
+			t.Fatalf("%s %+v", got.Grade(), by["KFLDIMX"])
+		}
+	})
+
+	t.Run("every peer", func(t *testing.T) {
+		img := bodyImage(0x22)
+		near := bodyImage(0x22)
+		near[16] = 0x99
+		far := bodyImage(0x22)
+		far[16], far[17], far[18] = 1, 2, 3
+		got, by := scoreConfidence(tuner, nil, img, "", trio(axis), nil, []binBody{
+			{stem: "peerA", img: near, scored: map[string]record.Map{"S": subject(opcode.FlashBase+16, axis)}},
+			{stem: "peerB", img: far, scored: map[string]record.Map{"S": subject(opcode.FlashBase+16, axis)}},
+		}, false)
+		if got.Grade() != "81.2%" || by["S"].Reason != "peer-diff 3/16 peerB" {
+			t.Fatalf("%s %+v", got.Grade(), by["S"])
+		}
+	})
+
+	t.Run("tied names", func(t *testing.T) {
+		img := bodyImage(0x22)
+		peer := bodyImage(0x22)
+		peer[0], peer[16] = 0x99, 0x98
+		maps := trio(axis)
+		got, _ := scoreConfidence([]string{"S", "B"}, nil, img, "", maps, nil, []binBody{{
+			stem: "peerA", img: peer, scored: map[string]record.Map{"S": maps[1], "B": maps[0]},
+		}}, false)
+		if got.Grade() != "93.8%" {
+			t.Fatalf("%s", got.Grade())
 		}
 	})
 
 	t.Run("comment form", func(t *testing.T) {
-		c := Conf{High: true, Reason: "peer-near 2/16 peerA"}
-		if got := c.Comment("map_interp_table8"); got != "map_interp_table8" {
+		c := Conf{Pct: 96.9, Reason: "peer-diff 6/192 peerA", Scored: true}
+		if got := JoinComment("map_interp_table8", c, nil); got != "map_interp_table8" {
 			t.Fatalf("high %q", got)
 		}
-		if got := (Conf{High: false, Reason: "zeros"}).Comment(""); got != "zero body with no zero peer" {
+		zeros := Conf{Reason: "zeros", Scored: true}
+		if got := JoinComment("", zeros, nil); got != "zero body with no zero peer" {
 			t.Fatalf("zeros %q", got)
 		}
-		if got := (Conf{High: false, Reason: "peer-diff 6/192 peerA"}).Comment("map_interp_table8"); got != "map_interp_table8: differs from peerA by 6/192 cells" {
+		if got := JoinComment("map_interp_table8", Conf{Reason: "peer-diff 6/192 peerA", Scored: true}, nil); got != "map_interp_table8: differs from peerA by 6/192 cells" {
 			t.Fatalf("peer-diff %q", got)
 		}
-		if got := (Conf{High: false, Reason: "peer-neighbor 2/16 peerA"}).Comment("n"); got != "n: close to peerA (2/16) but neighbors differ" {
-			t.Fatalf("peer-neighbor %q", got)
-		}
-		zeros := Conf{High: false, Reason: "zeros"}
-		once := zeros.Comment("")
+		once := JoinComment("", zeros, nil)
 		if once != "zero body with no zero peer" {
 			t.Fatalf("once %q", once)
 		}
-		if got := zeros.Comment(once); got != once {
+		if got := JoinComment(once, zeros, nil); got != once {
 			t.Fatalf("doubled %q", got)
 		}
-		withNeedle := zeros.Comment("map_interp_table8")
-		if got := zeros.Comment(withNeedle); got != withNeedle {
+		withNeedle := JoinComment("map_interp_table8", zeros, nil)
+		if got := JoinComment(withNeedle, zeros, nil); got != withNeedle {
 			t.Fatalf("needle doubled %q", got)
 		}
 	})
@@ -273,5 +353,5 @@ func trio(axis *record.Axis) []record.Map {
 
 func peerBody(img []byte, axis *record.Axis) binBody {
 	maps := trio(axis)
-	return binBody{stem: "peerA", img: img, maps: maps, scored: map[string]record.Map{"S": maps[1]}}
+	return binBody{stem: "peerA", img: img, scored: map[string]record.Map{"S": maps[1]}}
 }

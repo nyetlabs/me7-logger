@@ -10,24 +10,19 @@ if (is_file($notesFile)) {
 	}
 }
 
-// percent is a hit/total cell as a whole percent, "-", or blank.
-function percent(string $frac): string {
-	if ($frac === '-') {
-		return '-';
+// confPct is the leading percent of a worst-map grade, or null.
+function confPct(string $grade): ?float {
+	if (!preg_match('/^(\d+(?:\.\d+)?)%/', $grade, $m)) {
+		return null;
 	}
-	if (!preg_match('/^(\d+)\/(\d+)$/', $frac, $m) || $m[2] === '0') {
-		return '';
-	}
-	return round(100 * $m[1] / $m[2]).'%';
+	return (float)$m[1];
 }
 
-// lowConfidence is a scored hit/total under 95%. "-", blank, and a zero
-// denominator stay unmarked.
-function lowConfidence(string $frac): bool {
-	if (!preg_match('/^(\d+)\/(\d+)$/', $frac, $m) || $m[2] === '0') {
-		return false;
-	}
-	return ((int)$m[1] / (int)$m[2]) < 0.95;
+// lowConfidence is a scored worst-map grade under 95%. "-", blank, and a
+// missing percent stay unmarked.
+function lowConfidence(string $grade): bool {
+	$pct = confPct($grade);
+	return $pct !== null && $pct < 95;
 }
 
 function note(string $name, array $notes): array {
@@ -107,20 +102,9 @@ tr.group:first-child th { border-top: 0; padding-top: 0.6rem; }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
 .low { font-weight: 600; }
 </style>
+<p><strong>Autodetected map definitions may have errors.</strong></p>
 <p><a href="../">Parent directory</a></p>
 <h1>Map definitions for Bosch ME7 and related ECUs</h1>
-<?php
-$low = [];
-foreach ($rows as [$file, $name, $date, $cells, $count]) {
-	$cells = array_pad($cells, 10, '');
-	if (lowConfidence($cells[8])) {
-		$low[] = $name;
-	}
-}
-if ($low):
-?>
-<p>Confidence is under 95% for <?= htmlspecialchars(implode(', ', $low)) ?>. Check the maps against the image before writing.</p>
-<?php endif ?>
 <?php
 $cols = [
 	['image', 'Image', false],
@@ -158,7 +142,7 @@ $cols = [
 <td><?= htmlspecialchars($cells[$i]) ?></td>
 <?php endforeach ?>
 <td><?= htmlspecialchars($cells[9]) ?></td>
-<td class="num<?= lowConfidence($cells[8]) ? ' low' : '' ?>"><?= htmlspecialchars(percent($cells[8])) ?></td>
+<td class="num<?= lowConfidence($cells[8]) ? ' low' : '' ?>"><?= htmlspecialchars($cells[8]) ?></td>
 <td class="num"><?= $count === null ? '' : number_format($count) ?></td>
 <td class="num"><?= htmlspecialchars($date) ?></td>
 </tr>
@@ -210,22 +194,14 @@ $cols = [
 			return (order[val(a, k)] || 0) - (order[val(b, k)] || 0);
 		}
 		if (k === 'confidence') {
-			const ratio = function (s) {
-				const m = /^(\d+)\/(\d+)$/.exec(s);
-				if (!m) {
-					return [0, 0];
-				}
-				const hit = Number(m[1]);
-				const total = Number(m[2]);
-				return [total === 0 ? 0 : hit / total, hit];
+			const pct = function (s) {
+				const m = /^(\d+(?:\.\d+)?)%/.exec(s);
+				return m ? Number(m[1]) : -1;
 			};
-			const pa = ratio(val(a, 'confidence'));
-			const pb = ratio(val(b, 'confidence'));
-			if (pa[0] !== pb[0]) {
-				return pa[0] < pb[0] ? -1 : 1;
-			}
-			if (pa[1] !== pb[1]) {
-				return pa[1] < pb[1] ? -1 : 1;
+			const pa = pct(val(a, 'confidence'));
+			const pb = pct(val(b, 'confidence'));
+			if (pa !== pb) {
+				return pa < pb ? -1 : 1;
 			}
 			return 0;
 		}
@@ -327,8 +303,8 @@ $cols = [
 </ul>
 <h2>Confidence</h2>
 <ul>
-<li>How many located tuner bodies hold up (monotonic axes, peer agreement). Shown for <code>detected</code>, <code>matched</code>, <code>handmade</code>, and <code>verified</code> in the locate set.</li>
-<li><code>-</code> outside that set, and for <code>DAMOS</code>: those columns are not a locate score.</li>
+<li>The lowest located tuner map of at least 16 cells: its cell agreement with the worst peer. Shown for <code>detected</code>, <code>matched</code>, <code>handmade</code>, and <code>verified</code> in the locate set.</li>
+<li><code>-</code> outside that set, for <code>DAMOS</code>, and when no peer was compared.</li>
 <li>A scored Confidence under 95% is marked. Check those maps against the image before writing.</li>
 </ul>
 <h2>Inside a zip</h2>

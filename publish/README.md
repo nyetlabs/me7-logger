@@ -13,7 +13,8 @@ Each corpus definition (`defs/IMAGE.json`, a `corpus.tsv` row with `def` set) is
 one zip, `IMAGE-DATE.zip`. Images without a corpus `def` are not staged.
 
 `index.php` reads the zips and shows per-image columns (ECU, engine, code, year,
-gearbox, market), grouped by vehicle with sortable headers.
+gearbox, market), grouped by vehicle with sortable headers. The first line of
+the page warns that autodetected map definitions may have errors.
 
 - ECU column: corpus family. Engine, code, vehicle, gearbox, and market
   come from ecu-shape `vehicles.yaml` through `vehicles.json`. A `-0xxx`
@@ -24,8 +25,9 @@ gearbox, market), grouped by vehicle with sortable headers.
   cannot score.
 - Stage (parity set only): locate tuner tier 1, 2, 3-, 3, 3+ (open D is `-`).
   Outside that set, and for `DAMOS`, stage and confidence are `-`.
-- Confidence: locate body quality (page shows a whole percent after source).
-  Verified defs are not peer-compared. A scored Confidence under 95% is marked.
+- Confidence: lowest scored map of at least 16 cells, as a percent
+  (page shows that grade after source). Verified defs are not
+  peer-compared. No peer is `-`. A scored Confidence under 95% is marked.
 - `make stage` fails when a published image has no vehicle row.
 - KP, CSV, and XDF come from the JSON. Corrections go into the JSON, never the zip.
 - Apache serves the page instead of a directory listing.

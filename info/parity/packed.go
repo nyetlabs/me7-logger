@@ -20,9 +20,9 @@ type Packed struct {
 
 // GradePacked scores the tuner list against each published definition.
 // A name counts when that definition stores it. A curve or a map needs
-// an axis, including an ordinal one, and a one-cell constant counts
-// without one. A second copy of the same name still counts. The star
-// uses the definition's origin.
+// each listed axis, including an ordinal one, and each image axis ordered.
+// A one-cell constant counts without an axis. A second copy of the same
+// name still counts. The star uses the definition's origin.
 // Confidence reads those bodies from the image. A stem with no definition
 // is left out.
 func GradePacked(dir string, packed []Packed) ([]Image, error) {
@@ -76,9 +76,9 @@ func GradePacked(dir string, packed []Packed) ([]Image, error) {
 		byStem[h.stem] = h
 		blk := block[LayoutID(h.img)]
 		dims := publishedDims(h.maps, lists.dims)
-		scored := tunerMaps(lists.forBlock(blk), dims, h.maps, nil)
+		scored := tunerMaps(lists.forBlock(blk), dims, h.maps, nil, h.img)
 		gone := absent[blk]
-		tier := nameGrade(lists.tier, lists.byBlock[blk], lists.any, tierHit(scored, dims, gone))
+		tier := nameGrade(lists.tier, lists.byBlock[blk], lists.any, tierHit(scored, dims, gone, h.img))
 		out[i] = Image{
 			Name:       h.stem + ".bin",
 			Tier:       tier,
@@ -110,11 +110,11 @@ func GradePacked(dir string, packed []Packed) ([]Image, error) {
 				continue
 			}
 			peers = append(peers, binBody{
-				stem: stem, img: o.img, maps: o.maps, scored: tunerMaps(lists.tuner, lists.dims, o.maps, nil),
+				stem: stem, part: partOf(stem), img: o.img, scored: tunerMaps(lists.tuner, lists.dims, o.maps, nil, o.img),
 			})
 		}
 		var byName map[string]Conf
-		out[i].Confidence, byName = scoreConfidence(confTuner, publishedDims(h.maps, lists.dims), h.img, h.maps, nil, peers, h.prov != nil && h.prov.Verified)
+		out[i].Confidence, byName = scoreConfidence(confTuner, publishedDims(h.maps, lists.dims), h.img, partOf(h.stem), h.maps, nil, peers, h.prov != nil && h.prov.Verified)
 		out[i].ConfByName = byName
 	}
 	return out, nil

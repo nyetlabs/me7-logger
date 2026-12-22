@@ -31,7 +31,7 @@ An identical row is stored when its stamp digests differ. stamp.tool
 is not one of those digests, so a tool name or version does not count.
 Origin stays.
 With no NAME, every image is listed. A named row also prints
-handmade, open, and block.
+handmade, open, block, and confidence.
 
 Columns are status, tier, delta, and confidence.
 Status and delta marks are in docs/parity.md.
@@ -316,8 +316,9 @@ func cmdCorpus(args []string) error {
 		}
 		lines = append(lines, pubLine{
 			name: name, status: status, tier: tier, delta: delta,
-			hit: im.Confidence.Hit, total: im.Confidence.Total,
+			conf:  im.Confidence.Grade(),
 			notes: item.notes, open: im.Open, block: im.BlockOpen,
+			low:  parity.LowLines(im.ConfByName),
 			lint: lintText,
 		})
 	}
@@ -415,11 +416,11 @@ type pubItem struct {
 }
 
 type pubLine struct {
-	name, status, tier, delta string
-	hit, total                int
-	notes                     []coverNote
-	open, block               []parity.OpenName
-	lint                      string
+	name, status, tier, delta, conf string
+	notes                           []coverNote
+	open, block                     []parity.OpenName
+	low                             []string
+	lint                            string
 }
 
 var zipStem = regexp.MustCompile(`^(.+)-[0-9]{8}\.zip$`)
@@ -497,7 +498,7 @@ func printGrades(rep *parity.Report, want map[string]bool) error {
 		if len(want) > 0 && !want[name] {
 			continue
 		}
-		fmt.Printf("%s\t%s\t%d/%d\t%s\n", name, parity.StageLabel(im.Tier), im.Confidence.Hit, im.Confidence.Total, parity.SourceClass(im.Provenance))
+		fmt.Printf("%s\t%s\t%s\t%s\n", name, parity.StageLabel(im.Tier), im.Confidence.Grade(), parity.SourceClass(im.Provenance))
 	}
 	return nil
 }
@@ -505,23 +506,17 @@ func printGrades(rep *parity.Report, want map[string]bool) error {
 func printPublish(lines []pubLine) {
 	nameW, statusW, deltaW := len("name"), len("status"), len("delta")
 	confW := len("confidence")
-	confs := make([]string, len(lines))
-	for i, ln := range lines {
+	for _, ln := range lines {
 		nameW = max(nameW, len(ln.name))
 		statusW = max(statusW, len(ln.status))
 		deltaW = max(deltaW, len(ln.delta))
-		if ln.total < 0 {
-			confs[i] = "-"
-		} else {
-			confs[i] = fmt.Sprintf("%d/%d", ln.hit, ln.total)
-		}
-		confW = max(confW, len(confs[i]))
+		confW = max(confW, len(ln.conf))
 	}
 	fmt.Printf("%-*s  %-*s  %-4s  %-*s  %*s\n",
 		nameW, "name", statusW, "status", "tier", deltaW, "delta", confW, "confidence")
-	for i, ln := range lines {
+	for _, ln := range lines {
 		fmt.Printf("%-*s  %-*s  %-4s  %-*s  %*s\n",
-			nameW, ln.name, statusW, ln.status, ln.tier, deltaW, ln.delta, confW, confs[i])
+			nameW, ln.name, statusW, ln.status, ln.tier, deltaW, ln.delta, confW, ln.conf)
 	}
 }
 
@@ -529,7 +524,7 @@ func printPublish(lines []pubLine) {
 // the lint findings on the definition that would be stored.
 func printDetail(lines []pubLine) {
 	for _, ln := range lines {
-		if len(ln.notes) == 0 && len(ln.open) == 0 && len(ln.block) == 0 && ln.lint == "" {
+		if len(ln.notes) == 0 && len(ln.open) == 0 && len(ln.block) == 0 && len(ln.low) == 0 && ln.lint == "" {
 			continue
 		}
 		fmt.Printf("\n%s\n", ln.name)
@@ -551,6 +546,12 @@ func printDetail(lines []pubLine) {
 				fmt.Printf("  %s\n", openLine(n))
 			}
 		}
+		if len(ln.low) > 0 {
+			fmt.Println("confidence")
+			for _, n := range ln.low {
+				fmt.Printf("  %s\n", n)
+			}
+		}
 		if ln.lint != "" {
 			fmt.Println("lint")
 			fmt.Print(ln.lint)
@@ -568,20 +569,19 @@ func openLine(n parity.OpenName) string {
 
 // gateReason is empty when the image may be submitted, or when origin
 // handmade or detected still has to pass coverAll. A DAMOS or A2L file is
-// canonical: locate confidence and an open map grade do not hold it, and
-// the confidence column can stay 0/0. Hard fails are a turned non-zero
-// axis (axis NAME) or an unreadable body (body NAME). Soft low confidence
-// (shape, all-zero axis, zero body, peer miss) still uses the Hit/Total
-// gate. Grade "-" passes only for handmade. An unset origin does not.
-func gateReason(tier string, conf parity.Fraction, byName map[string]parity.Conf, hasDef bool, origin string) string {
+// canonical: locate confidence and an open map grade do not hold it.
+// A hard fail is an unreadable body (body NAME). The worst map under 95%
+// holds the file. Confidence "-" does not. Grade "-" passes only for
+// handmade. An unset origin does not.
+func gateReason(tier string, conf parity.FileConf, byName map[string]parity.Conf, hasDef bool, origin string) string {
 	if hasDef && (origin == "damos" || origin == "a2l") {
 		return "origin " + origin
 	}
 	if status := hardConf(byName); status != "" {
 		return status
 	}
-	if conf.Total == 0 || conf.Hit*2 <= conf.Total {
-		return fmt.Sprintf("confidence %d/%d", conf.Hit, conf.Total)
+	if conf.UnderMark() {
+		return "confidence " + conf.Grade()
 	}
 	if hasDef && origin != "handmade" && origin != "detected" {
 		if origin == "" {
@@ -602,14 +602,11 @@ func gateReason(tier string, conf parity.Fraction, byName map[string]parity.Conf
 	return "grade " + tier
 }
 
-// hardConf is "axis NAME" or "body NAME" for the first hard tuner fail.
-// Axis is checked before body. Soft reasons (shape, axis-zeros, zeros,
-// peer-*) are not hard.
+// hardConf is "body NAME" for the first unreadable tuner body.
+// Soft reasons (zeros, peer-*) are not hard.
 func hardConf(byName map[string]parity.Conf) string {
-	for _, reason := range []string{"axis", "body"} {
-		if name := hardReason(byName, reason); name != "" {
-			return reason + " " + name
-		}
+	if name := hardReason(byName, "body"); name != "" {
+		return "body " + name
 	}
 	return ""
 }
@@ -1417,7 +1414,7 @@ func placeholderDefs(dir string, lines []pubLine) (placeholderExtra, error) {
 			continue
 		}
 		out.lines = append(out.lines, pubLine{
-			name: stem, status: "keys", tier: "-", delta: fmt.Sprintf("key %d", n), total: -1,
+			name: stem, status: "keys", tier: "-", delta: fmt.Sprintf("key %d", n), conf: "-",
 		})
 		out.items = append(out.items, pubItem{
 			name: stem, merged: clearedCopy(m), keepOrigin: true,

@@ -10,38 +10,82 @@ import (
 
 	"gopkg.in/yaml.v3"
 
+	"go.nyet.org/me7-logger/config"
 	"go.nyet.org/me7-logger/info/opcode"
 	"go.nyet.org/me7-logger/record"
 )
 
-const largeBody = 16
-
-// nearCells is the smallest difference a large body may have.
-// nearPercent is the extra room on a bigger map, as a percent of its cells.
-const (
-	nearCells   = 2
-	nearPercent = 3
-)
+// markPct is the agreement a scored map must reach. The publish page
+// marks a file whose worst map is under this percent.
+const markPct = 95
 
 // Conf is one tuner's body-confidence grade and a short reason.
 // Reason is a fixed token, or a peer token plus stem and cell detail.
+// Pct is the cell agreement with the worst peer, 0 to 100.
+// Scored is false when no peer has the name: the percent is undefined.
+// Cells is the body length used for that percent.
 type Conf struct {
-	High   bool
 	Reason string
+	Pct    float64
+	Scored bool
+	Cells  int
 }
 
-// Comment is the needle plus a low-confidence phrase. High confidence is the needle.
-func (c Conf) Comment(needle string) string {
-	return JoinComment(needle, c, nil)
+// FileConf is the lowest map agreement on one image.
+// Scored is false when no map had a peer to compare.
+type FileConf struct {
+	Pct    float64
+	Scored bool
 }
 
-// JoinComment is Comment plus gap notes. A previous result is not doubled.
+// Grade is the worst-map percent, or "-" when no map was scored.
+func (f FileConf) Grade() string {
+	if !f.Scored {
+		return "-"
+	}
+	return fmt.Sprintf("%.1f%%", f.Pct)
+}
+
+// UnderMark is true when a scored worst map is under 95%.
+// An undefined score does not hold the file.
+func (f FileConf) UnderMark() bool {
+	return f.Scored && f.Pct < markPct
+}
+
+// Line is the named-report line for one scored map.
+func (c Conf) Line(name string) string {
+	return fmt.Sprintf("%5.1f%% %s  %s", c.Pct, name, lowPhrase(c.Reason))
+}
+
+// LowLines is the under-95% maps, sorted by name.
+func LowLines(byName map[string]Conf) []string {
+	var names []string
+	for n, c := range byName {
+		if c.UnderMark() {
+			names = append(names, n)
+		}
+	}
+	sort.Strings(names)
+	out := make([]string, len(names))
+	for i, n := range names {
+		out[i] = byName[n].Line(n)
+	}
+	return out
+}
+
+// UnderMark is true when this map's agreement is under 95%.
+func (c Conf) UnderMark() bool {
+	return c.Scored && c.Pct < markPct
+}
+
+// JoinComment is the needle plus a low-confidence phrase and gap notes.
+// High confidence keeps the needle. A previous result is not doubled.
 func JoinComment(needle string, c Conf, gaps []string) string {
 	parts := strings.Split(baseComment(needle), ": ")
 	if parts[0] == "" {
 		parts = nil
 	}
-	if !c.High && c.Reason != "" {
+	if c.UnderMark() && c.Reason != "" {
 		if p := lowPhrase(c.Reason); p != "" {
 			parts = append(parts, p)
 		}
@@ -61,19 +105,12 @@ func baseComment(s string) string {
 func isNote(s string) bool {
 	return strings.HasPrefix(s, "missing ") || strings.HasPrefix(s, "no ") ||
 		strings.HasPrefix(s, "zero body") || strings.HasPrefix(s, "differs from ") ||
-		strings.HasPrefix(s, "close to ") || strings.HasPrefix(s, "cannot compare ") ||
-		strings.HasPrefix(s, "neighbors differ ") ||
+		strings.HasPrefix(s, "cannot compare ") ||
 		s == "axis not monotonic" || s == "all zeros" || s == "body unreadable"
 }
 
 func lowPhrase(reason string) string {
 	switch reason {
-	case "axis":
-		return "axis not monotonic"
-	case "axis-zeros":
-		return "all zeros"
-	case "shape":
-		return "missing row or column axis"
 	case "body":
 		return "body unreadable"
 	case "zeros":
@@ -87,12 +124,6 @@ func lowPhrase(reason string) string {
 			return fmt.Sprintf("differs from %s by %d/%d cells", stem, n, m)
 		}
 		return "cannot compare body to " + rest
-	}
-	if rest, ok := strings.CutPrefix(reason, "peer-neighbor "); ok {
-		if n, m, stem, ok := splitPeerDetail(rest); ok {
-			return fmt.Sprintf("close to %s (%d/%d) but neighbors differ", stem, n, m)
-		}
-		return "neighbors differ vs " + rest
 	}
 	return reason
 }
@@ -114,51 +145,49 @@ func splitPeerDetail(s string) (diff, cells int, stem string, ok bool) {
 }
 
 // scoreConfidence judges the body of each name the locator already scored.
-// The denominator is that matched set. A name the locator missed is not in it.
-// High means the body bytes hold up. A shared axis does not change that.
-// A verified definition skips the peer comparison: a sibling calibration
-// may differ. byName has one entry per scored name.
-func scoreConfidence(tuner []string, dims map[string]int, img []byte, maps []record.Map, rows []refRow, peers []binBody, verified bool) (Fraction, map[string]Conf) {
-	scored := tunerMaps(tuner, dims, maps, rows)
+// A name the locator missed is not in the result. The file score is the
+// lowest map agreement. A verified definition skips the peer comparison:
+// a sibling calibration may differ. byName has one entry per scored name.
+func scoreConfidence(tuner []string, dims map[string]int, img []byte, part string, maps []record.Map, rows []refRow, peers []binBody, verified bool) (FileConf, map[string]Conf) {
+	scored := tunerMaps(tuner, dims, maps, rows, img)
 	byName := make(map[string]Conf, len(scored))
-	high := 0
 	for _, n := range tuner {
 		m, ok := scored[n]
 		if !ok {
 			continue
 		}
-		c, known := dims[n]
-		if !known {
-			c = -1
+		pct, reason := confident(img, part, m, peers, verified)
+		scoredMap := reason != "no-peer"
+		cells := 0
+		if scoredMap {
+			cells, _, _, _ = bodyOf(img, part, m)
 		}
-		ok, reason := plausible(img, m, c)
-		if ok {
-			ok, reason = confident(img, maps, m, peers, verified)
-		}
-		byName[n] = Conf{High: ok, Reason: reason}
-		if ok {
-			high++
-		}
+		byName[n] = Conf{Reason: reason, Pct: pct, Scored: scoredMap, Cells: cells}
 	}
-	return Fraction{high, len(scored)}, byName
+	return worstOf(byName), byName
 }
 
-// plausible needs no peer. A map listed with two axes needs a row and a
-// column count, an image axis rises or falls without a turn, and a byte body
-// whose every other byte is closer than its neighbors is a word table.
-func plausible(img []byte, m record.Map, axes int) (bool, string) {
-	if axes == 2 && (m.Rows == 0 && m.Y == nil || m.Cols == 0 && m.X == nil) {
-		return false, "shape"
-	}
-	for _, a := range []*record.Axis{m.X, m.Y} {
-		if a == nil {
+// largeBody is the shortest map that sets the file score. A shorter map is
+// still listed on a named report.
+const largeBody = 16
+
+func worstOf(byName map[string]Conf) FileConf {
+	var large, rest FileConf
+	for _, c := range byName {
+		if !c.Scored {
 			continue
 		}
-		if reason := axisFail(img, a); reason != "" {
-			return false, reason
+		if !rest.Scored || c.Pct < rest.Pct {
+			rest = FileConf{Pct: c.Pct, Scored: true}
+		}
+		if c.Cells >= largeBody && (!large.Scored || c.Pct < large.Pct) {
+			large = FileConf{Pct: c.Pct, Scored: true}
 		}
 	}
-	return true, ""
+	if large.Scored {
+		return large
+	}
+	return rest
 }
 
 // axisFail is empty when the axis is ordered, "axis-zeros" when the
@@ -207,109 +236,61 @@ func monotonic(v []int) bool {
 
 type binBody struct {
 	stem   string
+	part   string
 	img    []byte
-	maps   []record.Map
 	scored map[string]record.Map
 }
 
-func confident(img []byte, maps []record.Map, m record.Map, peers []binBody, verified bool) (bool, string) {
-	cells, _, raw, ok := bodyOf(img, m)
+// confident is the cell agreement of one map, 0 to 100, and the reason.
+// Every peer that has the name is compared. The worst peer sets the percent.
+func confident(img []byte, part string, m record.Map, peers []binBody, verified bool) (float64, string) {
+	cells, _, raw, ok := bodyOf(img, part, m)
 	if !ok {
-		return false, "body"
+		return 0, "body"
 	}
 	// The empty-body rule is for more than one cell of zeros.
 	if cells > 1 && allZero(raw) {
 		return zerosMatch(m, raw, peers)
 	}
 	if verified {
-		return true, "verified"
+		return 100, "verified"
 	}
-	if cells < largeBody {
-		return true, "short"
-	}
-	var stems []string
-	nearReason := ""
+	worstDiff, worstCells := 0, cells
+	worstReason := ""
+	compared := 0
 	for _, p := range peers {
 		other, ok := p.scored[m.Name]
 		if !ok {
 			continue
 		}
-		ok, reason := bodiesMatch(img, maps, m, p.img, p.maps, other, p.stem)
+		diff, n, ok := diffCells(img, part, m, p.img, p.part, other)
 		if !ok {
-			return false, reason
+			return 0, "peer-diff " + p.stem
 		}
-		stems = append(stems, p.stem)
-		if strings.HasPrefix(reason, "peer-near") {
-			nearReason = reason
+		compared++
+		if worstReason == "" || diff*worstCells > worstDiff*n {
+			worstDiff, worstCells = diff, n
+			worstReason = fmt.Sprintf("peer-diff %d/%d %s", diff, n, p.stem)
+			if diff == 0 {
+				worstReason = "peer-same " + p.stem
+			}
 		}
 	}
-	if len(stems) == 0 {
-		return true, "no-peer"
+	if compared == 0 {
+		return 0, "no-peer"
 	}
-	if nearReason != "" {
-		return true, nearReason
-	}
-	return true, "peer-same " + strings.Join(stems, ",")
+	return 100 * float64(worstCells-worstDiff) / float64(worstCells), worstReason
 }
 
-func bodiesMatch(img []byte, maps []record.Map, m record.Map, pimg []byte, pmaps []record.Map, other record.Map, stem string) (bool, string) {
-	diff, cells, ok := diffCells(img, m, pimg, other)
-	if !ok {
-		return false, "peer-diff " + stem
+func diffCells(img []byte, part string, a record.Map, pimg []byte, ppart string, b record.Map) (diff, cells int, ok bool) {
+	ac, aw, ar, aok := bodyOf(img, part, a)
+	bc, bw, br, bok := bodyOf(pimg, ppart, b)
+	// Same cell count and disagreeing widths: one side took the 8-bit default.
+	if aok && bok && ac == bc && aw != bw {
+		a.Bits, b.Bits = 16, 16
+		ac, aw, ar, aok = bodyOf(img, part, a)
+		bc, bw, br, bok = bodyOf(pimg, ppart, b)
 	}
-	detail := fmt.Sprintf("%d/%d %s", diff, cells, stem)
-	if diff == 0 {
-		return true, "peer-same " + stem
-	}
-	if !nearDiff(diff, cells) {
-		return false, "peer-diff " + detail
-	}
-	if !neighborsMatch(img, maps, m, pimg, pmaps) {
-		return false, "peer-neighbor " + detail
-	}
-	return true, "peer-near " + detail
-}
-
-// nearDiff is a large body whose cells are close: two cells, or 3% of the body.
-func nearDiff(diff, cells int) bool {
-	if cells < largeBody {
-		return false
-	}
-	if diff <= nearCells {
-		return true
-	}
-	return diff*100 <= cells*nearPercent
-}
-
-func neighborsMatch(img []byte, maps []record.Map, m record.Map, pimg []byte, pmaps []record.Map) bool {
-	prev, next, hasPrev, hasNext := adjacent(maps, m)
-	if !hasPrev && !hasNext {
-		return false
-	}
-	if hasPrev && !neighborOK(img, prev, pimg, pmaps) {
-		return false
-	}
-	if hasNext && !neighborOK(img, next, pimg, pmaps) {
-		return false
-	}
-	return true
-}
-
-func neighborOK(img []byte, n record.Map, pimg []byte, pmaps []record.Map) bool {
-	other, ok := soleMap(pmaps, n.Name)
-	if !ok {
-		return false
-	}
-	diff, cells, ok := diffCells(img, n, pimg, other)
-	if !ok {
-		return false
-	}
-	return diff == 0 || nearDiff(diff, cells)
-}
-
-func diffCells(img []byte, a record.Map, pimg []byte, b record.Map) (diff, cells int, ok bool) {
-	ac, aw, ar, aok := bodyOf(img, a)
-	bc, bw, br, bok := bodyOf(pimg, b)
 	if !aok || !bok || ac != bc || aw != bw || len(ar) != len(br) {
 		return 0, 0, false
 	}
@@ -323,77 +304,46 @@ func diffCells(img []byte, a record.Map, pimg []byte, b record.Map) (diff, cells
 	return n, ac, true
 }
 
-func adjacent(maps []record.Map, m record.Map) (prev, next record.Map, hasPrev, hasNext bool) {
-	list := namedMaps(maps)
-	off := opcode.FileOffset(m.Addr)
-	idx := -1
-	for i, p := range list {
-		if p.Name == m.Name && opcode.FileOffset(p.Addr) == off {
-			idx = i
-			break
-		}
-	}
-	if idx < 0 {
-		return record.Map{}, record.Map{}, false, false
-	}
-	if idx > 0 {
-		prev, hasPrev = list[idx-1], true
-	}
-	if idx+1 < len(list) {
-		next, hasNext = list[idx+1], true
-	}
-	return prev, next, hasPrev, hasNext
-}
-
-func namedMaps(maps []record.Map) []record.Map {
-	out := make([]record.Map, 0, len(maps))
-	for _, m := range maps {
-		if m.Name != "" {
-			out = append(out, m)
-		}
-	}
-	sort.SliceStable(out, func(i, j int) bool {
-		return opcode.FileOffset(out[i].Addr) < opcode.FileOffset(out[j].Addr)
-	})
-	return out
-}
-
-func soleMap(maps []record.Map, name string) (record.Map, bool) {
-	var found record.Map
-	n := 0
-	for _, m := range maps {
-		if m.Name != name {
-			continue
-		}
-		n++
-		found = m
-	}
-	if n != 1 {
-		return record.Map{}, false
-	}
-	return found, true
-}
-
-func bodyOf(img []byte, m record.Map) (cells, width int, raw []byte, ok bool) {
-	width = m.Bits
+// sized is the locator shape, filled from config.Storage when a count or
+// width was left at 0.
+func sized(part string, m record.Map) (rows, cols, width int) {
+	rows, cols, width = m.Rows, m.Cols, m.Bits
+	cell, known := config.Storage(m.Name, part)
 	if width != 8 && width != 16 {
-		width = 8
+		if known && (cell.Bits == 8 || cell.Bits == 16) {
+			width = cell.Bits
+		} else {
+			width = 8
+		}
 	}
+	if known {
+		if rows == 0 && (cols == 0 || cell.Cols == 0 || cols == cell.Cols) {
+			rows = cell.Rows
+		}
+		if cols == 0 && (rows == 0 || cell.Rows == 0 || rows == cell.Rows) {
+			cols = cell.Cols
+		}
+	}
+	return rows, cols, width
+}
+
+func bodyOf(img []byte, part string, m record.Map) (cells, width int, raw []byte, ok bool) {
+	rows, cols, width := sized(part, m)
 	switch {
-	case m.Rows == 0 && m.Cols == 0 && m.X != nil && m.Y != nil && m.X.Count > 0 && m.Y.Count > 0:
+	case rows == 0 && cols == 0 && m.X != nil && m.Y != nil && m.X.Count > 0 && m.Y.Count > 0:
 		cells = m.X.Count * m.Y.Count
-	case m.Rows == 0 && m.Cols == 0 && m.X != nil && m.X.Count > 0:
+	case rows == 0 && cols == 0 && m.X != nil && m.X.Count > 0:
 		cells = m.X.Count
-	case m.Rows == 0 && m.Cols == 0 && m.Y != nil && m.Y.Count > 0:
+	case rows == 0 && cols == 0 && m.Y != nil && m.Y.Count > 0:
 		cells = m.Y.Count
-	case m.Rows == 0 && m.Cols == 0:
+	case rows == 0 && cols == 0:
 		cells = 1
-	case m.Rows == 0:
-		cells = m.Cols
-	case m.Cols == 0:
-		cells = m.Rows
+	case rows == 0:
+		cells = cols
+	case cols == 0:
+		cells = rows
 	default:
-		cells = m.Rows * m.Cols
+		cells = rows * cols
 	}
 	n := cells * width / 8
 	off := int(opcode.FileOffset(m.Addr))
@@ -413,32 +363,28 @@ func allZero(b []byte) bool {
 }
 
 // zerosMatch is high when every sibling that has this name is zero too.
-// A body with no sibling stays low.
-func zerosMatch(m record.Map, raw []byte, peers []binBody) (bool, string) {
-	if len(peers) == 0 {
-		return false, "zeros"
-	}
+// A body with no sibling is undefined.
+func zerosMatch(m record.Map, raw []byte, peers []binBody) (float64, string) {
 	var stems []string
 	for _, p := range peers {
 		other, ok := p.scored[m.Name]
 		if !ok {
 			continue
 		}
-		_, _, praw, pok := bodyOf(p.img, other)
+		_, _, praw, pok := bodyOf(p.img, p.part, other)
 		if !pok || len(praw) != len(raw) || !allZero(praw) {
-			return false, "zeros " + p.stem
+			return 0, "zeros " + p.stem
 		}
 		stems = append(stems, p.stem)
 	}
 	if len(stems) == 0 {
-		return false, "zeros"
+		return 0, "no-peer"
 	}
-	return true, "peer-same " + strings.Join(stems, ",")
+	return 100, "peer-same " + strings.Join(stems, ",")
 }
 
-func tunerMaps(want []string, dims map[string]int, maps []record.Map, rows []refRow) map[string]record.Map {
+func tunerMaps(want []string, dims map[string]int, maps []record.Map, rows []refRow, img []byte) map[string]record.Map {
 	addrs := map[string]map[uint32]record.Map{}
-	axis := map[string]map[uint32]struct{}{}
 	for _, m := range maps {
 		if m.Name == "" {
 			continue
@@ -446,11 +392,9 @@ func tunerMaps(want []string, dims map[string]int, maps []record.Map, rows []ref
 		off := opcode.FileOffset(m.Addr)
 		if addrs[m.Name] == nil {
 			addrs[m.Name] = map[uint32]record.Map{}
-			axis[m.Name] = map[uint32]struct{}{}
 		}
-		addrs[m.Name][off] = m
-		if mapAxis(m) {
-			axis[m.Name][off] = struct{}{}
+		if prev, ok := addrs[m.Name][off]; !ok || mapAxis(m) || !mapAxis(prev) {
+			addrs[m.Name][off] = m
 		}
 	}
 	out := map[string]record.Map{}
@@ -458,17 +402,40 @@ func tunerMaps(want []string, dims map[string]int, maps []record.Map, rows []ref
 		if len(addrs[n]) != 1 {
 			continue
 		}
-		for off, m := range addrs[n] {
-			c, known := dims[n]
-			if _, ok := axis[n][off]; !ok && !(known && c == 0) {
-				continue
-			}
-			if referenceHit(m, rows) {
+		for _, m := range addrs[n] {
+			if detected(m, dims, n, img) && referenceHit(m, rows) {
 				out[n] = m
 			}
 		}
 	}
 	return out
+}
+
+// detected is a tuner hit: one address, each listed axis set, and each
+// image axis ordered. A scalar needs only the address. A turned or
+// missing axis is a miss, the same as a locator miss.
+func detected(m record.Map, dims map[string]int, name string, img []byte) bool {
+	c, known := dims[name]
+	if known && c == 0 {
+		return true
+	}
+	if known {
+		if !axesReady(m, dims, name) {
+			return false
+		}
+	} else if !mapAxis(m) {
+		return false
+	}
+	return img == nil || orderedAxes(img, m)
+}
+
+func orderedAxes(img []byte, m record.Map) bool {
+	for _, a := range []*record.Axis{m.X, m.Y} {
+		if a != nil && axisFail(img, a) != "" {
+			return false
+		}
+	}
+	return true
 }
 
 func loadDatasets(dir string) (map[string][]string, error) {
@@ -499,7 +466,7 @@ func loadDatasets(dir string) (map[string][]string, error) {
 }
 
 // loadConfidenceSkip reads testdata/parity/confidence.yaml.
-// A missing file leaves every scored name in the confidence denominator.
+// A missing file leaves every scored name in the confidence score.
 func loadConfidenceSkip(dir string) (map[string]struct{}, error) {
 	b, err := os.ReadFile(filepath.Join(dir, "confidence.yaml"))
 	if os.IsNotExist(err) {

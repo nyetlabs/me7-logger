@@ -124,8 +124,11 @@ func TestScoreTunerAxisMatchesReference(t *testing.T) {
 		t.Fatal(axes)
 	}
 	maps[0].Y = nil
+	if got := scoreTuner([]string{"KFZW"}, dims, maps, nil); got.Hit != 0 {
+		t.Fatal(got)
+	}
 	_, axes = tunerScore([]string{"KFZW"}, dims, maps, nil)
-	if axes.Hit != 1 || axes.Total != 2 {
+	if axes.Hit != 0 || axes.Total != 0 {
 		t.Fatal(axes)
 	}
 	other := []refRow{{name: "OTHER", addr: 0x10}}
@@ -191,7 +194,7 @@ func TestRunLayout(t *testing.T) {
 		switch name {
 		case "a.bin":
 			return []record.Item{{Name: "nmot", Addr: 0xF878, Size: 1}, {Name: "ti_avg", Addr: 0x10, Size: 2}},
-				[]record.Map{{Name: "KFZW", Addr: needleBase + 0x10, X: &record.Axis{Addr: needleBase + 0x11, Count: 8, Bits: 8}}}, nil
+				[]record.Map{{Name: "KFZW", Addr: needleBase + 0x10, X: &record.Axis{Addr: needleBase + 0x11, Count: 8, Bits: 8}, Y: &record.Axis{Addr: needleBase + 0x19, Count: 6, Bits: 8}}}, nil
 		case "b.bin":
 			return []record.Item{{Name: "nmot", Addr: 0xF900, Size: 1}, {Name: "wkrdy", Addr: 1, Size: 1}},
 				[]record.Map{{Name: "KFZW", Addr: needleBase + 0x99}}, nil
@@ -245,7 +248,7 @@ func TestReportText(t *testing.T) {
 		Tuner: []Image{
 			{
 				Name: "a.bin", Fraction: Fraction{1, 2}, Tier: "S",
-				Axis: Fraction{1, 2}, Confidence: Fraction{1, 1}, Block: Fraction{3, 40},
+				Axis: Fraction{1, 2}, Confidence: FileConf{Pct: 100, Scored: true}, Block: Fraction{3, 40},
 			},
 			{Name: "bb.bin", Fraction: Fraction{0, 2}, NoDef: true},
 		},
@@ -259,9 +262,9 @@ func TestReportText(t *testing.T) {
 		"  a           1/2   50.0%  A+    2/10   20.0%\n" +
 		"  b                     -  D     1/10   10.0%\n" +
 		"\n" +
-		"maps                       tier         axis   confidence         block\n" +
-		"  a           1/2   50.0%  S     1/2   50.0%  1/1  100.0%  3/40    7.5%\n" +
-		"  bb          0/2    0.0%  *     0/0    0.0%                           \n" +
+		"maps                       tier         axis  confidence         block\n" +
+		"  a           1/2   50.0%  S     1/2   50.0%      100.0%  3/40    7.5%\n" +
+		"  bb          0/2    0.0%  *     0/0    0.0%           -              \n" +
 		"\n" +
 		"xdf damos                         axis\n" +
 		"  a           0/3    0.0%  1/4   25.0%\n" +
@@ -283,6 +286,11 @@ func TestDetail(t *testing.T) {
 				Name: "8D0907551H-0003.bin", Fraction: Fraction{1, 3}, Tier: "D",
 				Open:      []OpenName{{Name: "LAMFA", Tier: "D"}, {Name: "NFS2M", Tier: "C", By: "NFSM"}, {Name: "KFZW", Tier: "C", Absent: true}},
 				BlockOpen: []OpenName{{Name: "KFLDRQ1", Absent: true}},
+				ConfByName: map[string]Conf{
+					"KFLDIMX": {Pct: 50, Reason: "peer-diff 8/16 peerA", Scored: true},
+					"KFZW":    {Pct: 100, Reason: "peer-same peerA", Scored: true},
+					"LAMFA":   {Pct: 87.5, Reason: "peer-diff 2/16 peerA", Scored: true},
+				},
 			},
 			{Name: "8D0907551L-0001.bin", Fraction: Fraction{3, 3}, Tier: "S"},
 		},
@@ -292,7 +300,7 @@ func TestDetail(t *testing.T) {
 	if strings.Contains(got, "8D0907551L") || strings.Contains(got, "handmade xdf disagrees") {
 		t.Fatalf("other image leaked\n%s", got)
 	}
-	for _, want := range []string{"8D0907551H-0003", "open\n", "  D    LAMFA\n", "  C    NFS2M  met by NFSM\n", "  C    KFZW  absent\n", "block\n", "  -    KFLDRQ1  absent\n"} {
+	for _, want := range []string{"8D0907551H-0003", "open\n", "  D    LAMFA\n", "  C    NFS2M  met by NFSM\n", "  C    KFZW  absent\n", "block\n", "  -    KFLDRQ1  absent\n", "confidence\n", "  50.0% KFLDIMX  differs from peerA by 8/16 cells\n", "  87.5% LAMFA  differs from peerA by 2/16 cells\n"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q\n%s", want, got)
 		}
@@ -300,6 +308,9 @@ func TestDetail(t *testing.T) {
 	both := rep.Detail([]string{"8D0907551H-0003", "8D0907551L-0001"})
 	if !strings.Contains(both, "8D0907551H-0003  D    LAMFA") || !strings.Contains(both, "handmade xdf disagrees") {
 		t.Fatalf("both\n%s", both)
+	}
+	if strings.Contains(got, "KFZW  peer-same") || strings.Contains(got, "100.0% KFZW") {
+		t.Fatalf("high map listed\n%s", got)
 	}
 }
 
@@ -319,7 +330,7 @@ func TestOpenMetBy(t *testing.T) {
 	absent := map[string]bool{"KFZW2_0_A": true}
 	got := openNames([]string{"NFS2M", "KFPED_0_A", "KFPED_1_A", "NLL2M", "NLLM", "LAMFA", "KFZW2_0_A"},
 		map[string]string{"NFS2M": "C", "KFPED_0_A": "S", "KFPED_1_A": "S", "NLL2M": "S", "NLLM": "C", "LAMFA": "D", "KFZW2_0_A": "D"},
-		scored, absent, families, nil)
+		scored, absent, families, nil, nil)
 	by := map[string]OpenName{}
 	for _, n := range got {
 		by[n.Name] = n
@@ -349,31 +360,42 @@ func TestTierNeedsEveryAxis(t *testing.T) {
 		"MAP":   {Name: "MAP", Unit: "x", X: x},
 		"CURVE": {Name: "CURVE", Unit: "x", X: x},
 	}
-	if got := nameGrade(tierOf, nil, nil, tierHit(partial, dims, nil)); got != "-" {
+	if got := nameGrade(tierOf, nil, nil, tierHit(partial, dims, nil, nil)); got != "-" {
 		t.Fatalf("map missing a row axis: %s", got)
 	}
 	full := map[string]record.Map{
 		"MAP":   {Name: "MAP", Unit: "x", X: x, Y: &record.Axis{Count: 6}},
 		"CURVE": {Name: "CURVE", Unit: "x", X: x},
 	}
-	if got := nameGrade(tierOf, nil, nil, tierHit(full, dims, nil)); got != "C" {
+	if got := nameGrade(tierOf, nil, nil, tierHit(full, dims, nil, nil)); got != "C" {
 		t.Fatalf("ordinal row axis: %s", got)
 	}
-	got := openNames([]string{"MAP", "CURVE"}, tierOf, partial, nil, nil, dims)
+	got := openNames([]string{"MAP", "CURVE"}, tierOf, partial, nil, nil, dims, nil)
 	if len(got) != 1 || got[0].Name != "MAP" || got[0].Note() != "  axis" {
 		t.Fatalf("open %+v", got)
 	}
 	raw := map[string]record.Map{"CURVE": {Name: "CURVE", X: x}}
-	if got := nameGrade(tierOf, nil, nil, tierHit(raw, dims, nil)); got != "-" {
+	if got := nameGrade(tierOf, nil, nil, tierHit(raw, dims, nil, nil)); got != "-" {
 		t.Fatalf("curve with no scale: %s", got)
 	}
-	open := openNames([]string{"CURVE"}, tierOf, raw, nil, nil, dims)
+	open := openNames([]string{"CURVE"}, tierOf, raw, nil, nil, dims, nil)
 	if len(open) != 1 || open[0].Note() != "  scale" {
 		t.Fatalf("scale open %+v", open)
 	}
 	wide := record.Map{Name: "KFMIOP", X: x, Y: &record.Axis{Addr: 0x20, Unit: "y"}}
 	if !scaled(wide) {
 		t.Fatal("unset cell width")
+	}
+	img := []byte{1, 3, 2, 4}
+	turned := map[string]record.Map{
+		"MAP":   {Name: "MAP", Addr: needleBase, Unit: "x", X: &record.Axis{Addr: needleBase, Count: 4, Bits: 8, Unit: "x"}, Y: &record.Axis{Count: 6}},
+		"CURVE": {Name: "CURVE", Unit: "x", X: x},
+	}
+	if got := nameGrade(tierOf, nil, nil, tierHit(turned, dims, nil, img)); got != "-" {
+		t.Fatalf("turned axis: %s", got)
+	}
+	if _, ok := tunerMaps([]string{"MAP"}, dims, []record.Map{turned["MAP"]}, nil, img)["MAP"]; ok {
+		t.Fatal("turned axis counted as a hit")
 	}
 	if !scaled(record.Map{Name: "CWLAMFAW", Bits: 8}) {
 		t.Fatal("codeword")

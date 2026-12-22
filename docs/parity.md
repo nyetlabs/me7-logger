@@ -16,9 +16,10 @@ their own ORI bin.
 
 ## Report
 
-Each score is hits/total and a percent. No arguments: every image.
+Each maps, axis, and measurement score is hits/total and a percent. Confidence is the lowest map of at least 16 cells, or `-` when no peer was compared. No arguments: every image.
 `me7parity report NAME` limits the report, lists misses under open and block,
-and lists xdfkit lint findings (rule, id, message). A finding is not applied.
+lists scored maps under 95% under confidence, and lists xdfkit lint findings
+(rule, id, message). A finding is not applied.
 
 - `measurements` counts every stage and benchmark name in `names/memory.yaml`
   at one address. The tier sits beside that percent.
@@ -31,29 +32,28 @@ and lists xdfkit lint findings (rule, id, message). A finding is not applied.
 | maps | hits in `names/tuner.yaml` |
 | tier | on `maps`. Highest complete map tier, D through S+; `-` means D is open; `*` means below S (except DAMOS/A2L) |
 | axis | axes present on maps that hit / axes those maps list (scalar adds nothing) |
-| confidence | bodies that hold up / names that hit |
+| confidence | lowest scored map of at least 16 cells: cell agreement with the worst peer. `-` when no peer was compared |
 | block | hits in the other names file for this layout block (blank when none) |
 | xdf damos / xdf handmade | maps (and axes) in that definition found at the same address (axes also need count and width) |
 
 ### A name hits
 
 - One address. A second address is a miss.
-- A curve or map also needs an axis read from the image. On a staged definition an ordinal axis counts and an unknown one does not.
+- A curve or map hits only when each listed axis is set and each image axis is monotonic. On a staged definition an ordinal axis counts and an unknown one does not. A turned axis or a missing listed axis is a miss.
 - On a DAMOS or A2L definition, a name that definition contains has to sit on one of its rows.
-- A curve or map hits only when each listed axis is set, and when its cell and each image axis have a unit or an agreed conversion.
 - `config/sets.yaml` groups forms of one map. An `any` set is one name (one form located, or every form absent). A `both` set is the plain name, or every later form when the plain name is absent.
-- A tier is complete when every name hits or is listed in `names/absent.yaml`, including a `turbo` name on a block that is not turbo. That name still misses in the maps percent. Generate miss alone is not evidence (see that file's header). Keys under `absent:` that start with `.` are YAML anchors only; `also:` appends shared lists onto blocks.
+- A tier is complete when every name hits or is listed in `names/absent.yaml`, including a `turbo` name on a block that is not turbo. A tier hit also needs a unit or an agreed conversion on the cell and each image axis. A `turbo` name listed absent still misses in the maps percent. Generate miss alone is not evidence (see that file's header). Keys under `absent:` that start with `.` are YAML anchors only; `also:` appends shared lists onto blocks.
 
 ### Confidence
 
-- Two-axis name: needs row and column count; an image axis must be monotonic. All-zero axis is soft (`all zeros`). Other non-monotonic → hard fail `axis NAME`. Unreadable body → hard fail `body NAME`.
-- Missing axis on a listed 2-axis map (`shape`) stays soft when the body is readable.
-- Under 16 cells holds up. Larger bodies hold up when each peer in `datasets.yaml` is within two cells or 3%, or when the staged definition is verified.
-- More than one cell of zeros holds up only when every peer that has zeros is all zeros. Names in `confidence.yaml` are omitted.
+- Each scored map is `(cells - diff) / cells` against the peer with the largest cell difference. Every peer in `datasets.yaml` is compared. Width, rows, and columns come from `config.Storage` when the locator left that field at 0. Short maps are measured the same way.
+- An unreadable body (`body NAME`), a zero body with no zero peer, or a peer whose shape cannot be compared is 0%. A verified definition stays 100% when the body holds. No peer leaves that map undefined.
+- More than one cell of zeros is 100% only when every peer that has the name is all zeros. Names in `confidence.yaml` are omitted. A name the locator missed stays out.
+- The file score is the lowest percent among compared maps of at least 16 cells. A shorter map is listed on a named report and does not set the file score. No compared map leaves the file `-`.
 
 ### Under a name
 
-open and block are the names that did not hit. `absent` is listed for this layout block (counts toward the grade). `met by <form>` means that family slot is already filled. A tuner name at another address still hits in names and is listed under "handmade xdf disagrees".
+open and block are the names that did not hit. `absent` is listed for this layout block (counts toward the grade). `scale` means the table was located and a cell or image axis lacks an expected scale. `met by <form>` means that family slot is already filled. A tuner name at another address still hits in names and is listed under "handmade xdf disagrees".
 
 ## Corpus
 
@@ -68,9 +68,9 @@ or upload. Columns: status, tier, delta, confidence.
 - Source (xdfkit `docs/model.md`): `verified` (`provenance.verified`); `DAMOS`
   (origin `damos`/`a2l`); `handmade`; `matched` (detected whose `reference`
   agrees outside `except`); `detected` otherwise.
-- Confidence gate: high bodies must be more than half the tuner names that
-  scored; a zero denominator fails. xdfkit does not read tiers.
-- Under a named row: handmade, open, and block (same marks as the report).
+- Confidence gate: the worst scored map must be at least 95%. An undefined
+  score does not hold the file. xdfkit does not read tiers.
+- Under a named row: handmade, open, block, and confidence (maps under 95%).
   Non-parity definitions with placeholder keys: tier `-`, confidence `-`.
 
 ### What `--submit` writes
@@ -90,13 +90,12 @@ or upload. Columns: status, tier, delta, confidence.
 | `identical` | same names; description, comment, and layout would stay |
 | `forced` | names match; stamp digests of the merged model differ; origin stays |
 | `verified` | `provenance.verified`; existing objects stay; missing located names added (`verified, +N`) |
-| `origin damos` / `origin a2l` | conversion, units, and layout stay. A units.yaml radix that differs is written (`display N`). An open map grade or confidence 0/0 does not hold it |
+| `origin damos` / `origin a2l` | conversion, units, and layout stay. A units.yaml radix that differs is written (`display N`). An open map grade or an unscored confidence does not hold it |
 | `origin unset` | no provenance origin; left in place |
 | `handmade short NAME` | that handmade name was not located; other deltas may still write; origin stays `handmade` |
 | `handmade disagrees NAME` | more than one located address; partial write keeps `handmade` |
 | `grade -` | name grade below D; `handmade` scores without waiting for a grade |
-| `confidence N/M` | high bodies half or fewer |
-| `axis NAME` | axis turns and is not all zeros |
+| `confidence PCT` | worst scored map under 95%. `-` when no peer was compared |
 | `body NAME` | body unreadable |
 | `keys` | blank-id keys `obj-N`; `--submit` clears them |
 | `lint DS01` / `lint DS03` | would-be definition has that finding; row left in place. Other lint codes print only (`autocorrect.md` in xdfkit) |
