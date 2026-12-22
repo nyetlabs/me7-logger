@@ -23,6 +23,7 @@ func TestGuessShardsParity(t *testing.T) {
 		"8E0909518AK-0004": true,
 		"8E0909518AQ-0010": true,
 		"8E0909518AS-0003": true,
+		"8E0909518BA-0001": true,
 		"8N0906018Q-0004":  true,
 		"06A906032S-0004":  true,
 	}

@@ -43,7 +43,7 @@ can sit in more than one block.
 | 24b0 | 1.8T (APU) 512K | 4B0906018 letterless + AL + AR + R — no DLAMTANS/TABGBTS/VMAXNB readers |
 | 24E | 1.8T (AWT) | 4B0906018DC — NMAXF in DAMOS; no SNM16OPUW |
 | 24G | 1.8T (AWT, BFB) | 4B0906018DH, 8E0909518AA — SNM16OPUW in DAMOS/generate; no NMAXF |
-| 24KS | 1.8T (AWM, AVJ, BEX) | 4B0906018DQ, 8E0909518 (AK, AQ, AS), 8E0909559E — neither NMAXF nor SNM16OPUW in DAMOS |
+| 24KS | 1.8T (AWM, AVJ, BEX) | 4B0906018DQ, 8E0909518 (AK, AQ, AS, BA), 8E0909559E — neither NMAXF nor SNM16OPUW in DAMOS |
 | 25A | 2.7T (BEL) | 4Z7907551 (AA, Q, R, S, T) |
 | 05A | 4.2 NA | 006410010A0, 022906032DF — same needles as 24E/24G/24KS; LDR finders do not open |
 | 23g | 2.7T (ASJ, AZR) | 8D0907551 (F=ASJ; K, Q=AZR) |

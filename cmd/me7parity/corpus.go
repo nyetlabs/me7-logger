@@ -282,6 +282,8 @@ func cmdCorpus(args []string) error {
 				return err
 			}
 			item.merged = loc
+			_, added, _ := coverAll(&model.Model{}, loc)
+			delta = fmt.Sprintf("+%d", added)
 		}
 		if item.reason == "" && item.merged != nil && item.def == "" {
 			finishScales(item.merged, item.conf, expect)
