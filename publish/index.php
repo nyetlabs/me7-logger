@@ -10,19 +10,49 @@ if (is_file($notesFile)) {
 	}
 }
 
-// confPct is the leading percent of a worst-map grade, or null.
-function confPct(string $grade): ?float {
-	if (!preg_match('/^(\d+(?:\.\d+)?)%/', $grade, $m)) {
+// concernPair is [x, y] from an x/y grade, or null when the grade is "-".
+function concernPair(string $grade): ?array {
+	if (!preg_match('/^(\d+)\/(\d+)$/', $grade, $m)) {
 		return null;
 	}
-	return (float)$m[1];
+	return [(int)$m[1], (int)$m[2]];
 }
 
-// lowConfidence is a scored worst-map grade under 95%. "-", blank, and a
-// missing percent stay unmarked.
-function lowConfidence(string $grade): bool {
-	$pct = confPct($grade);
-	return $pct !== null && $pct < 95;
+// hasConcerns is a scored non-shape count above 0. "-", blank, and 0/y stay unmarked.
+function hasConcerns(string $grade): bool {
+	$p = concernPair($grade);
+	return $p !== null && $p[0] > 0;
+}
+
+const concernKinds = 'an unreadable body, a zero body when a peer is not zero, a shape that disagrees with storage, a missing axis, no scale, or a peer shape that cannot be compared';
+
+// concernTitle is the hover text for one Concerns cell.
+function concernTitle(string $grade, string $tip): string {
+	if ($tip !== '') {
+		return $tip;
+	}
+	$p = concernPair($grade);
+	if ($p === null) {
+		return 'Not scored';
+	}
+	if ($p[1] === 0) {
+		return 'No tuner map concerns';
+	}
+	$maps = $p[1] === 1 ? '1 tuner map needs' : $p[1].' tuner maps need';
+	return $maps.' a check: '.concernKinds;
+}
+
+// concernTipHtml is the hover box: one issue per line, shape last and quiet.
+function concernTipHtml(string $tip): string {
+	$lines = explode("\n", $tip);
+	$last = count($lines) - 1;
+	foreach ($lines as $i => $line) {
+		$esc = htmlspecialchars($line);
+		$lines[$i] = $i === $last && str_starts_with($line, 'shape:')
+			? '<span class="shape">'.$esc.'</span>'
+			: $esc;
+	}
+	return implode("\n", $lines);
 }
 
 function note(string $name, array $notes): array {
@@ -31,7 +61,7 @@ function note(string $name, array $notes): array {
 	}
 	$part = preg_replace('/-[^-]+$/', '', $name);
 	$part = preg_replace('/[A-Z]+$/', '', $part);
-	return array_pad($notes[$part] ?? [], 10, '');
+	return array_pad($notes[$part] ?? [], 11, '');
 }
 
 function maps(string $path, string $name): ?int {
@@ -101,6 +131,10 @@ tr.group th { border-top: 1px solid #ccc; border-bottom: 0; padding-top: 0.9rem;
 tr.group:first-child th { border-top: 0; padding-top: 0.6rem; }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
 .low { font-weight: 600; }
+td.tip { position: relative; cursor: help; }
+td.tip .tipbox { display: none; position: absolute; right: 0; z-index: 2; margin-top: 0.2rem; padding: 0.4rem 0.6rem; background: #fff; border: 1px solid #ccc; text-align: left; font-weight: 400; white-space: pre-wrap; width: max-content; max-width: min(28rem, 90vw); max-height: 16rem; overflow: auto; }
+td.tip .tipbox .shape { font-size: 0.85em; font-style: italic; color: #666; }
+td.tip:hover .tipbox, td.tip:focus .tipbox { display: block; }
 </style>
 <p><strong>Autodetected map definitions may have errors.</strong></p>
 <p><a href="../">Parent directory</a></p>
@@ -116,7 +150,7 @@ $cols = [
 	['market', 'Market', false],
 	['stage', 'Stage', false],
 	['source', 'Source', false],
-	['confidence', 'Confidence', true],
+	['concerns', 'Concerns', true],
 	['maps', 'Maps', true],
 	['date', 'Last modified', true],
 ];
@@ -125,24 +159,25 @@ $cols = [
 <thead>
 <tr>
 <?php foreach ($cols as [$key, $label, $num]): ?>
-<th<?= $num ? ' class="num"' : '' ?> aria-sort="none"><button type="button" data-key="<?= $key ?>"><?= htmlspecialchars($label) ?></button></th>
+<th<?= $num ? ' class="num"' : '' ?> aria-sort="none"><button type="button" data-key="<?= $key ?>"<?= $key === 'concerns' ? ' title="'.htmlspecialchars('x/y: tuner maps with a problem other than shape, then every tuner map with '.concernKinds).'"' : '' ?>><?= htmlspecialchars($label) ?></button></th>
 <?php endforeach ?>
 </tr>
 </thead>
 <tbody id="defs">
 <?php $group = null; ?>
 <?php foreach ($rows as [$file, $name, $date, $cells, $count]): ?>
-<?php $cells = array_pad($cells, 10, ''); ?>
+<?php $cells = array_pad($cells, 11, ''); ?>
 <?php if ($cells[3] !== $group): $group = $cells[3]; ?>
 <tr class="group"><th colspan="<?= count($cols) ?>"><?= htmlspecialchars($group) ?></th></tr>
 <?php endif ?>
-<tr data-image="<?= htmlspecialchars($name) ?>" data-ecu="<?= htmlspecialchars($cells[0]) ?>" data-engine="<?= htmlspecialchars($cells[1]) ?>" data-code="<?= htmlspecialchars($cells[2]) ?>" data-vehicle="<?= htmlspecialchars($cells[3]) ?>" data-year="<?= htmlspecialchars($cells[4]) ?>" data-gearbox="<?= htmlspecialchars($cells[5]) ?>" data-market="<?= htmlspecialchars($cells[6]) ?>" data-stage="<?= htmlspecialchars($cells[7]) ?>" data-confidence="<?= htmlspecialchars($cells[8]) ?>" data-source="<?= htmlspecialchars($cells[9]) ?>" data-maps="<?= $count === null ? '' : (string)$count ?>" data-date="<?= htmlspecialchars($date) ?>">
+<tr data-image="<?= htmlspecialchars($name) ?>" data-ecu="<?= htmlspecialchars($cells[0]) ?>" data-engine="<?= htmlspecialchars($cells[1]) ?>" data-code="<?= htmlspecialchars($cells[2]) ?>" data-vehicle="<?= htmlspecialchars($cells[3]) ?>" data-year="<?= htmlspecialchars($cells[4]) ?>" data-gearbox="<?= htmlspecialchars($cells[5]) ?>" data-market="<?= htmlspecialchars($cells[6]) ?>" data-stage="<?= htmlspecialchars($cells[7]) ?>" data-concerns="<?= htmlspecialchars($cells[8]) ?>" data-source="<?= htmlspecialchars($cells[9]) ?>" data-maps="<?= $count === null ? '' : (string)$count ?>" data-date="<?= htmlspecialchars($date) ?>">
 <td><a href="<?= htmlspecialchars($file) ?>"><code><?= htmlspecialchars($name) ?></code></a></td>
 <?php foreach ([0, 1, 2, 4, 5, 6, 7] as $i): ?>
 <td><?= htmlspecialchars($cells[$i]) ?></td>
 <?php endforeach ?>
 <td><?= htmlspecialchars($cells[9]) ?></td>
-<td class="num<?= lowConfidence($cells[8]) ? ' low' : '' ?>"><?= htmlspecialchars($cells[8]) ?></td>
+<?php $tip = concernTitle($cells[8], $cells[10]); ?>
+<td class="num tip<?= hasConcerns($cells[8]) ? ' low' : '' ?>" tabindex="0" aria-label="<?= htmlspecialchars(str_replace("\n", '; ', $tip)) ?>"><span class="tipbox"><?= concernTipHtml($tip) ?></span><?= htmlspecialchars($cells[8]) ?></td>
 <td class="num"><?= $count === null ? '' : number_format($count) ?></td>
 <td class="num"><?= htmlspecialchars($date) ?></td>
 </tr>
@@ -153,7 +188,7 @@ $cols = [
 (function () {
 	const tbody = document.getElementById('defs');
 	const heads = document.querySelectorAll('thead button');
-	const startDesc = {confidence: true, maps: true, date: true};
+	const startDesc = {concerns: true, maps: true, date: true};
 	let key = '';
 	let desc = false;
 
@@ -193,15 +228,18 @@ $cols = [
 			}[k];
 			return (order[val(a, k)] || 0) - (order[val(b, k)] || 0);
 		}
-		if (k === 'confidence') {
-			const pct = function (s) {
-				const m = /^(\d+(?:\.\d+)?)%/.exec(s);
-				return m ? Number(m[1]) : -1;
+		if (k === 'concerns') {
+			const pair = function (s) {
+				const m = /^(\d+)\/(\d+)$/.exec(s);
+				return m ? [Number(m[1]), Number(m[2])] : [-1, -1];
 			};
-			const pa = pct(val(a, 'confidence'));
-			const pb = pct(val(b, 'confidence'));
-			if (pa !== pb) {
-				return pa < pb ? -1 : 1;
+			const pa = pair(val(a, 'concerns'));
+			const pb = pair(val(b, 'concerns'));
+			if (pa[0] !== pb[0]) {
+				return pa[0] < pb[0] ? -1 : 1;
+			}
+			if (pa[1] !== pb[1]) {
+				return pa[1] < pb[1] ? -1 : 1;
 			}
 			return 0;
 		}
@@ -240,7 +278,7 @@ $cols = [
 			if (key === '') {
 				return tie(a, b);
 			}
-			if (key === 'stage' || key === 'confidence' || key === 'source') {
+			if (key === 'stage' || key === 'concerns' || key === 'source') {
 				const ea = val(a, key) === '';
 				const eb = val(b, key) === '';
 				if (ea !== eb) {
@@ -301,11 +339,11 @@ $cols = [
 <li><code>handmade</code> - Made by hand, and no one has verified it.</li>
 <li><code>detected</code> - Found by program, with no reference or one that only partly agrees.</li>
 </ul>
-<h2>Confidence</h2>
+<h2>Concerns</h2>
 <ul>
-<li>The lowest located tuner map of at least 16 cells: its cell agreement with the worst peer. Shown for <code>detected</code>, <code>matched</code>, <code>handmade</code>, and <code>verified</code> in the locate set.</li>
-<li><code>-</code> outside that set, for <code>DAMOS</code>, and when no peer was compared.</li>
-<li>A scored Confidence under 95% is marked. Check those maps against the image before writing.</li>
+<li><code>x/y</code>: <code>x</code> is tuner maps in the zip with a problem other than shape, <code>y</code> is every tuner map with <?= htmlspecialchars(concernKinds) ?>. Shown for <code>detected</code>, <code>matched</code>, <code>handmade</code>, and <code>verified</code> in the locate set.</li>
+<li><code>-</code> outside that set, and for <code>DAMOS</code>.</li>
+<li><code>x</code> above 0 is marked. Hover the count for the maps, grouped by issue, with shape last. Open those maps in the zip and check them against the image before writing. The map comment names an unreadable body, a zero body when a peer is not zero, a missing axis, or a missing scale.</li>
 </ul>
 <h2>Inside a zip</h2>
 <ul>

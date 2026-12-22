@@ -47,7 +47,7 @@ lists scored maps under 95% under confidence, and lists xdfkit lint findings
 ### Confidence
 
 - Each scored map is `(cells - diff) / cells` against the peer with the largest cell difference. Every peer in `datasets.yaml` is compared. A dataset whose map shape differs is a separate list. Width, rows, and columns come from `config.Storage` when the locator left that field at 0. Short maps are measured the same way.
-- An unreadable body (`body NAME`), a zero body with no zero peer, or a peer whose shape cannot be compared is 0%. A verified definition stays 100% when the body holds. No peer leaves that map undefined.
+- An unreadable body (`body NAME`), a zero body when a peer is not zero, or a peer whose shape cannot be compared is 0%. A verified definition stays 100% when the body holds. No peer leaves that map undefined.
 - More than one cell of zeros is 100% only when every peer that has the name is all zeros. Names in `confidence.yaml` are omitted. A name the locator missed stays out.
 - The file score is the lowest percent among compared maps of at least 16 cells. A shorter map is listed on a named report and does not set the file score. No compared map leaves the file `-`.
 
@@ -62,14 +62,22 @@ open and block are the names that did not hit. `absent` is listed for this layou
 `config/categories.json` into the corpus checkout. It does not commit, push,
 or upload. Columns: status, tier, delta, confidence.
 
-- `--grades`: name, stage, confidence, and source for the download page (no submit).
-- `--staged`: read each zip's definition instead of locating maps again.
+- `--grades`: name, stage, concerns, and source for the download page (no submit).
+  Peer cell diffs stay on the named report.
+- `--staged`: read each zip's definition instead of the corpus definition.
 - Stage: D→1, C→2, B→3-, A→3, S→3+; open D is `-`.
 - Source (xdfkit `docs/model.md`): `verified` (`provenance.verified`); `DAMOS`
   (origin `damos`/`a2l`); `handmade`; `matched` (detected whose `reference`
   agrees outside `except`); `detected` otherwise.
 - Confidence gate: the worst scored map must be at least 95%. An undefined
-  score does not hold the file. xdfkit does not read tiers.
+  score does not hold the file. xdfkit does not read tiers. The download
+  page prints Concerns, not this percent.
+- Concerns: tuner maps in the published definition whose body is unreadable
+  or all zeros while a peer body is not, whose stored shape disagrees with
+  `config/storage.yaml`, whose x or y axis is missing, whose cell or axis
+  has no scale, or whose peer shape cannot be compared. The download page
+  prints `x/y`: maps with a problem other than shape, then every concerned
+  map. The hover lists those maps, grouped by issue, with shape last.
 - Under a named row: handmade, open, block, and confidence (maps under 95%).
   Non-parity definitions with placeholder keys: tier `-`, confidence `-`.
 
@@ -77,7 +85,7 @@ or upload. Columns: status, tier, delta, confidence.
 
 - Stamp digests cover the document without `stamp` (`stamp.tool` alone does not change the file). An identical row is still stored when digests differ (`forced`); origin stays.
 - Stored objects keep previous conversion and units on the body and on axes that already existed. Handmade and detected take the locator shape, storage, and axis addresses. New axes take the locator scale. Corpus defs keep min/max from `units.yaml` (and ApplyScales propagates them); only undocumented full raw spans (e.g. 2^20-wide) are omitted. Wrong handmade scales are fixed in the handmade def. A raw value (factor 1, no offset, no units) takes the agreed DAMOS/A2L conversion for that name, role, and width (`config/units.yaml`). Clock names take the image clock factor. `_1_A` with no sample takes `_0_A` for that role and width.
-- Description becomes the name table; comment becomes the locating needle. Low body confidence appends a short phrase after the needle. Missing axes add `missing x axis` / `missing y axis`. Expected but missing scales add `no scale` / `no x scale` / `no y scale` (codewords, config bytes, and error classes never get a scale note).
+- Description becomes the name table; comment becomes the locating needle. An unreadable body appends `body unreadable`. A zero body appends `zero body` when a peer body is not zero. A peer cell diff stays off the comment. Missing axes add `missing x axis` / `missing y axis`. Expected but missing scales add `no scale` / `no x scale` / `no y scale` (codewords, config bytes, and error classes never get a scale note).
 - Detected packs apply agreed scales before those notes. A non-empty ESKONF comment replaces the stored one. Other handmade comments stay. DAMOS and A2L keep conversion, units, and layout. A units.yaml radix is still written, and precision with it, when that display differs.
 - Replacing a handmade file records it as `reference` (`except` from `config/sets.yaml`). `verified` and an existing `reference` carry over on detected regenerate.
 - The ME7Sum slot is `checksum` (`module`, `slot`, `index`) from the bin's family. ME71 is ME7.1 and uses ME7VAG. A family with no row leaves it unset.

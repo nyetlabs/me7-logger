@@ -23,6 +23,12 @@ func TestGradePackedUsesDef(t *testing.T) {
 	if got[0].Confidence.Scored || got[0].Confidence.Grade() != "-" {
 		t.Fatalf("confidence %s", got[0].Confidence.Grade())
 	}
+	if got[0].ConcernGrade() != "0/1" {
+		t.Fatalf("concerns %s", got[0].ConcernGrade())
+	}
+	if got[0].ConcernTitle() != "shape: KRKTE" {
+		t.Fatalf("title %q", got[0].ConcernTitle())
+	}
 }
 
 func TestGradePackedOracleHasNoStar(t *testing.T) {
@@ -50,6 +56,9 @@ func TestGradePackedKeepsDuplicate(t *testing.T) {
 	if got[0].Confidence.Scored || got[0].Confidence.Grade() != "-" {
 		t.Fatalf("confidence %s", got[0].Confidence.Grade())
 	}
+	if got[0].ConcernGrade() != "0/1" {
+		t.Fatalf("concerns %s", got[0].ConcernGrade())
+	}
 }
 
 func TestGradePackedCountsConstantCurve(t *testing.T) {
@@ -62,6 +71,9 @@ func TestGradePackedCountsConstantCurve(t *testing.T) {
 	}
 	if got[0].Confidence.Scored || got[0].Confidence.Grade() != "-" {
 		t.Fatalf("confidence %s", got[0].Confidence.Grade())
+	}
+	if got[0].ConcernGrade() != "0/1" {
+		t.Fatalf("concerns %s", got[0].ConcernGrade())
 	}
 }
 
@@ -80,6 +92,9 @@ func TestGradePackedCountsOrdinalAxis(t *testing.T) {
 	if got[0].Confidence.Scored || got[0].Confidence.Grade() != "-" {
 		t.Fatalf("confidence %s", got[0].Confidence.Grade())
 	}
+	if got[0].ConcernGrade() != "0/1" {
+		t.Fatalf("concerns %s", got[0].ConcernGrade())
+	}
 }
 
 func TestGradePackedSkipsMapWithoutAxis(t *testing.T) {
@@ -92,6 +107,114 @@ func TestGradePackedSkipsMapWithoutAxis(t *testing.T) {
 	}
 	if got[0].Confidence.Scored {
 		t.Fatalf("confidence %s", got[0].Confidence.Grade())
+	}
+	if got[0].ConcernGrade() != "1/1" {
+		t.Fatalf("concerns %s", got[0].ConcernGrade())
+	}
+}
+
+func TestGradePackedZeroBody(t *testing.T) {
+	def := packedModel(t, "handmade", &model.Object{
+		ID: "LAMFA", Shape: "2d", Address: 0, Rows: 2, Cols: 2, Data: model.Data{Bits: 8},
+		X: &model.Axis{Source: "ordinal"}, Y: &model.Axis{Source: "ordinal"},
+		Value: model.Value{Conversion: model.Conversion{Factor: 0.75}, Units: "%"},
+	})
+	got, err := GradePacked("../../testdata/parity", []Packed{{Stem: "img", Img: make([]byte, 8), Def: def}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got[0].ConcernGrade() != "0/1" {
+		t.Fatalf("concerns %s", got[0].ConcernGrade())
+	}
+	if got[0].ConcernTitle() != "shape: LAMFA" {
+		t.Fatalf("title %q", got[0].ConcernTitle())
+	}
+}
+
+func TestGradePackedZeroBodyNeedsPeer(t *testing.T) {
+	lamfa := func() *model.Object {
+		return &model.Object{
+			ID: "LAMFA", Shape: "2d", Address: 0, Rows: 2, Cols: 2, Data: model.Data{Bits: 8},
+			X: &model.Axis{Source: "ordinal"}, Y: &model.Axis{Source: "ordinal"},
+			Value: model.Value{Conversion: model.Conversion{Factor: 0.75}, Units: "%"},
+		}
+	}
+	zero := packedModel(t, "handmade", lamfa())
+	filled := packedModel(t, "handmade", lamfa())
+	got, err := GradePacked("../../testdata/parity", []Packed{
+		{Stem: "8D0907551K-0001", Img: make([]byte, 8), Def: zero},
+		{Stem: "8D0907551Q-0001", Img: []byte{1, 2, 3, 4, 5, 6, 7, 8}, Def: filled},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 2 {
+		t.Fatalf("rows %+v", got)
+	}
+	by := map[string]Image{}
+	for _, im := range got {
+		by[im.Name] = im
+	}
+	if title := by["8D0907551K-0001.bin"].ConcernTitle(); title != "zero body: LAMFA\nshape: LAMFA" {
+		t.Fatalf("zero peer %q", title)
+	}
+	if grade := by["8D0907551K-0001.bin"].ConcernGrade(); grade != "1/1" {
+		t.Fatalf("zero peer concerns %s", grade)
+	}
+	if title := by["8D0907551Q-0001.bin"].ConcernTitle(); title != "shape: LAMFA" {
+		t.Fatalf("filled %q", title)
+	}
+	if grade := by["8D0907551Q-0001.bin"].ConcernGrade(); grade != "0/1" {
+		t.Fatalf("filled concerns %s", grade)
+	}
+
+	both, err := GradePacked("../../testdata/parity", []Packed{
+		{Stem: "8D0907551K-0001", Img: make([]byte, 8), Def: zero},
+		{Stem: "8D0907551Q-0001", Img: make([]byte, 8), Def: filled},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, im := range both {
+		if im.ConcernTitle() != "shape: LAMFA" {
+			t.Fatalf("shared zero %s %q", im.Name, im.ConcernTitle())
+		}
+		if im.ConcernGrade() != "0/1" {
+			t.Fatalf("shared zero %s concerns %s", im.Name, im.ConcernGrade())
+		}
+	}
+}
+
+func TestPackedKeepsStoredUnits(t *testing.T) {
+	addr := model.Addr(2)
+	o := &model.Object{
+		ID: "LDRQ0DY", Shape: "1d", Address: 0, Cols: 2, Data: model.Data{Bits: 16},
+		Value: model.Value{Units: "%/100hPa", Conversion: model.Conversion{Factor: 0.05}},
+		X: &model.Axis{
+			Source: "image", Address: &addr, Data: &model.Data{Bits: 16},
+			Value: model.Value{Units: "Upm", Conversion: model.Conversion{Factor: 40}},
+		},
+	}
+	if !scaled(recMap(o, "LDRQ0DY")) {
+		t.Fatal("stored units")
+	}
+}
+
+func TestGradePackedConcernTitleGroupsByIssue(t *testing.T) {
+	def := packedModel(t, "handmade",
+		&model.Object{ID: "KRKTE", Shape: "value", Address: 0, Data: model.Data{Bits: 8}},
+		&model.Object{ID: "LAMFA", Shape: "2d", Address: 1, Rows: 2, Cols: 2, Data: model.Data{Bits: 8}},
+	)
+	got, err := GradePacked("../../testdata/parity", []Packed{{Stem: "img", Img: []byte{0x10, 1, 2, 3, 4}, Def: def}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "missing x axis: LAMFA\nmissing y axis: LAMFA\nshape: KRKTE, LAMFA"
+	if got[0].ConcernTitle() != want {
+		t.Fatalf("title %q", got[0].ConcernTitle())
+	}
+	if got[0].ConcernGrade() != "1/2" {
+		t.Fatalf("concerns %s", got[0].ConcernGrade())
 	}
 }
 

@@ -78,7 +78,12 @@ type Image struct {
 	Confidence FileConf
 	// ConfByName is per tuner name on a Tuner row after confidence scoring.
 	ConfByName map[string]Conf
-	Block      Fraction
+	// Concerns is the tuner maps in a published definition that have a
+	// locator, shape, or scale problem. The publish page prints x/y:
+	// maps with a non-shape problem, then this total.
+	Concerns int
+	concerns []mapConcern
+	Block    Fraction
 	// Ram is the measurement tier: D, C, B, A, S, or "-" while D is
 	// open. A is the benchmark and does not wait for B. S is the last
 	// stage. Empty when names/memory.yaml is absent. Text prints it
@@ -1971,13 +1976,7 @@ func parseModel(b []byte) (maps []Map, axes []Axis, rows []refRow, prov *model.P
 	if err := m.Check(); err != nil {
 		return nil, nil, nil, nil, err
 	}
-	titles := make([]string, len(m.Objects))
-	for i, o := range m.Objects {
-		titles[i], _, _ = strings.Cut(strings.TrimSpace(o.ID), " ")
-		if titles[i] == "" {
-			titles[i] = strings.TrimSpace(o.Description)
-		}
-	}
+	titles := objectTitles(m.Objects)
 	nameOf := titleNamer(titles)
 	for i, o := range m.Objects {
 		name := nameOf(titles[i])
@@ -2001,6 +2000,20 @@ func parseModel(b []byte) (maps []Map, axes []Axis, rows []refRow, prov *model.P
 		rows = append(rows, row)
 	}
 	return maps, axes, rows, m.Provenance, nil
+}
+
+func objectTitles(objs []*model.Object) []string {
+	titles := make([]string, len(objs))
+	for i, o := range objs {
+		if o == nil {
+			continue
+		}
+		titles[i], _, _ = strings.Cut(strings.TrimSpace(o.ID), " ")
+		if titles[i] == "" {
+			titles[i] = strings.TrimSpace(o.Description)
+		}
+	}
+	return titles
 }
 
 var titleName = regexp.MustCompile(`\(([A-Z][A-Z0-9_]*)\)\s*$`)

@@ -3,11 +3,13 @@ package parity
 import (
 	"fmt"
 	"slices"
+	"sort"
 	"strings"
 
 	"go.nyet.org/xdfkit/canon"
 	"go.nyet.org/xdfkit/model"
 
+	"go.nyet.org/me7-logger/config"
 	"go.nyet.org/me7-logger/record"
 )
 
@@ -23,8 +25,10 @@ type Packed struct {
 // each listed axis, including an ordinal one, and each image axis ordered.
 // A one-cell constant counts without an axis. A second copy of the same
 // name still counts. The star uses the definition's origin.
-// Confidence reads those bodies from the image. A stem with no definition
-// is left out.
+// Confidence reads those bodies from the image. Concerns counts tuner maps
+// in the definition that have a locator, shape, or scale problem. The
+// grade is x/y: maps with a non-shape problem, then that total. A stem
+// with no definition is left out.
 func GradePacked(dir string, packed []Packed) ([]Image, error) {
 	blocks, err := loadBlocks()
 	if err != nil {
@@ -50,24 +54,25 @@ func GradePacked(dir string, packed []Packed) ([]Image, error) {
 	}
 	block := blockOf(blocks)
 	type held struct {
-		stem string
-		prov *model.Provenance
-		img  []byte
-		maps []record.Map
+		stem  string
+		prov  *model.Provenance
+		img   []byte
+		maps  []record.Map
+		model model.Model
 	}
 	var rows []held
 	for _, p := range packed {
 		if len(p.Def) == 0 {
 			continue
 		}
-		maps, prov, err := mapsFromDef(p.Def)
+		maps, prov, pack, err := mapsFromDef(p.Def)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", p.Stem, err)
 		}
 		// A published file may store two copies of one name. Either copy
 		// is the map the zip contains, so the grade keeps one.
 		maps = uniqueStored(maps, lists.dims)
-		rows = append(rows, held{stem: p.Stem, prov: prov, img: p.Img, maps: maps})
+		rows = append(rows, held{stem: p.Stem, prov: prov, img: p.Img, maps: maps, model: pack})
 	}
 	slices.SortFunc(rows, func(a, b held) int { return strings.Compare(a.stem, b.stem) })
 	out := make([]Image, len(rows))
@@ -116,47 +121,232 @@ func GradePacked(dir string, packed []Packed) ([]Image, error) {
 		var byName map[string]Conf
 		out[i].Confidence, byName = scoreConfidence(confTuner, publishedDims(h.maps, lists.dims), h.img, partOf(h.stem), h.maps, nil, peers, h.prov != nil && h.prov.Verified)
 		out[i].ConfByName = byName
+		out[i].concerns = listConcerns(h.model, h.img, partOf(h.stem), lists.tuner, byName, peers)
+		out[i].Concerns = len(out[i].concerns)
 	}
 	return out, nil
 }
 
-// mapsFromDef reads a published model. Addresses stay file offsets.
-// The name is the same one parseModel would use.
-func mapsFromDef(b []byte) ([]record.Map, *model.Provenance, error) {
-	var m model.Model
-	if err := canon.Unmarshal(b, &m); err != nil {
-		return nil, nil, err
-	}
-	if err := m.Check(); err != nil {
-		return nil, nil, err
-	}
-	titles := make([]string, len(m.Objects))
-	for i, o := range m.Objects {
-		titles[i], _, _ = strings.Cut(strings.TrimSpace(o.ID), " ")
-		if titles[i] == "" {
-			titles[i] = strings.TrimSpace(o.Description)
+// ConcernGrade is x/y: maps with a non-shape concern, then every concerned map.
+func (im Image) ConcernGrade() string {
+	return fmt.Sprintf("%d/%d", hardConcerns(im.concerns), im.Concerns)
+}
+
+func hardConcerns(cs []mapConcern) int {
+	n := 0
+	for _, c := range cs {
+		for _, issue := range c.issues {
+			if issue != "shape" {
+				n++
+				break
+			}
 		}
 	}
-	nameOf := titleNamer(titles)
-	var maps []record.Map
-	for i, o := range m.Objects {
-		name := nameOf(titles[i])
-		if name == "" {
+	return n
+}
+
+// ConcernTitle is the hover text: maps grouped by issue.
+func (im Image) ConcernTitle() string {
+	if im.Concerns == 0 {
+		return "No tuner map concerns"
+	}
+	byIssue := map[string][]string{}
+	for _, c := range im.concerns {
+		for _, issue := range c.issues {
+			byIssue[issue] = append(byIssue[issue], c.name)
+		}
+	}
+	var lines []string
+	for _, issue := range concernOrder {
+		names := byIssue[issue]
+		if len(names) == 0 {
 			continue
 		}
-		rm := record.Map{
-			Name: name, Addr: uint32(o.Address), Bits: o.Data.Bits,
-			Signed: o.Data.Signed, Rows: o.Rows, Cols: o.Cols,
-		}
-		if ax := recAxis(o.X, o.Cols); ax != nil {
-			rm.X = ax
-		}
-		if ax := recAxis(o.Y, o.Rows); ax != nil {
-			rm.Y = ax
-		}
-		maps = append(maps, rm)
+		sort.Strings(names)
+		lines = append(lines, issue+": "+strings.Join(names, ", "))
 	}
-	return maps, m.Provenance, nil
+	return strings.Join(lines, "\n")
+}
+
+var concernOrder = []string{
+	"body unreadable", "zero body",
+	"missing x axis", "missing y axis",
+	"no scale", "no x scale", "no y scale",
+	"cannot compare", "shape",
+}
+
+type mapConcern struct {
+	name   string
+	issues []string
+}
+
+// listConcerns is the tuner maps in pack that have at least one concern.
+func listConcerns(pack model.Model, img []byte, part string, tuner []string, byName map[string]Conf, peers []binBody) []mapConcern {
+	want := map[string]bool{}
+	for _, n := range tuner {
+		want[n] = true
+	}
+	names := defNames(pack)
+	seen := map[string]bool{}
+	var out []mapConcern
+	for i, o := range pack.Objects {
+		name := names[i]
+		if o == nil || name == "" || !want[name] || seen[name] {
+			continue
+		}
+		seen[name] = true
+		if issues := mapIssues(o, name, img, part, byName[name], peers); len(issues) > 0 {
+			out = append(out, mapConcern{name: name, issues: issues})
+		}
+	}
+	return out
+}
+
+func mapIssues(o *model.Object, name string, img []byte, part string, c Conf, peers []binBody) []string {
+	var issues []string
+	m := recMap(o, name)
+	cells, _, raw, ok := bodyOf(img, part, m)
+	if !ok {
+		issues = append(issues, "body unreadable")
+	} else if cells > 1 && allZero(raw) && peerNonZero(m, peers) {
+		issues = append(issues, "zero body")
+	}
+	if shapeDiffers(name, part, o) {
+		issues = append(issues, "shape")
+	}
+	if cannotCompare(c.Reason) {
+		issues = append(issues, "cannot compare")
+	}
+	return append(issues, GapNotes(o, name, func(role string, bits int) bool {
+		return scaleWanted(name, role, bits)
+	})...)
+}
+
+func recMap(o *model.Object, name string) record.Map {
+	m := record.Map{Name: name, Addr: uint32(o.Address), Bits: o.Data.Bits, Signed: o.Data.Signed, Rows: o.Rows, Cols: o.Cols, Unit: o.Value.Units}
+	m.X, m.Y = recAxis(o.X, o.Cols), recAxis(o.Y, o.Rows)
+	return m
+}
+
+func shapeDiffers(name, part string, o *model.Object) bool {
+	cell, ok := config.Storage(name, part)
+	if !ok {
+		return false
+	}
+	return cell.Bits != 0 && o.Data.Bits != 0 && cell.Bits != o.Data.Bits ||
+		cell.Rows != 0 && o.Rows != 0 && cell.Rows != o.Rows ||
+		cell.Cols != 0 && o.Cols != 0 && cell.Cols != o.Cols
+}
+
+// peerNonZero is true when a sibling stores this name with a readable body
+// that is not all zeros. A shared empty table is not a concern.
+func peerNonZero(m record.Map, peers []binBody) bool {
+	for _, p := range peers {
+		other, ok := p.scored[m.Name]
+		if !ok {
+			continue
+		}
+		_, _, praw, pok := bodyOf(p.img, p.part, other)
+		if pok && !allZero(praw) {
+			return true
+		}
+	}
+	return false
+}
+
+func cannotCompare(reason string) bool {
+	rest, ok := strings.CutPrefix(reason, "peer-diff ")
+	if !ok {
+		return false
+	}
+	_, _, _, detail := splitPeerDetail(rest)
+	return !detail
+}
+
+// GapNotes is a missing image axis, or a cell or image axis left raw when
+// wantScale says a scale is expected. An ordinal axis is not a missing scale.
+// A bitmap never gets a scale note.
+func GapNotes(o *model.Object, name string, wantScale func(role string, bits int) bool) []string {
+	var g []string
+	for _, ax := range []struct {
+		w string
+		a *model.Axis
+		n bool
+	}{
+		{"x", o.X, o.Shape == "1d" || o.Shape == "2d"},
+		{"y", o.Y, o.Shape == "2d"},
+	} {
+		if ax.n && (ax.a == nil || ax.a.Source == "" || ax.a.Source == "unknown") {
+			g = append(g, "missing "+ax.w+" axis")
+		}
+		if ax.a != nil && ax.a.Source == "image" && config.BlankScale(ax.a.Value) &&
+			wantScale(ax.w, axisBits(ax.a, o.Data.Bits)) {
+			g = append(g, "no "+ax.w+" scale")
+		}
+	}
+	if config.BlankScale(o.Value) && !config.Bitmap(name) && wantScale("z", cellBits(o, name)) {
+		g = append(g, "no scale")
+	}
+	return g
+}
+
+func scaleWanted(name, role string, bits int) bool {
+	if bits == 0 {
+		bits = 8
+	}
+	_, ok := config.Conversion(name, role, bits, 0)
+	return ok
+}
+
+func cellBits(o *model.Object, name string) int {
+	if o.Data.Bits != 0 {
+		return o.Data.Bits
+	}
+	if cell, ok := config.Storage(name, ""); ok && cell.Bits != 0 {
+		return cell.Bits
+	}
+	return 8
+}
+
+func axisBits(a *model.Axis, cell int) int {
+	if a != nil && a.Data != nil && a.Data.Bits != 0 {
+		return a.Data.Bits
+	}
+	if cell != 0 {
+		return cell
+	}
+	return 8
+}
+
+// mapsFromDef reads a published model. Addresses stay file offsets.
+// The name is the same one parseModel would use.
+func mapsFromDef(b []byte) ([]record.Map, *model.Provenance, model.Model, error) {
+	var m model.Model
+	if err := canon.Unmarshal(b, &m); err != nil {
+		return nil, nil, model.Model{}, err
+	}
+	if err := m.Check(); err != nil {
+		return nil, nil, model.Model{}, err
+	}
+	names := defNames(m)
+	var maps []record.Map
+	for i, o := range m.Objects {
+		if o == nil || names[i] == "" {
+			continue
+		}
+		maps = append(maps, recMap(o, names[i]))
+	}
+	return maps, m.Provenance, m, nil
+}
+
+func defNames(m model.Model) []string {
+	titles := objectTitles(m.Objects)
+	nameOf := titleNamer(titles)
+	names := make([]string, len(m.Objects))
+	for i := range m.Objects {
+		names[i] = nameOf(titles[i])
+	}
+	return names
 }
 
 // uniqueStored keeps one qualifying copy of each name. A scalar needs no
@@ -212,5 +402,5 @@ func recAxis(a *model.Axis, count int) *record.Axis {
 	if !located(a) {
 		return nil
 	}
-	return &record.Axis{Addr: uint32(*a.Address), Count: count, Bits: a.Data.Bits}
+	return &record.Axis{Addr: uint32(*a.Address), Count: count, Bits: a.Data.Bits, Unit: a.Value.Units}
 }

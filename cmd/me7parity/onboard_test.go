@@ -377,19 +377,19 @@ func TestHandCover(t *testing.T) {
 	annotateConfidence(autoMerged, map[string]parity.Conf{
 		"KFZW": {Reason: "peer-diff 6/192 peerA", Scored: true},
 	}, nil)
-	if autoMerged.Objects[0].Comment != "map_interp_table8: differs from peerA by 6/192 cells: no scale" {
+	if autoMerged.Objects[0].Comment != "map_interp_table8: no scale" {
 		t.Fatalf("low annotate: %q", autoMerged.Objects[0].Comment)
 	}
 	annotateConfidence(autoMerged, map[string]parity.Conf{
 		"KFZW": {Reason: "peer-diff 6/192 peerA", Scored: true},
 	}, nil)
-	if autoMerged.Objects[0].Comment != "map_interp_table8: differs from peerA by 6/192 cells: no scale" {
+	if autoMerged.Objects[0].Comment != "map_interp_table8: no scale" {
 		t.Fatalf("annotate twice: %q", autoMerged.Objects[0].Comment)
 	}
 	emptyNeedle := modelOf(pubObj("LAMFA", 0x200, 1, ""))
 	annotateConfidence(emptyNeedle, map[string]parity.Conf{"LAMFA": {Reason: "zeros", Scored: true}}, nil)
 	annotateConfidence(emptyNeedle, map[string]parity.Conf{"LAMFA": {Reason: "zeros", Scored: true}}, nil)
-	if emptyNeedle.Objects[0].Comment != "zero body with no zero peer: no scale" {
+	if emptyNeedle.Objects[0].Comment != "zero body: no scale" {
 		t.Fatalf("empty needle doubled: %q", emptyNeedle.Objects[0].Comment)
 	}
 	keptConv := modelOf(pubObj("KFZW", 0x100, 0.75, "grad KW"))

@@ -26,8 +26,9 @@ Builds one IMAGE-DATE.zip per corpus definition into --stage, copies
 index.php, and writes vehicles.json. DATE is YYYYMMDD from the last
 non-chore(schema) commit of the definition (and categories.json for ME7),
 else the file mtime. KP, CSV, and XDF come from xdfkit. Source is each
-definition's provenance. Stage and confidence are locate grades; both
-are - outside the locate set, and for DAMOS.
+definition's provenance. Stage is the published definition's tuner tier.
+Concerns is the count of tuner maps with a locator, shape, or scale problem.
+Both are - outside the locate set, and for DAMOS.
 `
 
 func cmdStage(args []string) error {
@@ -459,21 +460,49 @@ func pruneZips(stageDir string, keep map[string]bool) error {
 }
 
 type grade struct {
-	stage, conf, source string
+	stage, conf, source, tip string
 }
 
 func loadGrades(data string, c *ecucorpus.Corpus) (map[string]grade, error) {
-	rep, err := parity.Run(data, c)
+	paths, err := c.List(filepath.Join(data, "images.yaml"))
+	if err != nil {
+		return nil, err
+	}
+	inSet := map[string]bool{}
+	for _, p := range paths {
+		inSet[strings.TrimSuffix(filepath.Base(p), ".bin")] = true
+	}
+	var packed []parity.Packed
+	for _, stem := range c.WithDefs() {
+		if !inSet[stem] {
+			continue
+		}
+		def, err := os.ReadFile(c.Def(stem))
+		if err != nil {
+			return nil, err
+		}
+		imgPath, err := c.Path(stem)
+		if err != nil {
+			return nil, err
+		}
+		img, err := os.ReadFile(imgPath)
+		if err != nil {
+			return nil, err
+		}
+		packed = append(packed, parity.Packed{Stem: stem, Img: img, Def: def})
+	}
+	rows, err := parity.GradePacked(data, packed)
 	if err != nil {
 		return nil, err
 	}
 	out := map[string]grade{}
-	for _, im := range rep.Tuner {
+	for _, im := range rows {
 		name := strings.TrimSuffix(im.Name, ".bin")
 		out[name] = grade{
 			stage:  parity.StageLabel(im.Tier),
-			conf:   im.Confidence.Grade(),
+			conf:   im.ConcernGrade(),
 			source: parity.SourceClass(im.Provenance),
+			tip:    im.ConcernTitle(),
 		}
 	}
 	return out, nil
@@ -491,17 +520,17 @@ func writeVehiclesJSON(path string, c *ecucorpus.Corpus, vehicles map[string]veh
 		}
 		g, scored := grades[name]
 		// Source is always the definition's provenance, including images
-		// me7info cannot score. Stage and confidence are locate grades.
-		// "-" outside the locate set, and for DAMOS (canonical): those
-		// columns are not a locate score.
+		// me7info cannot score. Stage and concerns are published-definition
+		// grades. "-" outside the locate set, and for DAMOS (canonical).
 		if p, err := readProvenance(c.Def(name)); err == nil && p != nil {
 			g.source = parity.SourceClass(p)
 		}
 		if !scored || g.source == "DAMOS" {
 			g.stage = "-"
 			g.conf = "-"
+			g.tip = ""
 		}
-		joined[name] = []string{fam, v.Engine, v.Code, v.Vehicle, v.Year, v.Gearbox, v.Market, g.stage, g.conf, g.source}
+		joined[name] = []string{fam, v.Engine, v.Code, v.Vehicle, v.Year, v.Gearbox, v.Market, g.stage, g.conf, g.source, g.tip}
 	}
 	if missing {
 		return fmt.Errorf("missing family rows")

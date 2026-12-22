@@ -35,8 +35,8 @@ handmade, open, block, and confidence.
 
 Columns are status, tier, delta, and confidence.
 Status and delta marks are in docs/parity.md.
---grades prints name, stage, confidence, and source, and does not submit.
---staged reads each zip's definition instead of locating maps again.
+--grades prints name, stage, concerns as x/y, and source, and does not submit.
+--staged reads each zip's definition instead of the corpus definition.
 Stage is the tuner tier: D is 1, C is 2, B is 3-, A is 3, S is 3+.
 An open D is -. Source is verified, DAMOS, matched, handmade, or detected
 (docs/parity.md).
@@ -68,7 +68,7 @@ func cmdCorpus(args []string) error {
 	data := fs.StringP("data", "d", "testdata/parity", "parity root `<dir>`")
 	corpusFlag := fs.String("corpus", "", "ecu-corpus checkout `<dir>` (default CORPUS, else ../ecu-corpus, else ecu-corpus/)")
 	submit := fs.Bool("submit", false, "write the rows marked for storage into the corpus")
-	grades := fs.Bool("grades", false, "print name, stage, and confidence")
+	grades := fs.Bool("grades", false, "print name, stage, and concerns")
 	staged := fs.String("staged", "", "grade each zip's definition in this `<dir>`")
 	d := locate.Flags(fs)
 	if err := fs.Parse(args); err != nil {
@@ -83,34 +83,21 @@ func cmdCorpus(args []string) error {
 	if err != nil {
 		return err
 	}
-	if *staged != "" {
-		if !*grades {
-			return fmt.Errorf("--staged is for --grades")
-		}
+	if *staged != "" && !*grades {
+		return fmt.Errorf("--staged is for --grades")
+	}
+	if *grades {
 		if *submit {
 			return fmt.Errorf("--grades does not submit")
 		}
-		paths, err := c.List(filepath.Join(*data, "images.yaml"))
+		inSet, want, err := parityWant(*data, c, fs.Args())
 		if err != nil {
 			return err
 		}
-		var stems []string
-		for _, p := range paths {
-			stems = append(stems, strings.TrimSuffix(filepath.Base(p), ".bin"))
+		if *staged != "" {
+			return gradeStaged(*data, *staged, c, inSet, want)
 		}
-		selected, err := matchStems(c.Names(), fs.Args())
-		if err != nil {
-			return err
-		}
-		inSet := map[string]bool{}
-		for _, s := range stems {
-			inSet[s] = true
-		}
-		want, err := wantInSet(selected, inSet, fs.Args())
-		if err != nil {
-			return err
-		}
-		return gradeStaged(*data, *staged, c, inSet, want)
+		return gradeCorpus(*data, c, inSet, want)
 	}
 	rep, err := parity.Run(*data, c)
 	if err != nil {
@@ -136,12 +123,6 @@ func cmdCorpus(args []string) error {
 	want, err := wantInSet(selected, inReport, fs.Args())
 	if err != nil {
 		return err
-	}
-	if *grades {
-		if *submit {
-			return fmt.Errorf("--grades does not submit")
-		}
-		return printGrades(rep, want)
 	}
 	refs, err := loadRefTable()
 	if err != nil {
@@ -425,6 +406,63 @@ type pubLine struct {
 
 var zipStem = regexp.MustCompile(`^(.+)-[0-9]{8}\.zip$`)
 
+func parityWant(data string, c *ecucorpus.Corpus, args []string) (map[string]bool, map[string]bool, error) {
+	paths, err := c.List(filepath.Join(data, "images.yaml"))
+	if err != nil {
+		return nil, nil, err
+	}
+	inSet := map[string]bool{}
+	for _, p := range paths {
+		inSet[strings.TrimSuffix(filepath.Base(p), ".bin")] = true
+	}
+	selected, err := matchStems(c.Names(), args)
+	if err != nil {
+		return nil, nil, err
+	}
+	want, err := wantInSet(selected, inSet, args)
+	return inSet, want, err
+}
+
+func packDef(c *ecucorpus.Corpus, stem string, def []byte) (parity.Packed, error) {
+	imgPath, err := c.Path(stem)
+	if err != nil {
+		return parity.Packed{}, err
+	}
+	img, err := os.ReadFile(imgPath)
+	if err != nil {
+		return parity.Packed{}, err
+	}
+	return parity.Packed{Stem: stem, Img: img, Def: def}, nil
+}
+
+func printPacked(data string, packed []parity.Packed) error {
+	rows, err := parity.GradePacked(data, packed)
+	if err != nil {
+		return err
+	}
+	return printGrades(&parity.Report{Tuner: rows})
+}
+
+// gradeCorpus scores each corpus definition in the parity set.
+func gradeCorpus(data string, c *ecucorpus.Corpus, inSet, want map[string]bool) error {
+	var packed []parity.Packed
+	for _, stem := range c.WithDefs() {
+		if !inSet[stem] || len(want) > 0 && !want[stem] {
+			continue
+		}
+		def, err := os.ReadFile(c.Def(stem))
+		if err != nil {
+			return err
+		}
+		row, err := packDef(c, stem, def)
+		if err != nil {
+			return err
+		}
+		packed = append(packed, row)
+	}
+	return printPacked(data, packed)
+}
+
 // gradeStaged scores the definition stored in each staged zip.
 func gradeStaged(data, stage string, c *ecucorpus.Corpus, inSet, want map[string]bool) error {
 	matches, err := filepath.Glob(filepath.Join(stage, "*.zip"))
@@ -450,21 +488,13 @@ func gradeStaged(data, stage string, c *ecucorpus.Corpus, inSet, want map[string
 		if err != nil {
 			return err
 		}
-		imgPath, err := c.Path(stem)
+		row, err := packDef(c, stem, def)
 		if err != nil {
 			return err
 		}
-		img, err := os.ReadFile(imgPath)
-		if err != nil {
-			return err
-		}
-		packed = append(packed, parity.Packed{Stem: stem, Img: img, Def: def})
+		packed = append(packed, row)
 	}
-	rows, err := parity.GradePacked(data, packed)
-	if err != nil {
-		return err
-	}
-	return printGrades(&parity.Report{Tuner: rows}, nil)
+	return printPacked(data, packed)
 }
 
 func zipDef(path, stem string) ([]byte, error) {
@@ -492,13 +522,10 @@ func zipDef(path, stem string) ([]byte, error) {
 	return nil, fmt.Errorf("%s: no %s", filepath.Base(path), name)
 }
 
-func printGrades(rep *parity.Report, want map[string]bool) error {
+func printGrades(rep *parity.Report) error {
 	for _, im := range rep.Tuner {
 		name := strings.TrimSuffix(im.Name, ".bin")
-		if len(want) > 0 && !want[name] {
-			continue
-		}
-		fmt.Printf("%s\t%s\t%s\t%s\n", name, parity.StageLabel(im.Tier), im.Confidence.Grade(), parity.SourceClass(im.Provenance))
+		fmt.Printf("%s\t%s\t%s\t%s\n", name, parity.StageLabel(im.Tier), im.ConcernGrade(), parity.SourceClass(im.Provenance))
 	}
 	return nil
 }
@@ -953,10 +980,11 @@ func finishScales(m *model.Model, byName map[string]parity.Conf, expect scaleExp
 	annotateConfidence(m, byName, expect)
 }
 
-// annotateConfidence notes low body confidence, a missing axis, and a cell or
-// image axis that is still raw when a scale is expected. High confidence
-// keeps the needle, then the gap notes. A bitmap never gets a scale note.
-// Implied unity (raw with no expected scale) is silent.
+// annotateConfidence notes an unreadable body, a zero body when a peer is
+// not zero, a missing axis, and a cell or image axis that is still raw
+// when a scale is expected. A peer cell diff stays off the comment. A
+// bitmap never gets a scale note. Implied unity (raw with no expected
+// scale) is silent.
 func annotateConfidence(m *model.Model, byName map[string]parity.Conf, expect scaleExpect) {
 	if m == nil {
 		return
@@ -978,48 +1006,10 @@ func annotateConfidence(m *model.Model, byName map[string]parity.Conf, expect sc
 // unity with units). An ordinal axis is not a missing scale. A codeword, a
 // configuration byte, or an error class is raw on purpose.
 func gapNotes(o *model.Object, expect scaleExpect) []string {
-	var g []string
 	key := objKey(o)
-	for _, ax := range []struct {
-		w string
-		a *model.Axis
-		n bool
-	}{
-		{"x", o.X, o.Shape == "1d" || o.Shape == "2d"},
-		{"y", o.Y, o.Shape == "2d"},
-	} {
-		if ax.n && (ax.a == nil || ax.a.Source == "" || ax.a.Source == "unknown") {
-			g = append(g, "missing "+ax.w+" axis")
-		}
-		if ax.a != nil && ax.a.Source == "image" && rawScale(ax.a.Value) &&
-			expect.scale(key, ax.w, axisBits(ax.a, o.Data.Bits)) {
-			g = append(g, "no "+ax.w+" scale")
-		}
-	}
-	if rawValue(o) && !config.Bitmap(key) && expect.scale(key, "z", cellBits(o)) {
-		g = append(g, "no scale")
-	}
-	return g
-}
-
-func cellBits(o *model.Object) int {
-	if o.Data.Bits != 0 {
-		return o.Data.Bits
-	}
-	if cell, ok := config.Storage(objKey(o), ""); ok && cell.Bits != 0 {
-		return cell.Bits
-	}
-	return 8
-}
-
-func axisBits(a *model.Axis, cell int) int {
-	if a != nil && a.Data != nil && a.Data.Bits != 0 {
-		return a.Data.Bits
-	}
-	if cell != 0 {
-		return cell
-	}
-	return 8
+	return parity.GapNotes(o, key, func(role string, bits int) bool {
+		return expect.scale(key, role, bits)
+	})
 }
 
 // scaleExpect is names that should have a scale: units.yaml, or an explicit

@@ -15,8 +15,9 @@ import (
 	"go.nyet.org/me7-logger/record"
 )
 
-// markPct is the agreement a scored map must reach. The publish page
-// marks a file whose worst map is under this percent.
+// markPct is the agreement a scored map must reach. A named parity report
+// lists a map under this percent. The submit gate holds a file whose worst
+// large map is under it.
 const markPct = 95
 
 // Conf is one tuner's body-confidence grade and a short reason.
@@ -78,17 +79,15 @@ func (c Conf) UnderMark() bool {
 	return c.Scored && c.Pct < markPct
 }
 
-// JoinComment is the needle plus a low-confidence phrase and gap notes.
-// High confidence keeps the needle. A previous result is not doubled.
+// JoinComment is the needle plus a hard-body phrase and gap notes.
+// A peer cell diff stays off the comment. A previous result is not doubled.
 func JoinComment(needle string, c Conf, gaps []string) string {
 	parts := strings.Split(baseComment(needle), ": ")
 	if parts[0] == "" {
 		parts = nil
 	}
-	if c.UnderMark() && c.Reason != "" {
-		if p := lowPhrase(c.Reason); p != "" {
-			parts = append(parts, p)
-		}
+	if p := commentPhrase(c.Reason); p != "" {
+		parts = append(parts, p)
 	}
 	parts = append(parts, gaps...)
 	return strings.Join(parts, ": ")
@@ -107,6 +106,18 @@ func isNote(s string) bool {
 		strings.HasPrefix(s, "zero body") || strings.HasPrefix(s, "differs from ") ||
 		strings.HasPrefix(s, "cannot compare ") ||
 		s == "axis not monotonic" || s == "all zeros" || s == "body unreadable"
+}
+
+// commentPhrase is the published note for a hard body failure.
+// A peer cell diff stays on the parity report and is left off the comment.
+func commentPhrase(reason string) string {
+	switch {
+	case reason == "body":
+		return "body unreadable"
+	case reason == "zeros" || strings.HasPrefix(reason, "zeros "):
+		return "zero body"
+	}
+	return ""
 }
 
 func lowPhrase(reason string) string {

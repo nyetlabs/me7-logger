@@ -23,11 +23,13 @@ the page warns that autodetected map definitions may have errors.
 - Source: definition provenance (`verified`, `DAMOS`, `matched`, `handmade`,
   `detected`; see [docs/parity.md](../docs/parity.md)). Includes images me7info
   cannot score.
-- Stage (parity set only): locate tuner tier 1, 2, 3-, 3, 3+ (open D is `-`).
-  Outside that set, and for `DAMOS`, stage and confidence are `-`.
-- Confidence: lowest scored map of at least 16 cells, as a percent
-  (page shows that grade after source). Verified defs are not
-  peer-compared. No peer is `-`. A scored Confidence under 95% is marked.
+- Stage (parity set only): published-definition tuner tier 1, 2, 3-, 3, 3+
+  (open D is `-`). Outside that set, and for `DAMOS`, stage and concerns are `-`.
+- Concerns: `x/y`. `x` is tuner maps in the zip with a problem other than
+  shape. `y` is every tuner map with an unreadable body, a zero body when a
+  peer is not zero, a shape that disagrees with storage, a missing axis, no
+  scale, or a peer shape that cannot be compared. `x` above 0 is marked.
+  Hover lists those maps, grouped by issue, with shape last.
 - `make stage` fails when a published image has no vehicle row.
 - KP, CSV, and XDF come from the JSON. Corrections go into the JSON, never the zip.
 - Apache serves the page instead of a directory listing.

@@ -309,14 +309,14 @@ func TestConfidence(t *testing.T) {
 			t.Fatalf("high %q", got)
 		}
 		zeros := Conf{Reason: "zeros", Scored: true}
-		if got := JoinComment("", zeros, nil); got != "zero body with no zero peer" {
+		if got := JoinComment("", zeros, nil); got != "zero body" {
 			t.Fatalf("zeros %q", got)
 		}
-		if got := JoinComment("map_interp_table8", Conf{Reason: "peer-diff 6/192 peerA", Scored: true}, nil); got != "map_interp_table8: differs from peerA by 6/192 cells" {
+		if got := JoinComment("map_interp_table8", Conf{Reason: "peer-diff 6/192 peerA", Scored: true}, nil); got != "map_interp_table8" {
 			t.Fatalf("peer-diff %q", got)
 		}
 		once := JoinComment("", zeros, nil)
-		if once != "zero body with no zero peer" {
+		if once != "zero body" {
 			t.Fatalf("once %q", once)
 		}
 		if got := JoinComment(once, zeros, nil); got != once {
