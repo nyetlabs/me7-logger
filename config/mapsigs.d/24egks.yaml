@@ -58,9 +58,10 @@ mapsigs:
 # ADP is the third frame in the cluster (ARO + 0xC0 of E6FC space on DQ/AA).
 - {name: KFDMDADP, pattern: [E6FC3820E6FD0A02E6FEB621E6FF0A02, E6FC3C09E6FD0A02E6FECA0AE6FF0A02], at: 2, frame: true, rows: 6, cols: 8, xbits: 16, xtable: ap_dmddx, ytable: ap_dmddy}
 # 006410010A0. First table is KFDMDAROS, second KFDMDADP. Shared X header 0x81A0FE.
+# Both calls are map_interp_table8_page, and both bodies start on an odd address.
 - {name: ap_kfdmd_x_05a, pattern: 08000102030405060706CEFC, table: true}
-- {name: KFDMDAROS, pattern: E6FCXXXXE6FD0602E6FEFE20E6FF0602DA80A4470804F7F8BA89, at: 2, frame: true, rows: 6, cols: 8, xbits: 16, xtable: ap_kfdmd_x_05a, ytable: ap_dmddy}
-- {name: KFDMDADP, pattern: E6FCXXXXE6FD0602E6FEFE20E6FF0602DA80A4470804F7F8BB89, at: 2, frame: true, rows: 6, cols: 8, xbits: 16, xtable: ap_kfdmd_x_05a, ytable: ap_dmddy}
+- {name: KFDMDAROS, pattern: E6FCXXXXE6FD0602E6FEFE20E6FF0602DA80A4470804F7F8BA89, at: 2, frame: true, rows: 6, cols: 8, xbits: 16, xtable: ap_kfdmd_x_05a, ytable: ap_dmddy, bits: 8}
+- {name: KFDMDADP, pattern: E6FCXXXXE6FD0602E6FEFE20E6FF0602DA80A4470804F7F8BB89, at: 2, frame: true, rows: 6, cols: 8, xbits: 16, xtable: ap_kfdmd_x_05a, ytable: ap_dmddy, bits: 8}
 # 022906032DF. First table KFDMDARO, third KFDMDADP. Second body is empty flash.
 - {name: ap_kfdmd_x_022, pattern: 0800B8FE5CFF0000EC011F05CD0C0060, table: true}
 - {name: KFDMDARO, pattern: E6FC8221E6FD0702E6FEA222E6FF0702DA804A47, at: 2, frame: true, rows: 6, cols: 8, xbits: 16, xtable: ap_kfdmd_x_022, ytable: ap_dmddy}

@@ -18,8 +18,11 @@ import (
 	"go.nyet.org/me7-logger/record"
 )
 
-// slotID is the plug-in id in slots.c, the string before "}, BIN_".
-var slotID = regexp.MustCompile(`"([A-Z0-9]+)" \}, BIN_`)
+// slotKind is the bin kind of each entry in slots.c, after "}, BIN_".
+var slotKind = regexp.MustCompile(`\}, BIN_([A-Z0-9]+)`)
+
+// slotOfKind is the XDF slot title for a slots.c bin kind.
+var slotOfKind = map[string]string{"VAG": "ME7VAG", "ME72": "ME72", "ME74": "ME74", "ME78": "ME78", "M38": "M38M59"}
 
 func TestChecksumSlotOrder(t *testing.T) {
 	b, err := os.ReadFile(filepath.Join("..", "..", "..", "ME7Sum", "plugin", "slots.c"))
@@ -27,8 +30,12 @@ func TestChecksumSlotOrder(t *testing.T) {
 		t.Skip(err)
 	}
 	var got []string
-	for _, m := range slotID.FindAllSubmatch(b, -1) {
-		got = append(got, string(m[1]))
+	for _, m := range slotKind.FindAllSubmatch(b, -1) {
+		kind := string(m[1])
+		if slot, ok := slotOfKind[kind]; ok {
+			kind = slot
+		}
+		got = append(got, kind)
 	}
 	if !slices.Equal(got, csumSlots) {
 		t.Fatalf("slots.c %v, table %v", got, csumSlots)

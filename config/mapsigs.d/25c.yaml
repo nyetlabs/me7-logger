@@ -70,13 +70,14 @@ mapsigs:
 # Same function. Curve compared with nmot. The earlier E6FD0A02 curve is a different body.
 - {name: NDLDRAPU, pattern: 1600E6FCXXXXE6FD0A02D740E100C2FEA008, at: 4, frame: true, add: 3, cols: 2}
 # ARMD. First table is KFDMDAROS, second KFDMDADP. X count is odd on 0004.
+# Both calls are map_interp_table8_page. On 0002 and C-0001 the bodies start on an odd address.
 - {name: ap_kfdmd_x, pattern: 08000102030405060706, table: true}
 - {name: ap_kfdmd_x, pattern: C8C8C8C8C8080001020304050607, table: true, add: 5}
 - {name: ap_kfdmd_y, pattern: B806182C406890B1, table: true, add: 1}
 # Caller ytable is SGA06MDUB. On this layout that name is the gear axis the ARMD call uses.
 - {name: SGA06MDUB, pattern: B806182C406890B1, table: true, add: 1}
-- {name: KFDMDAROS, pattern: E6FCXXXXE6FD0602E6FEXXXXE6FF0602DA835C440804F7F8XX9CD740, at: 2, frame: true, rows: 6, cols: 8, xbits: 16, xtable: ap_kfdmd_x, ytable: ap_kfdmd_y}
-- {name: KFDMDADP, pattern: [E6FCXXXXE6FD0602E6FE0A1DE6FF0602DA835C440804F7F8XX9CE6FC, E6FCXXXXE6FD0602E6FE0D1DE6FF0602DA835C440804F7F8XX9CE6FC], at: 2, frame: true, rows: 6, cols: 8, xbits: 16, xtable: ap_kfdmd_x, ytable: ap_kfdmd_y}
+- {name: KFDMDAROS, pattern: E6FCXXXXE6FD0602E6FEXXXXE6FF0602DA835C440804F7F8XX9CD740, at: 2, frame: true, rows: 6, cols: 8, xbits: 16, xtable: ap_kfdmd_x, ytable: ap_kfdmd_y, bits: 8}
+- {name: KFDMDADP, pattern: [E6FCXXXXE6FD0602E6FE0A1DE6FF0602DA835C440804F7F8XX9CE6FC, E6FCXXXXE6FD0602E6FE0D1DE6FF0602DA835C440804F7F8XX9CE6FC], at: 2, frame: true, rows: 6, cols: 8, xbits: 16, xtable: ap_kfdmd_x, ytable: ap_kfdmd_y, bits: 8}
 # FUEDK. First table16 call is KFVPDKSD, second KFVPDKSE. Near pointer, DPP.
 - {name: KFVPDKSD, pattern: E6FCXXXXE6FDXX2CF2FEXX88F2FFXX89DA82XX5FF084, rows: 12, cols: 12, xbits: 16, ybits: 16, xat: 10, yat: 14}
 - {name: KFVPDKSE, pattern: E6FCXXXXE6FDXX2CF2FEXX88F2FFXX89DA82XX5FE6F2, rows: 12, cols: 12, xbits: 16, ybits: 16, xat: 10, yat: 14}

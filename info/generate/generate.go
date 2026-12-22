@@ -556,6 +556,9 @@ func fillPacked(img []byte, dpp [4]uint16, maps []record.Map, h opcode.MapHit) {
 		if maps[i].Pattern == "" {
 			maps[i].Pattern = h.Pattern
 		}
+		if h.Bits != 0 {
+			maps[i].Bits = h.Bits
+		}
 		if maps[i].X != nil && maps[i].Y != nil {
 			return
 		}
