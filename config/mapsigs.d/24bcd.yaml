@@ -76,10 +76,11 @@ mapsigs:
 - {name: KFTARXZK, pattern: 1350F2F480A48840F2F5668C8850E6FCXXXX, at: 16, frame: true}
 - {name: KFWPLGTA, pattern: [E6FCXXXXE6FDXXXXE6FE6001, E6FCXXXXE6FDXXXXE6FE5F01], frame: true}
 - {name: KFWPLGTA, pattern: [E6FCXXXXE6FDXXXXE6FE4301, E6FCXXXXE6FDXXXXE6FE3C01], frame: true}
-- {name: KFZW, pattern: '3D0FE6FCXXXXE6FD[C2/EB]30', at: 4}
+# DL misses the table8 twin. The F2 words are the same axes the twin reads.
+- {name: KFZW, pattern: '3D0FE6FCXXXXE6FD[C2/EB]30', at: 4, xat: 16, yat: 12}
 - {name: KFZW, pattern: [3D0FE6FCXXXXE6FD8631, 3D0FE6FCXXXXE6FD3235], at: 4}
 - {name: KFZW2, pattern: '3D10E6FCXXXXE6FD[86/AF][30/FE]', at: 4}
-- {name: KFZW2, pattern: [3D10E6FCXXXXE6FDC230, 3D10E6FCXXXXE6FD3235], at: 4}
+- {name: KFZW2, pattern: [3D10E6FCXXXXE6FDC230, 3D10E6FCXXXXE6FD3235], at: 4, xat: 16, yat: 12}
 - {name: KFZWOP, pattern: [0200E6FCXXXXE6FDD06A, 0200E6FCXXXXE6FD3A67], at: 4}
 - {name: KFZWOP, pattern: '0200E6FCXXXXE6FD[10/19]69', at: 4}
 - {name: KFZWOP, pattern: 0200E6FCXXXXE6FD306D, at: 4}
@@ -146,13 +147,18 @@ mapsigs:
 - {name: ZKWLAFWL, pattern: 9A4E4630D7400602C2FCXXXX, at: 10}
 - {name: ZKWLAFWL, pattern: [43FAXXXX8D1AAE31, C2FCXXXX5C8CE6FD0080F0E4F2FF3EA1]}
 - {name: CWKONABG, pattern: C2F4XXXX68423D0D9A53, add: 6}
+# RP/TL. F2FE 340B. The later 6E0B hit is an nmot map at 0x81D78C.
+- {name: FBSTABGM, pattern: 74A0D740E100F6F42A0BE6FCXXXX, at: 12, frame: true, add: 10, cols: 4, xbits: 16}
 - {name: FBSTABGM, pattern: ['E6FCXXXXE6FDXXXXD740E100F2FE[6C/EC]0B', E6FCXXXXE6FDXXXXD740E100F2FE360B], frame: true, add: 10, cols: 4, xbits: 16, absent: 0D0FE6FCC022E6FD0702D740E100F2FE360B}
 - {name: KFLF, pattern: 7408DB008890C2F49E8806F480018840E6FCXXXX, at: 18, frame: true, add: 30}
-- {name: NDLDRAPU, pattern: '0400D740E100F6F4[00/DB]0CE6FCXXXX', at: 12, frame: true, add: 3, cols: 2}
+# LQ F20B and BB 380C/360C miss the 0C mask. The RAM word is still the pu axis of this curve.
+- {name: NDLDRAPU, pattern: 0400D740E100F6F4XXXXE6FCXXXX, at: 12, frame: true, add: 3, cols: 2}
 - {name: NLDIAPU, pattern: 'B980E6FCXXXXE6FDXXXXD740E100C2FE[61/FB]08', at: 4, frame: true, add: 3, cols: 2}
 - {name: DLAMTANS, pattern: 5C548840C2F4XX8A8840E6F4XXXX, at: 12, frame: true, cols: 4}
 - {name: FBSTABGM, pattern: '[10/97]A0D740E100F6F4X8[0A/FE]E6FCXXXX', at: 12, frame: true, add: 10, cols: 4, xbits: 16}
 - {name: FKKVS, pattern: 449F8840C2F59CF88850E6F4XXXX, at: 12, frame: true, rows: 16, cols: 16, xbits: 16}
+# DL/FC/R. The F7F86608 call is an 8-point curve. FWFTBRTA is the next call.
+- {name: FWFTBRTA, pattern: F7F86B08E6FCXXXXE6FD0602D740E100, at: 6, frame: true, add: 15, cols: 14}
 - {name: FWFTBRTA, pattern: F7F86608E6FCXXXX, at: 6, frame: true, add: 15, cols: 14}
 - {name: FWFTBRTA, pattern: 'XX8AD740E100F7F8[68/F9]08E6FCXXXX', at: 12, frame: true, add: 15, cols: 14}
 - {name: FWFTBRTA, pattern: F7F87008E6FCXXXX, at: 6, frame: true, add: 15, cols: 14, xtable: ap_fwftbrta}
@@ -160,6 +166,8 @@ mapsigs:
 - {name: KFFWTBR, pattern: XX0ADB00889088808870E6FCXXXX, at: 12, frame: true, add: 20, cols: 8, rows: 10}
 - {name: KFLDRXO, pattern: '[C8/E9]B98AF55300E6FCXXXX', at: 8, frame: true, add: 14, cols: 4, rows: 8}
 - {name: KFLF, pattern: '8840E6FCXXXXE6FDXXXX{nmot:C2FE}C2FFB3F9', at: 4, frame: true, add: 30, rows: 12, cols: 16}
+# 1ML A-0002. FUN_0073de header 0x4F5E, nmot_w and misopl1_w. The 0C9F arm hits a curve.
+- {name: KFMIRL, pattern: E6FC5E4FF2FD9CF8F2FEBA9EDA00DE73F084, at: 2, add: 68, cols: 16, rows: 16, xbits: 16, ybits: 16}
 - {name: KFMIRL, pattern: [E49EE6FCXXXXF2FD9EF8, 0C9FE6FCXXXXF2FD], at: 4, add: 68, cols: 16, rows: 16, xbits: 16, ybits: 16}
 - {name: KFMIRL, pattern: C09FE6FCXXXXF2FD, at: 4, add: 68, cols: 16, rows: 16, xbits: 16, ybits: 16}
 - {name: KFVPDKLD, pattern: ['E10CE6FCXXXXE6FDXXXX{nmot:C2FE}', '9CA4E6FCXXXXE6FDXXXX{nmot:C2FE}', 'B6A4E6FCXXXXE6FDXXXX{nmot:C2FE}', 'BAA4E6FCXXXXE6FDXXXX{nmot:C2FE}', '98A4E6FCXXXXE6FDXXXX{nmot:C2FE}'], at: 4, frame: true, add: 24, cols: 12, rows: 10}
@@ -179,6 +187,8 @@ mapsigs:
 - {name: KFDMDARO, pattern: F2F5XXXX8850E6FCXXXXE6FD0902E6FEE033E6FF0902DA83XXXX08047C14F6F4XXXXD740E100, at: 8, frame: true, rows: 6, cols: 8, xbits: 16, ytable: SGA06MDUB}
 - {name: KFDMDAROS, pattern: F2F2XXXX8820E6FCXXXXE6FD0902E6FEE033E6FF0902DA83XXXX08047C14F6F4XXXXD740E100, at: 8, frame: true, rows: 6, cols: 8, xbits: 16, ytable: SGA06MDUB}
 - {name: KFDMDADP, pattern: F2F2XXXX8820E6FCXXXXE6FD0902E6FEE033E6FF0902DA83XXXX08047C14F6F4XXXXC2F5, at: 8, frame: true, rows: 6, cols: 8, xbits: 16, ytable: SGA06MDUB}
+# RP/TL. The [80/EF] row hits an earlier 16x16 map at 0x81CD9C. LAMFAW loads mrfa 0xA5B8.
+- {name: LAMFA, pattern: DB0088908880887088602802F2F4B8A58840C2F59CF88850E6F4XXXXE6F5070288508840E6F4XXXXE6F5070288508840D7400702C2FCXXXX, at: 54, add: 30, rows: 15, cols: 6, ybits: 8, xbits: 16}
 - {name: LAMFA, pattern: '[80/EF][0C/FC]E6FE0702D7400702C2FFXXXX', at: 12, add: 29, cols: 6, rows: 15, xbits: 16}
 - {name: NDLDRAPU, pattern: 1600E6FCXXXXE6FDXXXXD740E100C2FEXX08, at: 4, frame: true, add: 3, cols: 2}
 - {name: NLDIAPU, pattern: 0100E6FCXXXXE6FDXXXXD740E100C2FEXX08, at: 4, frame: true, add: 3, cols: 2}
@@ -231,17 +241,17 @@ mapsigs:
 # F2 FF is the column and F2 FE is the row. FZWWLRLN's column is load and its
 # row is rpm. KFMI_UM's column is rpm and its row is load.
 - {name: FZWWLRLN, open: 'E6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}X0XX0B98', pattern: 'E6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:16}', at: 2, xat: 14, yat: 10}
-- {name: KFZWWLNM, open: 'E6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}X0XX0B98', pattern: 'E6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', at: 2}
+- {name: KFZWWLNM, open: 'E6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}X0XX0B98', pattern: 'E6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', at: 2, xat: 10, yat: 14}
 - {name: KFMI_UM, open: F3FXXXXXF3FXXXXXB1X041XX, pattern: E6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXXDA8XXXXX, at: 2, xat: 14, yat: 10}
 - {name: KFZW, open: '88X0E6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}F7F8XXXXD089', pattern: 'E6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', at: 2}
-- {name: KFZW2_0_A, open: '{zwgru:F7F8}08XX', pattern: '47FXFF003DXXC2FXXXXX5C1XD4CXXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', at: 14, deref: 1}
-- {name: KFZW2_0_A, open: '{zwgru:F7F8}98X0', pattern: '47FXFF003DXXC2FXXXXX5C1XD4CXXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', at: 14, deref: 1}
-- {name: KFZW2_0_A, open: '{zwgru:F7F8}9AXXXXXX', pattern: '47FXFF003DXXC2FXXXXX5C1XD4CXXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', at: 14, deref: 1}
-- {name: KFZW2_0_A, open: '{zwgru:F7F8}C2F4XXXX', pattern: '47FXFF003DXXC2FXXXXX5C1XD4CXXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', at: 14, deref: 1}
-- {name: KFZW2_1_A, open: '{zwgru:F7F8}08XX', pattern: '47FXFF003DXXC2FXXXXX5C1XD4CXXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', at: 14, deref: 1, derefat: 2}
-- {name: KFZW2_1_A, open: '{zwgru:F7F8}98X0', pattern: '47FXFF003DXXC2FXXXXX5C1XD4CXXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', at: 14, deref: 1, derefat: 2}
-- {name: KFZW2_1_A, open: '{zwgru:F7F8}9AXXXXXX', pattern: '47FXFF003DXXC2FXXXXX5C1XD4CXXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', at: 14, deref: 1, derefat: 2}
-- {name: KFZW2_1_A, open: '{zwgru:F7F8}C2F4XXXX', pattern: '47FXFF003DXXC2FXXXXX5C1XD4CXXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', at: 14, deref: 1, derefat: 2}
+- {name: KFZW2_0_A, open: '{zwgru:F7F8}08XX', pattern: '47FXFF003DXXC2FXXXXX5C1XD4CXXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', at: 14, deref: 1, xat: 26, yat: 22}
+- {name: KFZW2_0_A, open: '{zwgru:F7F8}98X0', pattern: '47FXFF003DXXC2FXXXXX5C1XD4CXXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', at: 14, deref: 1, xat: 26, yat: 22}
+- {name: KFZW2_0_A, open: '{zwgru:F7F8}9AXXXXXX', pattern: '47FXFF003DXXC2FXXXXX5C1XD4CXXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', at: 14, deref: 1, xat: 26, yat: 22}
+- {name: KFZW2_0_A, open: '{zwgru:F7F8}C2F4XXXX', pattern: '47FXFF003DXXC2FXXXXX5C1XD4CXXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', at: 14, deref: 1, xat: 26, yat: 22}
+- {name: KFZW2_1_A, open: '{zwgru:F7F8}08XX', pattern: '47FXFF003DXXC2FXXXXX5C1XD4CXXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', at: 14, deref: 1, derefat: 2, xat: 26, yat: 22}
+- {name: KFZW2_1_A, open: '{zwgru:F7F8}98X0', pattern: '47FXFF003DXXC2FXXXXX5C1XD4CXXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', at: 14, deref: 1, derefat: 2, xat: 26, yat: 22}
+- {name: KFZW2_1_A, open: '{zwgru:F7F8}9AXXXXXX', pattern: '47FXFF003DXXC2FXXXXX5C1XD4CXXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', at: 14, deref: 1, derefat: 2, xat: 26, yat: 22}
+- {name: KFZW2_1_A, open: '{zwgru:F7F8}C2F4XXXX', pattern: '47FXFF003DXXC2FXXXXX5C1XD4CXXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', at: 14, deref: 1, derefat: 2, xat: 26, yat: 22}
 - {name: KFZW2, open: '{zwgru:F7F8}08XX', pattern: '47FXFF003DXXE6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', at: 18}
 - {name: KFZW2, open: '{zwgru:F7F8}98X0', pattern: '47FXFF003DXXE6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', at: 18}
 - {name: KFZW2, open: '{zwgru:F7F8}9AXXXXXX', pattern: '47FXFF003DXXE6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', at: 18}

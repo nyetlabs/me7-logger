@@ -102,3 +102,5 @@ mapsigs:
 - {name: NLLM, pattern: E6FC9117E6FD0602F2FEXX8EDA82, at: 2, frame: true, cols: 6, xtable: ap_nllm}
 - {name: fcm_cla, open: '{fcmEnd:F3F8}47F81400FDXX', pattern: F4A4XX4CEA20, count: 46F4XXXXXDXX}
 - {name: fcm_dtc, pattern: 17151715171517151411141114111411, table: true}
+# CH and R. Page 0602, nmot and tsel. Header is 08 08. The KFTARX-64 anchor misses it.
+- {name: KFLDHBN, pattern: E6FCXXXXE6FD0602C2FEXXF8D740E100C2FFXX08, frame: true, add: 18, rows: 8, cols: 8}

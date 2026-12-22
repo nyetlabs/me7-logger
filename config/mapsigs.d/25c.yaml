@@ -84,3 +84,5 @@ mapsigs:
 # 4D0907559E. First ARMD table stores out_KFDMDARO_w. The next body is empty flash.
 - {name: ap_kfdmd_x_25e, pattern: 0800E1FAB8FE480133031F05CD0C0A37, table: true}
 - {name: KFDMDARO, pattern: E6FCXXXXE6FD0702E6FEXXXXE6FF0702DA82XXXX08047C14F6F4AEA8, at: 2, frame: true, rows: 6, cols: 8, xbits: 16, xtable: ap_kfdmd_x_25e, ytable: SGA06MDUB}
+# 0004. FUN_833f24 header 0x81A36E, nmot and tans. Body 0x81A37C.
+- {name: KFLDRXO, pattern: F2F5A4BA8AF53700E6FC6E23E6FD0602C2FE1AF8C2FF2986DA83243F, at: 10, frame: true, add: 14, cols: 4, rows: 8}

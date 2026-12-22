@@ -159,10 +159,9 @@ func aligned(m *model.Model, image []byte, pat map[string]string) (conflicts []s
 
 // fitRecord emits the one image record at an even body when its rows, cols,
 // or axis widths or addresses differ from the call or from config.Storage.
-// A call keeps its shape when the inline record is a curve that rises only
-// signed and the call's own axes are ordered axis-point tables, or when
-// that record's count starts inside another located object's values.
-// Any other disagreement takes the record.
+// A call keeps its shape when the call's own axes are ordered axis-point
+// tables, or when that record's count starts inside another located object's
+// values. Any other disagreement takes the record.
 func fitRecord(m *model.Model, image []byte, pat map[string]string, fromCall map[string]bool) (conflicts []string) {
 	for _, o := range m.Objects {
 		if o.Shape == "value" || odd(o.Address, o.Data) {
@@ -186,7 +185,7 @@ func fitRecord(m *model.Model, image []byte, pat map[string]string, fromCall map
 			from = "call"
 		}
 		conflicts = append(conflicts, withPat(o, pat, fmt.Sprintf("%s at 0x%X: shape %dx%d from %s, record %dx%d", o.Key, uint32(o.Address), o.Rows, o.Cols, from, rec.Rows, rec.Cols)))
-		if from == "call" && signedOnlyCurve(image, rec) && axesHold(image, o) {
+		if from == "call" && axesHold(image, o) {
 			continue
 		}
 		o.Rows, o.Cols, o.Shape = rec.Rows, rec.Cols, "1d"
@@ -228,19 +227,6 @@ func recordInOther(m *model.Model, o *model.Object, start uint32) bool {
 func storageOrdinal(name string) bool {
 	c, ok := config.Storage(name, "")
 	return ok && c.Ordinal
-}
-
-// signedOnlyCurve is a one-row record whose axis rises only when read
-// signed. An unsigned run is the map's own axis, and the record stands.
-func signedOnlyCurve(image []byte, rec interp.Record) bool {
-	if rec.Rows != 1 || rec.X.Addr == 0 || (rec.X.Bits != 8 && rec.X.Bits != 16) {
-		return false
-	}
-	addr := opcode.FileOffset(rec.X.Addr)
-	if increasing(image, model.Addr(addr), rec.Cols, rec.X.Bits/8) {
-		return false
-	}
-	return config.SignedOnly(image, int(addr), rec.Cols, rec.X.Bits, "little")
 }
 
 // axesHold is a call shape whose image axes are ordered axis-point runs of

@@ -387,6 +387,35 @@ mapsigs:
 	}
 }
 
+func TestMapSigAnchorAbsent(t *testing.T) {
+	body := []byte(`
+mapsigs:
+- name: BASE
+  pattern: "D7400002AABBXXXX"
+  at: 6
+- name: NEXT
+  anchor: BASE
+  add: 2
+  absent: "FFFF"
+`)
+	doc, err := ParseSigs(body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	img := make([]byte, 32)
+	copy(img, []byte{0xFF, 0xFF})
+	copy(img[8:], []byte{0xD7, 0x40, 0x00, 0x02, 0xAA, 0xBB, 0x10, 0x00})
+	got := MapAddrs(img, StandardDPP, doc.Maps)
+	if len(got) != 1 || got[0].Name != "BASE" {
+		t.Fatalf("absent anchor %+v", got)
+	}
+	img[0], img[1] = 0, 0
+	got = MapAddrs(img, StandardDPP, doc.Maps)
+	if len(got) != 2 || got[1].Name != "NEXT" || got[1].Addr != 0x800012 {
+		t.Fatalf("%+v", got)
+	}
+}
+
 func TestMapSigShape(t *testing.T) {
 	body := []byte(`
 mapsigs:

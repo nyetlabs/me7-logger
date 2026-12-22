@@ -151,11 +151,8 @@ func mapHits(img []byte, dpp [4]uint16, rows []MapSig, known map[string]uint32, 
 		if row.Table || row.Pattern == "" {
 			continue
 		}
-		if row.Absent != "" {
-			absent, ok := expandSig(row.Absent, embed, slot)
-			if !ok || findPat(img, FlashBase, end, absent, false) != 0 {
-				continue
-			}
+		if skipAbsent(img, end, row, embed, slot) {
+			continue
 		}
 		var ptr, lo, hi uint32
 		var off int
@@ -199,6 +196,9 @@ func mapHits(img []byte, dpp [4]uint16, rows []MapSig, known map[string]uint32, 
 				continue
 			}
 			if _, ok := have[row.Name]; ok {
+				continue
+			}
+			if skipAbsent(img, end, row, embed, slot) {
 				continue
 			}
 			var baseAddr uint32
@@ -414,6 +414,15 @@ func inFlash(img []byte, addr uint32) (uint32, bool) {
 		return 0, false
 	}
 	return addr, true
+}
+
+// skipAbsent is a row whose absent pattern is missing or already in the image.
+func skipAbsent(img []byte, end uint32, row MapSig, embed map[string]uint32, slot func(string) (string, bool)) bool {
+	if row.Absent == "" {
+		return false
+	}
+	absent, ok := expandSig(row.Absent, embed, slot)
+	return !ok || findPat(img, FlashBase, end, absent, false) != 0
 }
 
 // findOne returns the file offset of the only even-aligned match.

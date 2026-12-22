@@ -46,7 +46,7 @@ lists scored maps under 95% under confidence, and lists xdfkit lint findings
 
 ### Confidence
 
-- Each scored map is `(cells - diff) / cells` against the peer with the largest cell difference. Every peer in `datasets.yaml` is compared. Width, rows, and columns come from `config.Storage` when the locator left that field at 0. Short maps are measured the same way.
+- Each scored map is `(cells - diff) / cells` against the peer with the largest cell difference. Every peer in `datasets.yaml` is compared. A dataset whose map shape differs is a separate list. Width, rows, and columns come from `config.Storage` when the locator left that field at 0. Short maps are measured the same way.
 - An unreadable body (`body NAME`), a zero body with no zero peer, or a peer whose shape cannot be compared is 0%. A verified definition stays 100% when the body holds. No peer leaves that map undefined.
 - More than one cell of zeros is 100% only when every peer that has the name is all zeros. Names in `confidence.yaml` are omitted. A name the locator missed stays out.
 - The file score is the lowest percent among compared maps of at least 16 cells. A shorter map is listed on a named report and does not set the file score. No compared map leaves the file `-`.

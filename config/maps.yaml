@@ -159,18 +159,18 @@ maps:
   interp: map_interp_table8_twin
 - name: KFLAMKRL
   caller: LAMFAW_lamkr
-  # 0x26A is N/Q; 0x1D0 is X22ka A/B.
-  at: ['0x26A', '0x2B0', '0x2B2', '0x1D0', '0x284']
+  # 0x26A is N/Q; 0x1D0 is X22ka A/B; 0x246 is DF.
+  at: ['0x26A', '0x2B0', '0x2B2', '0x1D0', '0x284', '0x246']
   interp: map_interp_table8_page
 - name: KFLAMKR
   caller: LAMFAW_lamkr
-  # 0x2F0 is N/Q; 0x256 is X22ka A/B; 0x312 is 4D0907559E.
-  at: ['0x2F0', '0x33E', '0x342', '0x256', '0x312']
+  # 0x2F0 is N/Q; 0x256 is X22ka A/B; 0x312 is 4D0907559E; 0x2CC is DF.
+  at: ['0x2F0', '0x33E', '0x342', '0x256', '0x312', '0x2CC']
   interp: map_interp_table8_page
 - name: KFLAFWL
   caller: LAMFAW_lamkr
-  # 0x3A0 is N/Q; 0x306 is X22ka A/B; 0x3CE is 4D0907559E.
-  at: ['0x3A0', '0x3DC', '0x3E2', '0x444', '0x44C', '0x306', '0x3CE']
+  # 0x3A0 is N/Q; 0x306 is X22ka A/B; 0x3CE is 4D0907559E; 0x35E is DF.
+  at: ['0x3A0', '0x3DC', '0x3E2', '0x444', '0x44C', '0x306', '0x3CE', '0x35E']
   interp: map_interp_table8_page
 - name: KFFLLDE
   caller: LDRLMX_ldhbn
@@ -266,7 +266,8 @@ maps:
   interp: map_interp_table8_page
 - name: RLSALUN
   caller: ASE_rlsalun
-  at: ['0x840', '0x8BA', '0xA50', '0xAC2']
+  # 0x89C is DL/FC. The 0x840 slot misses and the mapsig stores the body with no axis.
+  at: ['0x840', '0x89C', '0x8BA', '0xA50', '0xAC2']
   interp: map_interp_curve8_direct
 - name: WDKUGDN
   caller: BGMSZS_wdkugdn

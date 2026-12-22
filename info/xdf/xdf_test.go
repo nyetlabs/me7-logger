@@ -335,6 +335,26 @@ func TestModelCallAxesStay(t *testing.T) {
 	}
 }
 
+func TestModelCallAxesBeatUnsignedCurve(t *testing.T) {
+	img := make([]byte, 0x200)
+	img[0x17] = 4
+	copy(img[0x18:], []byte{10, 20, 30, 40})
+	for i := range 4 {
+		img[0x40+i] = byte(10 + i*10)
+		img[0x50+i] = byte(20 + i*10)
+	}
+	base := uint32(opcode.FlashBase)
+	m, _ := Model([]record.Map{{
+		Name: "KEEP", Addr: base + 0x20, Bits: 8, Rows: 4, Cols: 4,
+		X: &record.Axis{Addr: base + 0x40, Count: 4, Bits: 8},
+		Y: &record.Axis{Addr: base + 0x50, Count: 4, Bits: 8},
+	}}, img, "t")
+	o := m.Objects[0]
+	if o.Rows != 4 || o.Cols != 4 || o.X == nil || o.Y == nil || uint32(*o.X.Address) != 0x40 || uint32(*o.Y.Address) != 0x50 {
+		t.Fatalf("kept %+v", o)
+	}
+}
+
 func TestModelPackedTailStays(t *testing.T) {
 	img := make([]byte, 0x200)
 	img[0x159] = 3

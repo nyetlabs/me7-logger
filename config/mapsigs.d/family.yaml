@@ -44,17 +44,18 @@ mapsigs:
 # F2 FF is the column and F2 FE is the row. FZWWLRLN's column is load and its
 # row is rpm. KFMI_UM's column is rpm and its row is load.
 - {name: FZWWLRLN, open: 'E6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}X0XX0B98', pattern: 'E6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:16}', at: 2, xat: 14, yat: 10}
-- {name: KFZWWLNM, open: 'E6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}X0XX0B98', pattern: 'E6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', at: 2}
+# The F2 words are the axis RAM. DF and 559E miss the caller slot, so the axes come from those setups.
+- {name: KFZWWLNM, open: 'E6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}X0XX0B98', pattern: 'E6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', at: 2, xat: 10, yat: 14}
 - {name: KFMI_UM, open: F3FXXXXXF3FXXXXXB1X041XX, pattern: E6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXXDA8XXXXX, at: 2, xat: 14, yat: 10}
 - {name: KFZW, open: '88X0E6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}F7F8XXXXD089', pattern: 'E6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', at: 2}
-- {name: KFZW2_0_A, open: '{zwgru:F7F8}08XX', pattern: '47FXFF003DXXC2FXXXXX5C1XD4CXXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', at: 14, deref: 1}
-- {name: KFZW2_0_A, open: '{zwgru:F7F8}98X0', pattern: '47FXFF003DXXC2FXXXXX5C1XD4CXXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', at: 14, deref: 1}
-- {name: KFZW2_0_A, open: '{zwgru:F7F8}9AXXXXXX', pattern: '47FXFF003DXXC2FXXXXX5C1XD4CXXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', at: 14, deref: 1}
-- {name: KFZW2_0_A, open: '{zwgru:F7F8}C2F4XXXX', pattern: '47FXFF003DXXC2FXXXXX5C1XD4CXXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', at: 14, deref: 1}
-- {name: KFZW2_1_A, open: '{zwgru:F7F8}08XX', pattern: '47FXFF003DXXC2FXXXXX5C1XD4CXXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', at: 14, deref: 1, derefat: 2}
-- {name: KFZW2_1_A, open: '{zwgru:F7F8}98X0', pattern: '47FXFF003DXXC2FXXXXX5C1XD4CXXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', at: 14, deref: 1, derefat: 2}
-- {name: KFZW2_1_A, open: '{zwgru:F7F8}9AXXXXXX', pattern: '47FXFF003DXXC2FXXXXX5C1XD4CXXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', at: 14, deref: 1, derefat: 2}
-- {name: KFZW2_1_A, open: '{zwgru:F7F8}C2F4XXXX', pattern: '47FXFF003DXXC2FXXXXX5C1XD4CXXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', at: 14, deref: 1, derefat: 2}
+- {name: KFZW2_0_A, open: '{zwgru:F7F8}08XX', pattern: '47FXFF003DXXC2FXXXXX5C1XD4CXXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', at: 14, deref: 1, xat: 26, yat: 22}
+- {name: KFZW2_0_A, open: '{zwgru:F7F8}98X0', pattern: '47FXFF003DXXC2FXXXXX5C1XD4CXXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', at: 14, deref: 1, xat: 26, yat: 22}
+- {name: KFZW2_0_A, open: '{zwgru:F7F8}9AXXXXXX', pattern: '47FXFF003DXXC2FXXXXX5C1XD4CXXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', at: 14, deref: 1, xat: 26, yat: 22}
+- {name: KFZW2_0_A, open: '{zwgru:F7F8}C2F4XXXX', pattern: '47FXFF003DXXC2FXXXXX5C1XD4CXXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', at: 14, deref: 1, xat: 26, yat: 22}
+- {name: KFZW2_1_A, open: '{zwgru:F7F8}08XX', pattern: '47FXFF003DXXC2FXXXXX5C1XD4CXXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', at: 14, deref: 1, derefat: 2, xat: 26, yat: 22}
+- {name: KFZW2_1_A, open: '{zwgru:F7F8}98X0', pattern: '47FXFF003DXXC2FXXXXX5C1XD4CXXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', at: 14, deref: 1, derefat: 2, xat: 26, yat: 22}
+- {name: KFZW2_1_A, open: '{zwgru:F7F8}9AXXXXXX', pattern: '47FXFF003DXXC2FXXXXX5C1XD4CXXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', at: 14, deref: 1, derefat: 2, xat: 26, yat: 22}
+- {name: KFZW2_1_A, open: '{zwgru:F7F8}C2F4XXXX', pattern: '47FXFF003DXXC2FXXXXX5C1XD4CXXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', at: 14, deref: 1, derefat: 2, xat: 26, yat: 22}
 - {name: KFZW2, open: '{zwgru:F7F8}08XX', pattern: '47FXFF003DXXE6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', at: 18}
 - {name: KFZW2, open: '{zwgru:F7F8}98X0', pattern: '47FXFF003DXXE6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', at: 18}
 - {name: KFZW2, open: '{zwgru:F7F8}9AXXXXXX', pattern: '47FXFF003DXXE6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', at: 18}
@@ -102,7 +103,8 @@ mapsigs:
 # KFMIOP's other axis is an F6 F4 store, which xat cannot name.
 - {name: KFMIOP, pattern: F6F462A8E6FC5C67E6FDBC68F2FEF28CF0F4DA82, at: 6, yat: 14}
 # scanLdrxn, the calls that are not the C2F4 5C84 form. The frame is the E6FC immediate.
-- {name: LDRXN, pattern: [E6FCXXXXE6FDXXXXF2FEXXXXDA8XXXXXF094C2F4, E6FCXXXXE6FDXXXXF2FEXXXXDA8XXXXXF094F6F9, E6FCXXXXE6FDXXXXF2FEXXXXDA8XXXXXF6F4XXXX0D27], at: 2, frame: true, add: 34, cols: 16, xbits: 16}
+# DF. The call header is 6 points, so add 34 lands past the body.
+- {name: LDRXN, pattern: [E6FCXXXXE6FDXXXXF2FEXXXXDA8XXXXXF094C2F4, E6FCXXXXE6FDXXXXF2FEXXXXDA8XXXXXF094F6F9, E6FCXXXXE6FDXXXXF2FEXXXXDA8XXXXXF6F4XXXX0D27], absent: E6FCE234E6FD0602F2FE489FDA80DA40, at: 2, frame: true, add: 34, cols: 16, xbits: 16}
 # 8L0906018M. LDRPID_ldrq stores ldtv from the near table at 0x2B6E. X header 0x12D9A, Y header 0x10A2A.
 - {name: ap_kfldrl_x_8lm, pattern: 0A000000D007A00F7017401F1027E02E, table: true}
 - {name: ap_kfldrl_y_8lm, pattern: 1000800CA00F7017901A401F60221027, table: true}

@@ -149,14 +149,21 @@ mapsigs:
 - {name: FHOKH, pattern: 42F4XXXXFDXX9AXXXXXXE6F52000}
 # Page immediate is 0702 on many images, 0902/0A02 on LQ/CM/DH/DQ/8E.
 - {name: VMAXNB, pattern: D740XX02F2F5XXXX48906D05, at: 6}
+# Call header is the two counts. Body is 30 bytes on. 25C and 4Z miss the later rows.
+- {name: KFKHFM, pattern: DB00E6FCXXXXC2FDXXXXC2FEXXXXDA00D425, at: 4, add: 30, rows: 14, cols: 14}
+# 25E. nmot 0xF80E, rl 0xF93F. The C2F4 row lands one byte early.
+- {name: KFKHFM, pattern: E6FCC00BC2FD0EF8C2FE3FF9DA00D425, at: 2, add: 30, rows: 14, cols: 14}
 # XXA1 on 22m; XXXX+0CFE46F9 also covers 22N AA/T (and A/B/F/K/Q).
 - {name: KFKHFM, pattern: C2F4XXXX5C84F2F5XXXX1B54F2F90CFE46F9, add: 31}
+# DC and 1ML A-0002. Header 10 00 06 00, body 48 bytes on. The later rows land off the map.
+- {name: KFMSNWDK, pattern: [E6FC5A0AE6FD0702F2FE729FF2FF9EF8DA831040F094F6F9, E6FC3609E6FD0702F2FE609EF2FF9CF8DA822E5FF094F6F9], frame: true, add: 48, rows: 16, cols: 6, xbits: 16, ybits: 16}
 # 7AF8/…BD is 22m; 7CF8/…BC is 22N; 78F8/…F2BC is X22ka A/B.
 - {name: KFMSNWDK, pattern: [E6FCXXXXF2FDXXXXF2FE7AF8DA00DE73F6F4XXBD, E6FCXXXXF2FDXXXXF2FE7CF8DA00DE73F6F4XXBC, E6FCXXXXF2FDXXXXF2FE78F8DA00DE73F6F4F2BC], add: 48}
 - {name: KFMSNWDK, pattern: 8840E6FCXXXXF2FDXXXXF2FE8AF8DA00, at: 4, add: 48, rows: 16, cols: 6, xbits: 16, ybits: 16}
 - {name: FWFTBRTA, pattern: C2F4XXXX68412D11F3F8, add: 58, cols: 14}
 - {name: KFNW, pattern: C2F4XXXX7C14F6F90EFE, add: 23}
-- {name: KFLF, pattern: E6FCXXXXE6FD0602C2FEXXF8C2FFXXF9DA80XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX1B45, frame: true, add: 30, rows: 12, cols: 16}
+# DF. The call header is 2x2, so add 30 lands past the body.
+- {name: KFLF, pattern: E6FCXXXXE6FD0602C2FEXXF8C2FFXXF9DA80XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX1B45, absent: E6FCDF0AE6FD0602C2FE86F8C2FFA9F9, frame: true, add: 30, rows: 12, cols: 16}
 # Variant byte times 4 indexes a far pointer table; the indexes are pushed
 # as R4 and R5 first.
 - {name: KFFWL_0_A, pattern: [F2F4XXXX8840F2F5XXXX8850C2F2XXXX5C22D4C2XXXXD4D2XXXXE6FEXXXXE6FFXXXXDA82, F2F4XXXX8840F2F5XXXX8850C2F2XXXX5C22D4C2XXXXD4D2XXXXE6FEXXXXE6FFXXXXDA80XXXX0804F7F8XXXXE6FCXXXXE6FD0602], at: 20, deref: 1, dereffar: true, rows: 12, cols: 12, xat: 2, yat: 8}
@@ -167,18 +174,31 @@ mapsigs:
 - {name: KFNLLNST, pattern: 8850E6FCXXXXE6FDXXXXE6FE0203E6FF, at: 4, frame: true}
 - {name: KFNLLNST, pattern: C2F4XXXX66F420002D28C2F4XXXX66F4X0002DXX, add: 23, rows: 6, cols: 6, xat: -208, yat: -202}
 - {name: DLAMTANS, pattern: 5C548840C2F4XX8B8840E6F4XXXXE6F5, at: 12, frame: true, cols: 4}
-- {name: DLBTS, pattern: 42F4XXXXFD07D740XX02F2F4, add: 25, cols: 8}
+# DF. That hit decodes 0x81CB14, and the call body is 0x81CB46.
+- {name: DLBTS, pattern: 42F4XXXXFD07D740XX02F2F4, absent: 42F4140BFD07D7400702F2F4, add: 25, cols: 8}
+# 4Z7. The C289 arm hits SNM16NEUW on AA/S/T. This call is the nmot_w axis before the 0x93 curve.
+- {name: SNM16OPUW, pattern: E6FCXXXXF2FD8AF8F2FEXXXXDA00CE28F6F4XXXXE6FC9300, add: 2}
 - {name: SNM16OPUW, pattern: [E6FCXXXXF2FD7AF8F2FEXX8FDA004276F6F4XX8FE6FC8D00, E6FCXXXXF2FD8AF8F2FEC289], add: 2}
 - {name: FBSTABGM, pattern: 88602804E6FCXXXXF2FDXXXXDA00D0714840, at: 6, add: 10, cols: 4, xbits: 16}
 - {name: FBSTABGM, pattern: 8A5002108A2402C0XXXX0D04BE50, at: 8, add: 3, cols: 4, xbits: 16}
 - {name: NLDIAPU, pattern: 060243F6XXXXFD02XXXX0D01XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXF8, at: 4, add: 4, cols: 2}
-- {name: KFLDRXO, pattern: '[5C/DF]A7D740060243F8XXXX9D040981', at: 8, add: 34, rows: 8, cols: 4}
+# H/L/M. The same compare on AK/AS/BA and 25C-0004 is not the map load.
+- {name: KFLDRXO, pattern: '[5C/DF]A7D740060243F8XXXX9D040981F7F8[5C/DF]A70D05', at: 8, add: 34, rows: 8, cols: 4}
+# 8-point NASNOTKL(tmot). The scalar row below lands off the body on these images.
+- {name: NASNOTKL, pattern: [5C74F6F4XXXX8A43XXXXF78EXXXXE6FCXXXXE6FD0602C2FE, 5C74F6F4XXXX8A3EXXXXF78EXXXXE6FCXXXXE6FD0602C2FE], at: 16, frame: true, add: 9, cols: 8}
+- {name: NASNOTKL, pattern: [8A4XXXXXF78EXXXXE6FCXXXXE6FD0602C2FEXXXXDA828481, 8A4XXXXXF78EXXXXE6FCXXXXE6FD0602C2FEXXXXDA80CA3F], at: 10, frame: true, add: 9, cols: 8}
 - {name: NASNOTKL, pattern: C2F5XXXX1B45F2F90CFEF2F80EFEF0597C787C795C95708548903D0246F8FFFF8D03, add: 52, cols: 4}
 - {name: KFPBRK, pattern: E6FCXXXXE6FDXX02F2FEXXF8F2FFXXF9DA80XXXX98501B45F2F80CFE, frame: true, add: 44, rows: 10, cols: 10, xbits: 16, ybits: 16}
 # The same call as KFPBRK. KFPRG is 6 by 10, 524 bytes from that pointer.
 # KFURL is 6 by 10, 680 bytes from it.
 - {name: KFPRG, pattern: E6FCXXXXE6FDXX02F2FEXXF8F2FFXXF9DA80XXXX98501B45F2F80CFE, frame: true, add: 524, rows: 6, cols: 10, xbits: 16, ybits: 16}
 - {name: KFURL, pattern: E6FCXXXXE6FDXX02F2FEXXF8F2FFXXF9DA80XXXX98501B45F2F80CFE, frame: true, add: 680, rows: 6, cols: 10, xbits: 16, ybits: 16}
+# 24BCD. Same 9850 call; DA80 misses and DA82 is the unique hit.
+- {name: KFPRG, pattern: E6FCXXXXE6FDXX02F2FEXXF8F2FFXXF9DA82XXXX98501B45F2F80CFE, frame: true, add: 524, rows: 6, cols: 10, xbits: 16, ybits: 16}
+- {name: KFURL, pattern: E6FCXXXXE6FDXX02F2FEXXF8F2FFXXF9DA82XXXX98501B45F2F80CFE, frame: true, add: 680, rows: 6, cols: 10, xbits: 16, ybits: 16}
+# CH/CM/25C/24egks. Same 9850 call; DA80/DA82 miss and DA83 is the unique hit.
+- {name: KFPRG, pattern: E6FCXXXXE6FD0702F2FEXXF8F2FFXXF9DA83104098501B45F2F80CFE, frame: true, add: 524, rows: 6, cols: 10, xbits: 16, ybits: 16}
+- {name: KFURL, pattern: E6FCXXXXE6FD0702F2FEXXF8F2FFXXF9DA83104098501B45F2F80CFE, frame: true, add: 680, rows: 6, cols: 10, xbits: 16, ybits: 16}
 - {name: KFWDKMSN, pattern: '[02/43][08/7C]D740[06/FE]02D2F5XXXX4045DD0F', at: 8, add: 68, rows: 16, cols: 6, ybits: 16, xbits: 16}
 # X22ka A/B: no D740/4045DD0F reader; same 16x6 body as 22m. hit+48 is the body.
 - {name: kfwdkmsn_hdr, pattern: 1000060000006400B20088019402B60314057206D007B80BF2126A18, table: true, add: 48}
@@ -188,6 +208,8 @@ mapsigs:
 - {name: KFFWTBR, pattern: 0D02E6F8FFFFD7400602C2F4XXXX6841, at: 12, add: 92, rows: 10, cols: 8}
 - {name: KFNWWL, anchor: KFNW, add: 118, rows: 12, cols: 8}
 - {name: KFFWL_1_A, anchor: KFFWL_0_A, add: 144, rows: 12, cols: 12}
+# S/6K/8N-Q. The EDLDRP-114 anchor lands off the 8x8. The call is nmot, wped.
+- {name: KFLDRAPP, pattern: 9A011160E6FCXXXXC2FDXXXXC2FEXXXXDA00, at: 6, add: 18, rows: 8, cols: 8}
 - {name: KFLDRAPP, anchor: EDLDRP, add: -114, rows: 8, cols: 8}
 - {name: KFVPDKLD, anchor: SDLDRL, add: -69, rows: 8, cols: 8}
 - {name: NDLDRAPU, anchor: SDLDRL, add: -2, cols: 2}
@@ -196,11 +218,16 @@ mapsigs:
 - {name: KFMLDMX, anchor: KFPBRK, add: -200, rows: 8, cols: 8, ybits: 16, xbits: 16}
 - {name: KFPBRKNW, pattern: E6FCXXXXE6FD0602F2FE7AF8F2FF90F9DA80XX4598501B45F2F9, frame: true, add: 44, rows: 10, cols: 10, ybits: 16, xbits: 16}
 - {name: KFPBRKNW, anchor: KFPBRK, add: 244, rows: 10, cols: 10, ybits: 16, xbits: 16}
-- {name: KFPRG, anchor: MLMAX, add: -386, rows: 6, cols: 10, ybits: 16, xbits: 16}
-- {name: KFURL, anchor: MLMAX, add: -230, rows: 6, cols: 10, ybits: 16, xbits: 16}
+# 4B0906018-0004. The residual-gas calls pass the body. KFURL is the first map, KFPRG the second.
+- {name: KFURL, pattern: E6F4AE32E6F5060288508840E6F49A32E6F5060288508840D7400602C2FC8E32E6FD9032E6FE0602D7400602C2FF8F32DA82AC87, at: 2, frame: true, rows: 10, cols: 10, xbits: 16, ybits: 8}
+- {name: KFPRG, pattern: E6F4C631E6F5060288508840E6F4B231E6F5060288508840D7400602C2FCA631E6FDA831E6FE0602D7400602C2FFA731DA82AC87, at: 2, frame: true, rows: 10, cols: 10, xbits: 16, ybits: 8}
+# X22 without the cam maps interpolates PRGNM and URLNM. MLMAX-386 lands inside that curve.
+- {name: KFPRG, anchor: MLMAX, add: -386, rows: 6, cols: 10, ybits: 16, xbits: 16, absent: E6FCXXXXE6FD0602F2FEXXXXDA82XXXXF6F4XXXXE6FCXXXXE6FD0602F2FEXXXXDA82XXXX}
+- {name: KFURL, anchor: MLMAX, add: -230, rows: 6, cols: 10, ybits: 16, xbits: 16, absent: E6FCXXXXE6FD0602F2FEXXXXDA82XXXXF6F4XXXXE6FCXXXXE6FD0602F2FEXXXXDA82XXXX}
 - {name: FKKVS, pattern: C2FFXXXXDA80XXXX06F00C00F6F4XXXXF2F4, add: 49, rows: 16, cols: 16, xbits: 16}
 - {name: FKKVS, anchor: KFWDKMSN, add: 408, rows: 16, cols: 16, xbits: 16}
-- {name: KFKHFM, pattern: E6F4XXXXF6F4DEA4F6F4, add: 1}
+# CH. nmot 0xF89C, rl 0xF9B5. The E6F4 store is not the lookup.
+- {name: KFKHFM, pattern: DB00E6FC3F0DC2FD9CF8C2FEB5F9DA001273, at: 4, add: 30, rows: 14, cols: 14}
 - {name: KFVPLGU, pattern: DB00F2F4XXXX8840F2F5XXXX8850E6FCXXXXE6FDXXXXE6FEXXXXE6FFXXXXDA82XXXX08048840F2F4, at: 16, frame: true, rows: 16, cols: 8, ybits: 16, xat: 4, yat: 10}
 - {name: KFVPLGU, pattern: C2FFXXXXDA823C6806F00C00D740E100F6F4BC0C, add: 63}
 # 4Z7 T calls these through a segment 0 entry that is not in the flash
@@ -219,6 +246,8 @@ mapsigs:
 - {name: KFZWWLNM, pattern: 'C088E6FCXXXXE6FDXXXXF2FE[EC/ED][89/FD]F2FF[00/D3][88/F9]DA00242B', at: 4, xat: 16, yat: 12}
 - {name: KFMRES, pattern: [0D0CE6FCXXXXE6FD8831, 0D0BE6FCXXXXE6FD0230], at: 4}
 - {name: KFMRESK, pattern: 9D0DE6FCXXXXE6FD, at: 4}
+# R. The 22A5 call is a curve. KFZWOP is the later map, callee DA00B878.
+- {name: KFZWOP, pattern: 0100E4800200E6FCC217E6FD126AF2FE7E8CF2FF2CA6DA00B878, at: 8, xat: 20, yat: 16}
 - {name: KFZWOP, pattern: 22A5E6FCXXXX, at: 4}
 - {name: KFZWOP2, pattern: 'F1E8E6FCXXXXE6FD[54/F5]69', at: 4}
 # Curve lookup: r12 is the count byte, and the body follows the five axis bytes.
@@ -248,6 +277,8 @@ mapsigs:
 - {name: KFMIOP, pattern: E6FCXXXXE6FD5E69F2FEC289DA83}
 - {name: FWFTBRTA, pattern: C2F4XXXX6842EA20BC05, add: 59, cols: 14}
 - {name: KFFWTBR, pattern: C2F4XXXX6842EA20BC05, add: 110, rows: 10, cols: 8}
+# 1ML A-0002. FUN_825e42 header 0xB00 page 0x206, nmot and rl. The F3F8 row lands off the map.
+- {name: KFLF, pattern: 8840E6FC000BE6FD0602C2FE9AF8C2FFB1F9DA82, at: 4, frame: true, add: 30, rows: 12, cols: 16}
 - {name: KFLF, pattern: 'F3F8XXXXD740E100F7F8[B2/FE]08D7400602', absent: F3F89E0ED740E100F7F8B208D7400602, add: 31}
 - {name: KFFWL_0_A, pattern: C2FCXXXX5C8CC2FDA3F9D740, add: 321}
 - {name: KFLAFWL, pattern: C2F5XXXX66F540003D07, absent: C2F5301466F540003D07, add: 8, also: [{name: KFLAMKR, add: 56}, {name: KFLAMKRL, add: 92}, {name: CWLAMFAW}, {name: ZKWLAFWL, add: 166}]}
@@ -274,15 +305,17 @@ mapsigs:
 - {name: NFSM, pattern: 43F8XXXXED048A2A02F0, add: 17}
 - {name: NFSM, pattern: [43F8XXXX9D05D7400602F3F8A322, 43F8XXXX9D05D7400602F3F88925], add: 1}
 - {name: NLLM, pattern: [43F8XXXX9D05D7400602F3F8AB22, 43F8XXXX9D05D7400602F3F89125], add: 41}
-- {name: NASNOTKL, pattern: C2F4XXXXC0C51B45, add: 289}
-- {name: KFPBRK, pattern: F2FCXXXXF0D2F2FE, add: 46, also: [{name: KFPBRKNW, add: 290}]}
+- {name: NASNOTKL, pattern: C2F4XXXXC0C51B45, add: 289, cols: 4}
+- {name: KFPBRK, pattern: F2FCXXXXF0D2F2FE, add: 46, rows: 10, cols: 10, xbits: 16, ybits: 16, also: [{name: KFPBRKNW, add: 290}]}
 - {name: KFWDKMSN, pattern: F2FCXXXXE6FD3827, add: 66, rows: 16, cols: 6, ybits: 16, xbits: 16}
-- {name: FKKVS, pattern: [C2FFXXXXDA82EA6706F00C00F6F47C9E, C2FFXXXXDA80184F06F00C00F6F4F49E], add: 49, rows: 16, cols: 16, xbits: 16}
+# 4Z7907551Q stores 789E. The 7C9E pattern misses, and the KFWDKMSN anchor lands 6 bytes early.
+- {name: FKKVS, pattern: [C2FFXXXXDA82EA6706F00C00F6F47C9E, C2FFXXXXDA80184F06F00C00F6F4F49E, C2FFXXXXDA82EA6706F00C00F6F4789E], add: 49, rows: 16, cols: 16, xbits: 16}
 - {name: DLAMTANS, pattern: C2FCXXXXE6FD2B2D, add: 5, cols: 4}
 - {name: LAMFA, pattern: C2FFXXXXDA824A6706F00C00C0845C54, add: 29, rows: 15, cols: 6, xbits: 16}
 - {name: KFLDIMX, pattern: F2FFXXXXDA825A6606F00C00E005, add: 32}
 - {name: KFLDRL, pattern: C2FFXXXXDA82F86606F00C00D0845C74, add: 81}
-- {name: LDRQ0DY, pattern: 42F9XXXXBD04, add: 2, also: [{name: LDMXNN, add: -2}, {name: LDMXNP}]}
+# The compare is LDMXNP. LDRQ0DY is the curve the LDRPID call passes, two bytes on.
+- {name: LDMXNP, pattern: 42F9XXXXBD04, also: [{name: LDMXNN, add: -2}]}
 - {name: LDRQ1DY, pattern: F2F4XXXXF6F4FAA2, add: 2, also: [{name: LDRQ1ST, add: 34}, {name: LDRQ0S}]}
 - {name: KFFLLDE, pattern: 'D740E100F6F4XXXXF2F5XXXX8850F2F2XXXX8820E6FCXXXXE6FDXXXXE6FEXXXXE6FFXXXXDA[80/FD]XXXX0804F084', at: 22, frame: true, rows: 8, cols: 8, xbits: 16, ybits: 16, xat: 10, yat: 16}
 - {name: CWDNMAX, pattern: C2F4XXXX68412D169AF9}

@@ -78,8 +78,6 @@ mapsigs:
 # AK-0004 / AS-0003. Second frame KFDMDAROS, third KFDMDADP. X header 0x82221C.
 - {name: KFDMDAROS, pattern: F2F2XXXX8820E6FCXXXXE6FD0A02E6FE1C22E6FF0A02DA83XXXX08047C14F6F4XXXXD740E100, at: 8, frame: true, rows: 6, cols: 8, xbits: 16, xtable: ap_dmddx, ytable: ap_dmddy}
 - {name: KFDMDADP, pattern: F2F2XXXX8820E6FCXXXXE6FD0A02E6FE1C22E6FF0A02DA83XXXX08047C14F6F4XXXXC2F5, at: 8, frame: true, rows: 6, cols: 8, xbits: 16, xtable: ap_dmddx, ytable: ap_dmddy}
-# KFKHFM. E6 FC word is the 14 by 14 header, 30 bytes before the body.
-- {name: KFKHFM, pattern: DB00E6FCXXXXC2FDXXXXC2FEXXXXDA00D425, at: 4, add: 30, rows: 14, cols: 14}
 # DQ and DH KFTARX. Page 0A02. The temperature axis count is the odd byte after 50.
 - {name: ap_kftarx, pattern: 500A334D626A76839DABB8D3, table: true, add: 1}
 - {name: ap_kftarxx, pattern: 0C00A00F2017E01A401F, table: true}
@@ -105,8 +103,8 @@ mapsigs:
 - {name: LDRQ1ST, pattern: D740XX02F2F7XXXXF047, at: 6, add: 2, cols: 16, xtable: ap_rpm16}
 - {name: EDLDRP, pattern: D7400602C2FEXXXX5C7E, at: 6}
 - {name: TDLDRA, pattern: E4800A00E6FCXXXXD08DD7400602C2FEXXXX, at: 16}
-# AA/DH/AK. Count+axis sit 3 bytes in front of the body (same shape as 24BCD).
-- {name: NDLDRAPU, pattern: 0400D740E100F6F4XX0CE6FCXXXX, at: 12, frame: true, add: 3, cols: 2}
+# AA/DH/AK/DQ. Count+axis sit 3 bytes in front of the body (same shape as 24BCD). DQ RAM word ends in 1C.
+- {name: NDLDRAPU, pattern: 0400D740E100F6F4XXXXE6FCXXXX, at: 12, frame: true, add: 3, cols: 2}
 # DC-0001. Same 1600 curve call as 24bcd; nmot compared after the lookup.
 - {name: NDLDRAPU, pattern: 1600E6FCXXXXE6FDXXXXD740E100C2FEXX08, at: 4, frame: true, add: 3, cols: 2}
 # DQ-0060. Two copies of the F2 F4 9E51 call share the address, so the
@@ -161,6 +159,8 @@ mapsigs:
 # DC KFMIRL. Desired load, 16 by 16. The result limits rlsol.
 - {name: KFMIRL, pattern: E6FCD256F2FD9EF8F2FECC9FDA00DE73F084, add: 68, rows: 16, cols: 16, xbits: 16, ybits: 16}
 # DC/DQ-0010/AK/AS bitmask before XX (DQ XX is multi; DH/AA need XX for 745C/565C).
+# 559E. Count 4 at 0x817452, body 0x817458. The shared row requires five points.
+- {name: TVUB, pattern: E6FE5874C2FF9A89DA00982D, cols: 4}
 - {name: TVUB, pattern: [E6FEB63EC2FF9C89DA00427B, 'E6FE[00/8B][40/E0]C2FF[22/62][88/FE]DA00982D', E6FEXXXXC2FFXX89DA00982D], cols: 5}
 # DC. Page 0602. TABGSS2 is two bytes later.
 - {name: TABGSS, pattern: 0D08F2F40E9DD740060242F4183DFD01, at: 12, also: [{name: TABGSS2, add: 2}]}
@@ -225,6 +225,9 @@ mapsigs:
 # Lamfa window. E6FD is 0080, not the FF7F tail that already scores.
 # [09/9D][10/F8] is 0913/6B14; [A0/BD] is E2/A0.
 - {name: ZKWLAFWL, pattern: 'C2FC[09/9D][10/F8]5C8CE6FD0080F0E4F2FF[A0/BD]A1'}
+# AQ. The generic F2 F5 masks match the other call: C009 is KFLAMKR, F409 is KFLAFWL.
+- {name: KFLAMKR, pattern: D740E100F2F4DC098840D740E100F2F5C0098850C2F236FA5C22D4C26C50D4D26E50E6FE7C02, at: 28, deref: 1, dereffar: true, cols: 6, rows: 6, xat: 6, yat: 16}
+- {name: KFLAFWL, pattern: D740E100F2F4DC098840D740E100F2F5F4098850C2F236FA5C22D4C26450D4D26650E6FE7C02, at: 28, deref: 1, dereffar: true, cols: 6, rows: 8, xat: 6, yat: 16}
 # The F2 F5 word is the 6-point row. The F2 F4 word in front of it is the column.
 - {name: KFLAMKR, pattern: 'D740E100F2F4XXXX8840D740E100F2F5[90/91][08/EE]8850C2F2[22/E2]FA5C22D4C2[60/73]5XD4D2[62/73]5XE6FE[68/E9]02', at: 28, deref: 1, dereffar: true, cols: 6, rows: 6, xat: 6, yat: 16}
 # The F2 F5 word is the 8-point row. The F2 F4 word in front of it is the column.
@@ -247,6 +250,8 @@ mapsigs:
 - {name: KFLDIOPU, pattern: F2F5XXXX8850E6FCXXXXE6FD0602E6FECD00, at: 8, frame: true, yat: 2}
 # DH E6FE6A39; AA E6FE403E. DA83E045 marks the LDR row.
 - {name: KFLDRL, pattern: E6FCXXXXE6FD0902E6FEXXXXE6FF0902DA83E045, frame: true, xat: -4, yat: -18}
+# AQ. C2FF word is 048A; XX89 misses.
+- {name: KFLDRAPP, pattern: '13B0E6FCXXXXE6FD0602{nmot:C2FE}C2FF048A', at: 4, frame: true, add: 18, rows: 8, cols: 8}
 # DH C389; AA C489.
 - {name: KFLDRAPP, pattern: '13B0E6FCXXXXE6FD0602{nmot:C2FE}C2FFXX89', at: 4, frame: true, add: 18, rows: 8, cols: 8}
 - {name: NLDIAPU, pattern: B980E6FCXXXXE6FD0902D740E100C2FE7008, at: 4, frame: true, add: 3, cols: 2}
@@ -289,11 +294,17 @@ mapsigs:
 - {name: KFVPDKSE, pattern: E6FCXXXXE6FDXXXXF2FEXX8CF2FFXX8CDA82XXXXE6F20080, at: 2, rows: 12, cols: 12, xbits: 16, ybits: 16, xat: 10, yat: 14}
 - {name: KFVPDKSD, pattern: E6FCXXXXE6FDXXXXF2FEXX8CF2FFXX8DDA82XXXXF084, at: 2, rows: 12, cols: 12, xbits: 16, ybits: 16, xat: 10, yat: 14}
 - {name: KFVPDKSE, pattern: E6FCXXXXE6FDXXXXF2FEXX8CF2FFXX8DDA82XXXXE6F20080, at: 2, rows: 12, cols: 12, xbits: 16, ybits: 16, xat: 10, yat: 14}
+# AK/AQ/AS/BA. Far pointer; family E6FF/DA00 282E misses. F6F4 before nmot keeps the later filler call out.
+- {name: KFMLDMX, pattern: F6F4XXXXC2F49CF88840F2F4XXXX8840E6F4XXXXE6F50702, at: 18, frame: true, rows: 8, cols: 9, xbits: 8, ybits: 16}
+# DQ. DPP header; X points are 16-bit. Family 8-bit X row misses.
+- {name: KFMLDMX, pattern: E6FCXXXXF2FDXXXXC2FEXXXXDA826864, at: 2, add: 38, rows: 8, cols: 9, xbits: 16, ybits: 16}
 # AK-0004 / AS-0003. Same literals as 23g.yaml AK/AS rows (24KS does not load 23g).
 - {name: KFFWTBR, pattern: 8870E6FC830CE6FD0602C2FEB9F9, at: 4, frame: true, add: 20, cols: 8, rows: 10}
 - {name: FWFTBRTA, pattern: 443DD740E100F7F82F09E6FC4F2F, at: 12, frame: true, add: 36, cols: 14}
 - {name: NLDIAPU, pattern: B980E6FCF216E6FD0A02D740E100C2FE7408, at: 4, frame: true, add: 3, cols: 2}
 - {name: KFVPDKLD, pattern: '4CA6E6FCXXXXE6FDXXXX{nmot:C2FE}', at: 4, frame: true, add: 24, cols: 12, rows: 10}
+# AQ. 4CA6 misses; the frame is 86A6 and the header is 0x827DF5.
+- {name: KFVPDKLD, pattern: '86A6E6FCF53DE6FD0902{nmot:C2FE}', at: 4, frame: true, add: 24, cols: 12, rows: 10}
 - {name: LDIATA, pattern: D0848840E6FC1723E6FD0602F2FE0C8D, at: 6, frame: true, xat: 14, also: [{name: LDHIA, add: -1}]}
 - {name: ZKWLAFWL, pattern: C2FC7B165C8CE6FD0080F0E4F2FFCAA2}
 - {name: KFLDHBN, pattern: 'E6FC[02/0B]1XE6FD0A02C2FE[00/41]F8D740E100C2FF[0E/0E][08/EE]', frame: true, add: 18, rows: 8, cols: 8}
@@ -346,3 +357,14 @@ mapsigs:
 - {name: CLATEVE, anchor: fcm_cla, index: fcm_dtc, code: '1410'}
 # 24G CWMSRCAN. DH A2L is 0x10191. The common bit 1 check ends in 6F11.
 - {name: CWMSRCAN, pattern: C2F4XXXX68412D02XX110D01XX11C2F4}
+# DF. nmot, rl. Header 0x818ADF is 2x2. Donor G 0x8550D4 is 16x12.
+- {name: KFLF, pattern: E6FCDF0AE6FD0602C2FE86F8C2FFA9F9, frame: true, add: 6, rows: 2, cols: 2}
+# DF. Header 0x81B4E2 is 6 points. Donor HF 0x87B570 is 16 points.
+- {name: LDRXN, pattern: E6FCE234E6FD0602F2FE489FDA80DA40, frame: true, add: 14, cols: 6, xbits: 16}
+# DF. Count 4 at 0x81CB39. Call body 0x81CB46. Donor G 0x85C7E4 body 0x81C4A9.
+- {name: dl_bts_x_df, pattern: 0804000204060A1E, add: 1, table: true}
+- {name: DLBTS, pattern: E6F4460BE6F50702, at: 2, frame: true, cols: 4, xtable: dl_bts_x_df}
+# AK-0004/AS/BA. FUN_833f24 header 0x81A338, nmot and tans. Body 0x81A346.
+- {name: KFLDRXO, pattern: F2F5AEBB8AF53600E6FC3823E6FD0602C2FE9CF8C2FF718ADA83243F, at: 10, frame: true, add: 14, cols: 4, rows: 8}
+# DC. Body pointer 0x0D0A page 0x207. DH uses C2F2 and 8820. The KFWDKMSN anchor lands before the header.
+- {name: FKKVS, pattern: 8840C2F59CF88850E6F40A0DE6F50702, at: 10, frame: true, rows: 16, cols: 16, xbits: 16}

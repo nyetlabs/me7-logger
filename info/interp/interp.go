@@ -262,32 +262,37 @@ func AxisPoints(data []byte, addr uint32, bits int) (record.Axis, bool) {
 // page 0 means the header sits on DPP0. The call between the moves and the
 // store is DA. The long form reloads ram just before that call. C2, F2 of
 // R13 or R14, or an F0 register move may sit between MOV R12,#imm and that
-// reload. Page 0 and an E6 FD page immediate are what e6Before reads. An
-// EXTP in front of the store, the reload, or the move pages that memory word
-// and is skipped.
+// reload. C0 is the two-byte register move in that same place. Page 0 and an
+// E6 FD page immediate are what e6Before reads. An EXTP in front of the
+// store, the reload, or the move pages that memory word and is skipped.
 func axisSetup(data []byte, store int, ram uint16) (page, imm uint16, ok bool) {
 	store = skipExtp(data, store)
-	if store < 12 || data[store-4] != 0xDA {
+	if store < 10 || data[store-4] != 0xDA {
 		return 0, 0, false
 	}
-	f2 := store - 8
-	if f2 >= 4 && data[f2] == 0xF2 && (data[f2+1] == 0xFE || data[f2+1] == 0xFF) &&
-		binary.LittleEndian.Uint16(data[f2+2:f2+4]) == ram {
-		if at := skipExtp(data, f2) - 4; moveBefore(data, at) {
-			if page, imm, ok = e6Before(data, skipExtp(data, at)); ok {
-				return page, imm, true
+	if store >= 12 {
+		f2 := store - 8
+		if f2 >= 4 && data[f2] == 0xF2 && (data[f2+1] == 0xFE || data[f2+1] == 0xFF) &&
+			binary.LittleEndian.Uint16(data[f2+2:f2+4]) == ram {
+			if at := skipExtp(data, f2) - 4; moveBefore(data, at) {
+				if page, imm, ok = e6Before(data, skipExtp(data, at)); ok {
+					return page, imm, true
+				}
+			}
+			if at := skipExtp(data, f2) - 2; at >= 0 && data[at] == 0xF0 {
+				if page, imm, ok = e6Before(data, at); ok {
+					return page, imm, true
+				}
 			}
 		}
-		if at := skipExtp(data, f2) - 2; at >= 0 && data[at] == 0xF0 {
-			if page, imm, ok = e6Before(data, at); ok {
-				return page, imm, true
-			}
+		if data[f2] == 0xC2 || data[f2] == 0xF2 {
+			return e6Before(data, f2)
 		}
 	}
-	if data[f2] != 0xC2 && data[f2] != 0xF2 {
-		return 0, 0, false
+	if data[store-6] == 0xC0 {
+		return e6Before(data, store-6)
 	}
-	return e6Before(data, f2)
+	return 0, 0, false
 }
 
 // skipExtp is at, or the EXTP #pag,#1 in front of it.

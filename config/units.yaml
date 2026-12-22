@@ -117,7 +117,7 @@ units:
     KFFWTBR, KFLBTS_0_A, KFMI_UM]}
 - {bits: 8, unit: "rpm", factor: 40, min: 0, max: 10200}
 - {bits: 8, unit: "°C", factor: 3/4, offset: 48, min: -48, max: 143.25}
-- {bits: 8, unit: "°KW", factor: 3/4, signed: true}
+- {bits: 8, unit: "°KW", factor: 3/4, signed: true, precision: 3, y: [KFPRG, KFURL]}
 - {bits: 8, unit: "-", factor: 1/128, precision: 4, z: [
     DLAMFAW, DLAMTANS, DLBTS, FWFTBRTA, FZWWLRLN, KFFWL_0_A, KFFWL_1_A, KFFWTBR, KFKHFM,
     KFLAFWL, KFLAMKR, KFLAMKRL, KFLBTS_0_A, KFLF, KFNW, KFNWWL, KFVPLGU, KFWPLGTA, LAMFA]}

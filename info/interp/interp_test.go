@@ -381,6 +381,21 @@ func TestRamAxisUsesDPPField(t *testing.T) {
 	}
 }
 
+func TestRamAxisMovbzReg(t *testing.T) {
+	img := make([]byte, 0x14220)
+	copy(img[0x141F1:], []byte{8, 23, 38, 51, 77, 102, 128, 154, 179})
+	copy(img[0x40:], []byte{
+		0xE6, 0xFC, 0xF1, 0x41,
+		0xC0, 0x8D,
+		0xDA, 0x00, 0x00, 0x00,
+		0xF6, 0xF4, 0x6A, 0x88,
+	})
+	got, ok := RamAxis(img, opcode.StandardDPP, 0x886A, 0)
+	if !ok || got.Addr != opcode.FlashBase+0x141F2 || got.Count != 8 || got.Bits != 8 {
+		t.Fatalf("ok=%v %+v", ok, got)
+	}
+}
+
 func TestRamAxis(t *testing.T) {
 	const entry = 0x80
 	img := make([]byte, 0x10400)
