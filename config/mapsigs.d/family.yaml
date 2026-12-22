@@ -1,5 +1,5 @@
 # Cross-layout family-finder rows (was mid-40-24bcd). Loaded for every
-# block except 24BCD/24bH, which still run these from 24bcd.yaml in place.
+# block except 24BCD/24b0/24bH, which still run these from 24bcd.yaml in place.
 mapsigs:
 # Axis-point tables shared by several curves. The hit is the count byte.
 # SGA06MDUB is the gear axis of KFDMDADP and KFDMDARO. The caller reads it

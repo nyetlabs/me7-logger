@@ -23,7 +23,7 @@ import (
 	"go.nyet.org/me7-logger/needle"
 )
 
-//go:embed units.yaml needles.yaml measurements.yaml catalog aliases.yaml maps.yaml signatures.yaml mapsigs.d/*.yaml categories.json descriptions.yaml sets.yaml storage.yaml layouts.yaml layouts-priority.yaml mapsig-shards.yaml eskonf.yaml romsys.yaml
+//go:embed units.yaml needles.yaml measurements.yaml catalog aliases.yaml maps.yaml signatures.yaml mapsigs.d/*.yaml categories.json descriptions.yaml sets.yaml storage.yaml layouts.yaml layouts-priority.yaml layout-guess.yaml mapsig-shards.yaml eskonf.yaml romsys.yaml
 var embedded embed.FS
 
 const (
@@ -45,7 +45,7 @@ const (
 	SigFile = "signatures.yaml"
 	// MapSigDir is the flash signature directory, mapsigs.d.
 	// common.yaml is always first; other shards follow mapsig-shards.yaml
-	// for the image's layout block, or every shard when the block is unknown.
+	// for the image's layout block, a needle guess, or every shard when the guess is open.
 	MapSigDir = "mapsigs.d"
 	// ESKONFFile is the dispatcher needle for the end-stage handler table.
 	ESKONFFile = "eskonf.yaml"
@@ -122,7 +122,7 @@ func Read(path, name string) ([]byte, error) {
 
 // ReadMapSigs returns every mapsig YAML part: common.yaml first, then the
 // other shards in name order. An empty path or Dir()/mapsigs.d uses
-// SelectMapSigs(""). Prefer SelectMapSigs when the image layout id is known.
+// SelectMapSigs(""). Prefer SelectMapSigsImage when the image is at hand.
 func ReadMapSigs(path string) ([][]byte, error) {
 	def := filepath.Join(Dir(), MapSigDir)
 	if path == "" || path == def {

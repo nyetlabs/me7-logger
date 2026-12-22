@@ -53,9 +53,9 @@ type Result struct {
 	Needles   []needle.Needle
 	// LayoutID is the Bosch SW number or EPK used for mapsig selection.
 	LayoutID string
-	// Layout is the layout block from layouts.yaml; empty when unknown.
+	// Layout is the layout block from layouts.yaml or a needle guess; empty when unknown, shared, or all-shards fallback.
 	Layout string
-	// MapShards are the mapsigs.d filenames SelectMapSigs loaded.
+	// MapShards are the mapsigs.d filenames selected for this image.
 	MapShards []string
 }
 
@@ -274,7 +274,7 @@ func Generate(opt Options) (*Result, error) {
 	if shard != "" {
 		sel, err = config.SelectRomSigs(fam, shard)
 	} else {
-		sel, err = config.SelectMapSigs(config.LayoutID(opt.Image))
+		sel, err = config.SelectMapSigsImage(opt.Image, ns)
 	}
 	if err != nil {
 		return nil, err

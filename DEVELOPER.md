@@ -58,7 +58,7 @@ The measurement mark is every stage name and every benchmark name in `testdata/p
 
 `me7info place` and `--5120`: [README.md](README.md). Which bin to pass: [QUICKSTART.md](QUICKSTART.md).
 
-The generator is a masked byte search plus a few opcodes (selector, case bounds, `EXTP`), not a disassembler. A RAM address located by bytes is a row in `config/signatures.yaml`. A flash body is a row in `config/mapsigs.d/` (`common.yaml` plus the layout block's shards from `config/mapsig-shards.yaml`). Neither name, pattern, nor offset is a literal in Go. A row should match a code layout, not one image; check it across the corpus.
+The generator is a masked byte search plus a few opcodes (selector, case bounds, `EXTP`), not a disassembler. A RAM address located by bytes is a row in `config/signatures.yaml`. A flash body is a row in `config/mapsigs.d/` (`common.yaml` plus the shards `SelectMapSigsImage` picks: a listed layout id, a needle guess, or every shard). A listed id keeps that block. An unlisted id is guessed from needle hits. One matching block sets that block. Several blocks that share one shard set load that set and leave the block empty. Two shard sets, or none, load every shard. Neither name, pattern, nor offset is a literal in Go. A row should match a code layout, not one image; check it across the corpus.
 
 Out of scope as inputs: `.kp`, OLS, DAMOS, WinOLS, ecuxplot, `mapdump`. Do not copy NefMoto `Communication/`.
 
@@ -74,7 +74,7 @@ Each file in `config/` documents its fields in its header. `units.yaml`, `storag
 
 Flags use pflag (`internal/cli`): a long name takes two hyphens (`--names`), its one-letter short name one (`-n`), and `-names` is an error.
 
-`signatures.yaml` and the selected `mapsigs.d/` shards run top to bottom (common first, then the block's list), RAM first, and the first row that hits fills a name. Prepended axis counts become rows and columns only when they account for every byte up to the body; never invent a count of 1. Only named maps reach the XDF.
+`signatures.yaml` and the selected `mapsigs.d/` shards run top to bottom (common first, then the guessed or listed shard list), RAM first, and the first row that hits fills a name. Prepended axis counts become rows and columns only when they account for every byte up to the body; never invent a count of 1. Only named maps reach the XDF.
 
 `config/categories.json` files each tuner XDF map under a category (xdfkit `docs/corpus.md`). `me7parity corpus --submit` writes that file into the corpus checkout (`docs/parity.md`). A test fails when a detected map has no category. The tuner XDF holds only its names plus the maps at their axis addresses; `me7info full` holds every named map, with the rest under `Other`. `me7info json` writes that full model as JSON for the corpus (`publish/README.md`). `me7info kp` writes the same model as a WinOLS map pack; fields the model does not carry come from xdfkit's empty-project defaults. The model checksum is the ME7Sum slot for the image family. ME71 is ME7.1. A family with no row leaves it unset. Corpus `--submit` sets the same field from the bin (`docs/parity.md`).
 

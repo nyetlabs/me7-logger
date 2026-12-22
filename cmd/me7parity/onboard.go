@@ -18,8 +18,8 @@ Lists corpus images that are not in the parity set yet.
 Columns are name, family, score, and add. Score is how many
 stage and benchmark names sit at one address. add is yes when
 --submit would write the image. A score does not hold it out.
-An unreadable bin stays off the list. A new layout id is an edit
-to layouts.yaml.
+An unreadable bin stays off the list. A new layout id can be
+listed in layouts.yaml. Generate guesses mapsig shards when it is not.
 
 ` + nameArg
 
@@ -259,8 +259,8 @@ func absJoin(elem ...string) string {
 	return abs
 }
 
-// writeAdded puts every name in images.yaml. A layout id is an edit to
-// layouts.yaml, not a result of this command.
+// writeAdded puts every name in images.yaml. A layout id can be listed in
+// layouts.yaml; this command does not write that file.
 func (o *onboard) writeAdded(names []string) error {
 	if len(names) == 0 {
 		return nil

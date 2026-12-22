@@ -15,7 +15,7 @@ mapsigs:
 - {name: KFWPLGTA, pattern: E6FCE40FE6FD0602E6FE0101E6FF0402, frame: true}
 - {name: KFLAMKR, pattern: D740E100F2F408198840D740E100F2F5EC188850C2F23AFA5C22D4C2E455D4D2E655E6FE7E02, at: 28, deref: 1, dereffar: true, cols: 6, rows: 6, xat: 6, yat: 16}
 - {name: FBSTABGM, pattern: E6FCA22DE6FD0902D740E100F2FE081C, frame: true, add: 10, cols: 4, xbits: 16}
-- {name: KFLDRAPP, pattern: 13D0E6FC8822E6FD0602C2FEA6F8C2FF4888, at: 4, frame: true, add: 18, rows: 8, cols: 8}
+- {name: KFLDRAPP, pattern: '13D0E6FC8822E6FD0602{nmot:C2FE}C2FF4888', at: 4, frame: true, add: 18, rows: 8, cols: 8}
 - {name: KFMIZUOF, pattern: 98A7E6FC8A1FE6FD9800, at: 4, xat: 14}
 - {name: KFMIOP, pattern: F6F444A7E6FC006DE6FD606EF2FE6E8C, at: 6, yat: 14}
 - {name: TMNSMN, pattern: 43F8E71FED05F3FA2B89}
@@ -36,7 +36,7 @@ mapsigs:
 - {name: CDHSHE, pattern: '64F4[80/E5]8BD7400602C2F49E0168412D05E6F48000', at: 10}
 - {name: CDLSHV, pattern: 64F4XXXXD7400602C2F4AF0168412D04E084, at: 10}
 # DQ. The body is 30 bytes past the frame. 12 by 16.
-- {name: KFLF, pattern: 06F480018840E6FCXXXXE6FD0602C2FEA6F8C2FFBDF9DA83243F, at: 8, frame: true, add: 30, rows: 12, cols: 16}
+- {name: KFLF, pattern: '06F480018840E6FCXXXXE6FD0602{nmot:C2FE}C2FFBDF9DA83243F', at: 8, frame: true, add: 30, rows: 12, cols: 16}
 # DQ. The two F2 words are the axes. KFMRESK is the call before KFMRES.
 - {name: KFMRESK, pattern: 9D0CE6FCF81BE6FDXXXXF2FEXXXXF2FFXXXXDA00CC2A, at: 4, xat: 16, yat: 12}
 - {name: KFMRES, pattern: 0D0BE6FCE01BE6FDXXXXF2FEXXXXF2FFXXXXDA00CC2A, at: 4, xat: 16, yat: 12}
@@ -131,7 +131,7 @@ mapsigs:
 # DC and CH KFFLLDE. F2 F5 is the column and F2 F2 is the row.
 - {name: KFFLLDE, pattern: F2F5BA8C8850F2F2B48C8820E6FC5E0FE6FD0602E6FE6701E6FF0402, at: 14, frame: true, cols: 12, rows: 12, xat: 2, yat: 8}
 # DC KFLDHBN. Indexed by nmot and tsel. The header is 08 08.
-- {name: KFLDHBN, pattern: E6FC481BE6FD0602C2FE9CF8D740E100C2FFC708, frame: true, add: 18, rows: 8, cols: 8}
+- {name: KFLDHBN, pattern: 'E6FC481BE6FD0602{nmot:C2FE}D740E100C2FFC708', frame: true, add: 18, rows: 8, cols: 8}
 # DC and DH class bits. Page 0602. CDLSHV is the byte after CDLSH. CDHSHE is bit 0x80.
 - {name: CDLSH, pattern: 64F4XX8BD7400602C2F4AB0168412D05E6F41000, at: 10, also: [{name: CDLSHV, add: 1}]}
 - {name: CDHSHE, pattern: '64F4[B0/B9]8BD7400602C2F49D0168412D05E6F48000', at: 10}
@@ -140,9 +140,9 @@ mapsigs:
 # DC/DH bitmasks; AA B08C/AA8C (full XX8C hits twice on DH/AA).
 - {name: KFMRES, pattern: ['0D0BE6FC[04/AD][18/F9]E6FD[54/F5][30/F1]F2FE[30/3D]8CF2FF[28/39]8C', 0D0BE6FCXXXXE6FDXXXXF2FEB08CF2FFAA8C], at: 4, xat: 16, yat: 12}
 # DC and DH. The body is 30 bytes past the frame. 12 by 16. DC at 8, DH at 12.
-- {name: KFLF, pattern: 06F480018840E6FC8B09E6FD0602C2FE9CF8C2FFB5F9DA83243FC2F50DFA, at: 8, frame: true, add: 30, rows: 12, cols: 16}
+- {name: KFLF, pattern: '06F480018840E6FC8B09E6FD0602{nmot:C2FE}C2FFB5F9DA83243FC2F50DFA', at: 8, frame: true, add: 30, rows: 12, cols: 16}
 # DH A588/1A0A; AA A688/2D0A.
-- {name: KFLF, pattern: C2F4XXXX06F480018840E6FCXXXXE6FD0602C2FE9CF8C2FFB7F9DA83243F, at: 12, frame: true, add: 30, rows: 12, cols: 16}
+- {name: KFLF, pattern: 'C2F4XXXX06F480018840E6FCXXXXE6FD0602{nmot:C2FE}C2FFB7F9DA83243F', at: 12, frame: true, add: 30, rows: 12, cols: 16}
 # DH, AK, AS, and AA. Page 0702. The 16-bit axis is in front of the body.
 - {name: FKKVS, pattern: '8840C2F29CF88820E6F4[00/01][01/C1]E6F50702', at: 10, frame: true, rows: 16, cols: 16, xbits: 16}
 # DH B29D/D007; AA 469E/8E0A. Page 0702. TABGSS2 is two bytes later.
@@ -177,11 +177,10 @@ mapsigs:
 - {name: LDIATA, pattern: D0848840E6FCXXXXE6FD0602F2FEXX8C, at: 6, frame: true, xat: 14, also: [{name: LDHIA, add: -1}]}
 - {name: KFLDIOPU, pattern: F2F5528C8850E6FCXXXXE6FD0602E6FED700, at: 8, frame: true, yat: 2}
 - {name: NLDIAPU, pattern: B980E6FCXXXXE6FD0A02D740E100C2FE6E17, at: 4, frame: true, add: 3, cols: 2}
-- {name: KFVPDKLD, pattern: A6A5E6FCXXXXE6FDXXXXC2FE9CF8, at: 4, frame: true, add: 24, cols: 12, rows: 10}
-# DC-0001. E10C frame; nmot 9CF8, wdkba B989. Body is header+24.
-- {name: KFVPDKLD, pattern: E10CE6FCXXXXE6FD0702C2FE9CF8C2FFB989, at: 4, frame: true, add: 24, cols: 12, rows: 10}
-- {name: KFVPDKLD, pattern: 5AA5E6FCXXXXE6FDXXXXC2FEA6F8, at: 4, frame: true, add: 24, cols: 12, rows: 10}
-- {name: KFVPDKLD, pattern: 4CA5E6FCXXXXE6FDXXXXC2FEA6F8, at: 4, frame: true, add: 24, cols: 12, rows: 10}
+- {name: KFVPDKLD, pattern: 'A6A5E6FCXXXXE6FDXXXX{nmot:C2FE}', at: 4, frame: true, add: 24, cols: 12, rows: 10}
+# DC-0001. E10C frame. Body is header+24.
+- {name: KFVPDKLD, pattern: 'E10CE6FCXXXXE6FD0702{nmot:C2FE}{wdkba:C2FF}', at: 4, frame: true, add: 24, cols: 12, rows: 10}
+- {name: KFVPDKLD, pattern: ['5AA5E6FCXXXXE6FDXXXX{nmot:C2FE}', '4CA5E6FCXXXXE6FDXXXX{nmot:C2FE}'], at: 4, frame: true, add: 24, cols: 12, rows: 10}
 - {name: KFMIOP, pattern: F6F452A7E6FCXXXXE6FD5C6E, at: 6, yat: 14}
 - {name: KFFWTBR, pattern: 8870E6FCXXXXE6FD0602C2FEBDF9, at: 4, frame: true, add: 20, cols: 8, rows: 10}
 - {name: KFMIZUNS, pattern: 0C80E6FCXXXXE6FD9800, at: 4, xat: 12, yat: 16}
@@ -190,9 +189,9 @@ mapsigs:
 - {name: KFFLLDE, pattern: '8820E6FCXXXXE6FD0A02E6FE[8E/8F][18/F9]', at: 4, frame: true, xat: -8, yat: -2}
 - {name: KRALH, pattern: C2F5D41E2045C2F5BDF94054CD05E138}
 # KFLDHBN header is 08 08 then the same 8-bit axes CM scores with add 18.
-- {name: KFLDHBN, pattern: E6FCA63BE6FD0902C2FE9CF8D740E100C2FFE608, frame: true, add: 18, rows: 8, cols: 8}
+- {name: KFLDHBN, pattern: 'E6FCA63BE6FD0902{nmot:C2FE}D740E100C2FFE608', frame: true, add: 18, rows: 8, cols: 8}
 # DQ-0060 ends C2FF1F18; DQ-0010 keeps 1C18. Must beat common KFTARX anchor.
-- {name: KFLDHBN, pattern: E6FCD616E6FD0A02C2FEA6F8D740E100C2FFXX18, frame: true, add: 18, rows: 8, cols: 8}
+- {name: KFLDHBN, pattern: 'E6FCD616E6FD0A02{nmot:C2FE}D740E100C2FFXX18', frame: true, add: 18, rows: 8, cols: 8}
 # 16-bit axis header. The F2 word is the axis.
 - {name: FBSTABGM, pattern: 'E6FC[A0/AD][24/F6]E6FD[01/F1]02D740E100F2FE[E4/FD][0B/EF]', frame: true, add: 10, cols: 4, xbits: 16}
 # 43F8 words. The short FD03 and ED05 tails hit more than once.
@@ -203,7 +202,7 @@ mapsigs:
 - {name: LDPBN, pattern: '7C[14/FE]88[40/EF]E6FCXXXXE6FD0602F2FEXX8C', at: 6, frame: true, xat: 14}
 # DC. Unique A21B/788C immediates; body DAMOS 0x19BA2.
 - {name: LDPBN, pattern: E6FCA21BE6FD0602F2FE788C, frame: true, xat: 10}
-- {name: KFLDRAPP, pattern: 13D0E6FCXXXXE6FD0602C2FEA6F8C2FF4688, at: 4, frame: true, add: 18, rows: 8, cols: 8}
+- {name: KFLDRAPP, pattern: '13D0E6FCXXXXE6FD0602{nmot:C2FE}C2FF4688', at: 4, frame: true, add: 18, rows: 8, cols: 8}
 - {name: FWFTBRTA, pattern: F7F87517E6FCXXXX, at: 6, frame: true, add: 15, cols: 14}
 # DC C2FEB5F9; DQ keeps BDF9 earlier. FWFTBRTA is 51 bytes before that body.
 - {name: KFFWTBR, pattern: 8870E6FCXXXXE6FD0602C2FEB5F9, at: 4, frame: true, add: 20, cols: 8, rows: 10}
@@ -248,9 +247,9 @@ mapsigs:
 # DH E6FE6A39; AA E6FE403E. DA83E045 marks the LDR row.
 - {name: KFLDRL, pattern: E6FCXXXXE6FD0902E6FEXXXXE6FF0902DA83E045, frame: true, xat: -4, yat: -18}
 # DH C389; AA C489.
-- {name: KFLDRAPP, pattern: 13B0E6FCXXXXE6FD0602C2FE9CF8C2FFXX89, at: 4, frame: true, add: 18, rows: 8, cols: 8}
+- {name: KFLDRAPP, pattern: '13B0E6FCXXXXE6FD0602{nmot:C2FE}C2FFXX89', at: 4, frame: true, add: 18, rows: 8, cols: 8}
 - {name: NLDIAPU, pattern: B980E6FCXXXXE6FD0902D740E100C2FE7008, at: 4, frame: true, add: 3, cols: 2}
-- {name: KFVPDKLD, pattern: C6A5E6FCXXXXE6FDXXXXC2FE9CF8, at: 4, frame: true, add: 24, cols: 12, rows: 10}
+- {name: KFVPDKLD, pattern: 'C6A5E6FCXXXXE6FDXXXX{nmot:C2FE}', at: 4, frame: true, add: 24, cols: 12, rows: 10}
 # DH 0C3B; AA FC3B. Body is the E6FC immediate plus 2.
 - {name: SNM16OPUW, pattern: F6F4D88CE6FCXX3BF2FD9EF8, at: 6, add: 2}
 - {name: KFMIOP, pattern: F6F4XXXXE6FCXXXXE6FDXXXXF2FEXXXXF0F4, at: 6, yat: 14}
@@ -259,7 +258,7 @@ mapsigs:
 - {name: KFFLLDE, pattern: 8820E6FCXXXXE6FD0902E6FE4C3F, at: 4, frame: true, xat: -8, yat: -2}
 # AA-0004. TABGBTS 0x1EC02. KFLDHBN XDF lists y-axis (0x28230); add 18 is the body.
 - {name: TABGBTS, pattern: 42F4XXXXFD04E11875F8578A}
-- {name: KFLDHBN, pattern: E6FCXXXXE6FD0A02C2FE9CF8D740E100C2FFE908, frame: true, add: 18, rows: 8, cols: 8}
+- {name: KFLDHBN, pattern: 'E6FCXXXXE6FD0A02{nmot:C2FE}D740E100C2FFE908', frame: true, add: 18, rows: 8, cols: 8}
 - {name: KFLAMKRL, pattern: E6FCXXXXE6FD0602E6FE7C02E6FF0602, frame: true}
 - {name: DPUPS, pattern: 43F8XXXXFD03E11A75FA6AA1}
 - {name: TMNSMN, pattern: 43F8XXXXED05F3FA5C8A}
@@ -293,7 +292,7 @@ mapsigs:
 - {name: KFFWTBR, pattern: 8870E6FC830CE6FD0602C2FEB9F9, at: 4, frame: true, add: 20, cols: 8, rows: 10}
 - {name: FWFTBRTA, pattern: 443DD740E100F7F82F09E6FC4F2F, at: 12, frame: true, add: 36, cols: 14}
 - {name: NLDIAPU, pattern: B980E6FCF216E6FD0A02D740E100C2FE7408, at: 4, frame: true, add: 3, cols: 2}
-- {name: KFVPDKLD, pattern: 4CA6E6FCXXXXE6FDXXXXC2FE9CF8, at: 4, frame: true, add: 24, cols: 12, rows: 10}
+- {name: KFVPDKLD, pattern: '4CA6E6FCXXXXE6FDXXXX{nmot:C2FE}', at: 4, frame: true, add: 24, cols: 12, rows: 10}
 - {name: LDIATA, pattern: D0848840E6FC1723E6FD0602F2FE0C8D, at: 6, frame: true, xat: 14, also: [{name: LDHIA, add: -1}]}
 - {name: ZKWLAFWL, pattern: C2FC7B165C8CE6FD0080F0E4F2FFCAA2}
 - {name: KFLDHBN, pattern: 'E6FC[02/0B]1XE6FD0A02C2FE[00/41]F8D740E100C2FF[0E/0E][08/EE]', frame: true, add: 18, rows: 8, cols: 8}
@@ -310,9 +309,9 @@ mapsigs:
 - {name: FWFTBRTA, pattern: 443DD740E100F7F82209E6FC502D, at: 12, frame: true, add: 36, cols: 14}
 - {name: LDIATA, pattern: D0848840E6FC1D21E6FD0602F2FE048D, at: 6, frame: true, xat: 14, also: [{name: LDHIA, add: -1}]}
 - {name: NLDIAPU, pattern: B980E6FC9C11E6FD0A02D740E100C2FE7508, at: 4, frame: true, add: 3, cols: 2}
-- {name: KFVPDKLD, pattern: 34A6E6FCXXXXE6FDXXXXC2FE9CF8, at: 4, frame: true, add: 24, cols: 12, rows: 10}
+- {name: KFVPDKLD, pattern: '34A6E6FCXXXXE6FDXXXX{nmot:C2FE}', at: 4, frame: true, add: 24, cols: 12, rows: 10}
 - {name: KFLDRL, pattern: E6FC500EE6FD0A02E6FEB411E6FF0A02DA83E045, frame: true, xat: -4, yat: -18}
-- {name: KFLDHBN, pattern: E6FCF013E6FD0A02C2FE9CF8D740E100C2FFF508, frame: true, add: 18, rows: 8, cols: 8}
+- {name: KFLDHBN, pattern: 'E6FCF013E6FD0A02{nmot:C2FE}D740E100C2FFF508', frame: true, add: 18, rows: 8, cols: 8}
 - {name: DPUPS, pattern: 43F8070FFD03E11A75FA96A1}
 - {name: TMNSMN, pattern: 43F8881EED05F3FA6E8A}
 - {name: ZKWLAFWL, pattern: C2FC85145C8CE6FD0080F0E4F2FFB8A2}

@@ -35,7 +35,7 @@ mapsigs:
 # C: TABGSS / TABGSS2 (DC twin; page 0602).
 - {name: TABGSS, pattern: 0D08F2F4XXXXD740060242F4XXXXFD01, at: 12, also: [{name: TABGSS2, add: 2}]}
 # C: KFLF (24egks twin; C2FE82F8 / DA826483).
-- {name: KFLF, pattern: 06F480018840E6FCXXXXE6FD0602C2FE82F8C2FFA5F9DA826483, at: 8, frame: true, add: 30, rows: 12, cols: 16}
+- {name: KFLF, pattern: '06F480018840E6FCXXXXE6FD0602{nmot:C2FE}C2FFA5F9DA826483', at: 8, frame: true, add: 30, rows: 12, cols: 16}
 # C: TVUB; P DC1D / Q F21D.
 - {name: TVUB, pattern: E6FEXXXXC2FFXX8ADA00427B, cols: 5, xbits: 8}
 # C: CATR (2D02 trip).

@@ -1,24 +1,31 @@
 # Layout blocks
 
-A block is the set of images that hit the same `config/needles.yaml` variants.
-A near match stays in the block. The layout id is the Bosch software number from
-`ident.Find`.
+A block is a code-layout group. Membership is whatever `config/layouts.yaml`
+lists. The layout id is the Bosch software number, else the EPK, else the
+tag-0x60 table.
 
 - `config/layouts.yaml` — images by block (SW number or EPK); comment on each id
   is the ECU part number
 - `config/layouts-priority.yaml` — finder block order (authoritative)
 - `config/mapsig-shards.yaml` — `mapsigs.d/` shards after `common.yaml`
+- `config/layout-guess.yaml` — needle hit sets for an id that is not listed
 
-`me7parity onboard` does not assign a layout. A new id is an edit to
-`config/layouts.yaml`. Tiers: [tuner-stages.md](tuner-stages.md). Engine codes:
+`me7parity onboard` does not assign a layout. A listed id stays the override.
+An unlisted id is matched against `layout-guess.yaml`.
+Tiers: [tuner-stages.md](tuner-stages.md). Engine codes:
 ecu-shape `vehicles.yaml` when a row exists.
 
-Generate loads `common.yaml` plus the block's shards via `config.SelectMapSigs`,
-and records layout id, block, and shard filenames on `Result`.
+Generate loads `common.yaml` plus the block's shards via
+`config.SelectMapSigsImage`, and records layout id, block, and shard
+filenames on `Result`.
 
 - Blocks that share the old mid-40-24bcd finders load `family.yaml` before
   layout-specific shards.
-- Unknown layout id: every shard (`common` first).
+- Listed layout id: that block's shards.
+- Unlisted id whose needle hits match one shard set: that set.
+  The block is set only when one block matches.
+- Unlisted id whose needle hits match two shard sets, or none:
+  every shard (`common` first).
 - ME7.2 / ME7.4.4 / ME7.8: `config/romsys.yaml` → family skeleton shard
   (`me72`, `me744`, `me78`) instead of the VAG set. Interpolation still locates maps.
 
@@ -33,7 +40,7 @@ can sit in more than one block.
 | 22N | 2.7T (APB) | 8D0907551 (T, AA) — identical |
 | 24BCD | 1.8T (AWP, AUM, AUQ, BEA, BAM) | 06A906032 (DL, FC, HF=AWP, HJ=AUM, HN=AUQ, HS=AWP, LP=AWP, LQ=AWP, NL=AWP, RP, TL), 8N0906018 (AL=AWP, BB=BEA, BC, BD, BH, CB=BAM, CH, CJ=BEA, Q), 8L0906018Q, 1ML906032 |
 | 24bH | 1.8T (AVJ, AWM) | 4B0906018 (CH=AVJ, CM=AWM) — split when DAMOS coverage differs from 24BCD |
-| 24b0 | 1.8T (APU) 512K | 4B0906018 letterless + AL + AR — no DLAMTANS/TABGBTS/VMAXNB readers |
+| 24b0 | 1.8T (APU) 512K | 4B0906018 letterless + AL + AR + R — no DLAMTANS/TABGBTS/VMAXNB readers |
 | 24E | 1.8T (AWT) | 4B0906018DC — NMAXF in DAMOS; no SNM16OPUW |
 | 24G | 1.8T (AWT, BFB) | 4B0906018DH, 8E0909518AA — SNM16OPUW in DAMOS/generate; no NMAXF |
 | 24KS | 1.8T (AWM, AVJ, BEX) | 4B0906018DQ, 8E0909518 (AK, AS), 8E0909559E — neither NMAXF nor SNM16OPUW in DAMOS |
@@ -48,7 +55,8 @@ can sit in more than one block.
 | 24M | 2.5 NA (BPS) | 07K906032B — full-flash; shard `24m` (emissions CD/CLA, CWMSRCAN, CAN tester codewords) |
 | S11038 | 2.5 NA (BPR) | 07K906032 (AA, BQ) — external EPROM; shard `s11038` |
 
-Membership is whatever `layouts.yaml` lists; this table is a readable view.
+This table is a readable view of `layouts.yaml`. An unlisted id is
+guessed from needle hits.
 EPK does not separate blocks. The `datasets.yaml` token is calibration contents,
 not code layout. Letter suffixes without `=` have no engine code in
 ecu-shape `vehicles.yaml` yet. `22m` loads `family` then `22m` (emissions pack anchors).

@@ -25,7 +25,7 @@ mapsigs:
 # 23g K and Q. The C6 A7 call is the one F does not have. The body is KFDMDADP.
 # The frame 0x50 before it is KFDMDARO.
 - {name: KFDMDADP, pattern: F6F4C6A7D740E100F2F5E80B8850D740E100F2F24A098820E6FCXXXXE6FD0702, at: 26, frame: true}
-- {name: KFVPDKLD, pattern: 9CA6E6FCXXXXE6FDXXXXC2FE00F8, at: 4, frame: true, add: 24, cols: 12, rows: 10}
+- {name: KFVPDKLD, pattern: '9CA6E6FCXXXXE6FDXXXX{nmot:C2FE}', at: 4, frame: true, add: 24, cols: 12, rows: 10}
 - {name: KFDMDARO, pattern: D740E100F2F54A098850E6FCD02AE6FD0702, at: 12, frame: true}
 # 8D0907551F. First table stores out_KFDMDAROS_w, second out_KFDMDADP_w. Shared X header 0x81E7B8.
 - {name: ap_kfdmd_x_23gf, pattern: 0800DFFF000090021F05F6083413CC4CCD4CF648, table: true}
@@ -93,9 +93,8 @@ mapsigs:
 # AK, AS, and AA. The frame is the 12 by 10 map.
 - {name: KFTARX, pattern: '[91/91][00/C0]E6FF0602DA8344450804C4400C000D13F2F4[00/65][A4/FC]8840F2F5[C0/D1]8C8850E6FC[00/05][00/E0]', at: 32, frame: true}
 # K-0001 / Q-0001. The 0D15 call is KFTARX body 0x81E684. X header 0x8100E5.
-- {name: KFTARX, pattern: 0D15F2F4AA8D8840F2F5908D8850E6FCXXXX, at: 16, frame: true}
 # F-0001. The 0D15 call is KFTARX body 0x81E272. X header 0x8100F2.
-- {name: KFTARX, pattern: 0D15F2F4AC8D8840F2F5908D8850E6FCXXXX, at: 16, frame: true}
+- {name: KFTARX, pattern: [0D15F2F4AA8D8840F2F5908D8850E6FCXXXX, 0D15F2F4AC8D8840F2F5908D8850E6FCXXXX], at: 16, frame: true}
 # AK and AS class bits. Page is 0602. CDLSH is bit 0x10, CDHSHE is bit 0x80, CDLSHV is the next byte.
 - {name: CDLSH, pattern: 64F4168CD7400602C2F4AB0168412D05E6F41000, at: 10}
 - {name: CDHSHE, pattern: 64F4168CD7400602C2F49D0168412D05E6F48000, at: 10}

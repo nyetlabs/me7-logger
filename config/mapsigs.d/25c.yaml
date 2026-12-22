@@ -46,7 +46,7 @@ mapsigs:
 - {name: DPUPS, pattern: [43F8XXXXFD03E11A75FAXX98, 43F85418FD03E11A75FA]}
 - {name: LDPBN, pattern: F6F4XXXXE6FCXXXXE6FD0602F2FEXXXXDA837043C088, at: 6, frame: true, xat: 14}
 # 4D1907558. Same call as 0002, through the byte that changed.
-- {name: KFLF, pattern: 06F480018840E6FCA00EE6FD0602C2FE1AF8C2FF6BF9DA83243FC084D7400602C2F59F0E0B45F2F40EFE98501B45F2F90CFEC2F4A686, at: 8, frame: true, add: 30, rows: 12, cols: 16}
+- {name: KFLF, pattern: '06F480018840E6FCA00EE6FD0602{nmot:C2FE}C2FF6BF9DA83243FC084D7400602C2F59F0E0B45F2F40EFE98501B45F2F90CFEC2F4A686', at: 8, frame: true, add: 30, rows: 12, cols: 16}
 # Five points in front of the body.
 - {name: TVUB, pattern: 'E6FE[78/7D][43/EB]C2FF[24/A7][80/F2]', cols: 5}
 # 4D1907558 / 4D0907559E. Third F2F5/E6FC site; axes follow the body.
@@ -66,7 +66,7 @@ mapsigs:
 # 4D1907558. C2 F4 word is the near pointer (0EAA).
 - {name: MDIMX, pattern: C2F4XXXX5C7440849D03, at: 2}
 # 4D1907558. ldra map takes nmot and wdkba. Header is 24 bytes before the body.
-- {name: KFVPDKLD, pattern: E6FCXXXXE6FD0A02C2FE1AF8C2FF9385, at: 2, frame: true, add: 24, cols: 12, rows: 10}
+- {name: KFVPDKLD, pattern: 'E6FCXXXXE6FD0A02{nmot:C2FE}{wdkba:C2FF}', at: 2, frame: true, add: 24, cols: 12, rows: 10}
 # Same function. Curve compared with nmot. The earlier E6FD0A02 curve is a different body.
 - {name: NDLDRAPU, pattern: 1600E6FCXXXXE6FD0A02D740E100C2FEA008, at: 4, frame: true, add: 3, cols: 2}
 # ARMD. First table is KFDMDAROS, second KFDMDADP. X count is odd on 0004.

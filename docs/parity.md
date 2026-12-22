@@ -124,7 +124,9 @@ name, family, score, add.
   `yes` when `--submit` would write. A score does not leave the name out. An
   unreadable bin stays off the list.
 - `--submit` adds the name to `images.yaml`. It does not run ME7Info, copy a
-  golden, or write a `layouts.yaml` id. A new layout id is an edit to that file.
+  golden, or write a `layouts.yaml` id. A new layout id can be listed in
+  that file. Generate still guesses the mapsig shards from needle hits
+  when the id is unlisted.
 - Flash path: `<corpus>/images/<part>/NAME.bin` (`<part>` is the part number
   with a trailing letter index removed); stem must be a `corpus.tsv` row.
   Filesystem paths are rejected. `--corpus` is `XDFKIT_CORPUS`, else

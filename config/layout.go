@@ -13,6 +13,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"go.nyet.org/me7-logger/ident"
+	"go.nyet.org/me7-logger/needle"
 )
 
 const (
@@ -22,6 +23,8 @@ const (
 	LayoutsPriorityFile = "layouts-priority.yaml"
 	// MapSigShardsFile lists mapsig shards per layout block.
 	MapSigShardsFile = "mapsig-shards.yaml"
+	// LayoutGuessFile is the needle hit sets used when layouts.yaml has no id.
+	LayoutGuessFile = "layout-guess.yaml"
 )
 
 var epkRE = regexp.MustCompile(`[0-9]+/[0-9]+/ME7[!-~]*`)
@@ -105,7 +108,7 @@ func LoadLayoutsPriority(blocks map[string][]string) ([]string, error) {
 // MapSigSelection is the mapsig shards resolved for a LayoutID.
 type MapSigSelection struct {
 	LayoutID string   // SW number or EPK; empty for ReadMapSigs("")
-	Block    string   // layout block; empty when unknown / all-shards fallback
+	Block    string   // layout block; empty when unknown, shared, or all-shards fallback
 	Shards   []string // filenames, e.g. common.yaml, family.yaml, 23g.yaml
 	Parts    [][]byte // same order as Shards
 }
@@ -113,6 +116,8 @@ type MapSigSelection struct {
 // SelectMapSigs resolves mapsig shards for a LayoutID: common.yaml plus the
 // block's list from mapsig-shards.yaml. An unknown or empty id, or a block
 // omitted from the manifest, loads every shard (common first) with Block "".
+// Generate uses SelectMapSigsImage, which guesses from needle hits when the
+// id is not in layouts.yaml.
 func SelectMapSigs(layoutID string) (MapSigSelection, error) {
 	names, block, err := mapSigShardNames(layoutID)
 	if err != nil {
@@ -130,49 +135,154 @@ func SelectMapSigs(layoutID string) (MapSigSelection, error) {
 	}, nil
 }
 
-// mapSigShardNames returns mapsig filenames and the block used for the
-// manifest list. Block is empty when falling back to every shard.
-func mapSigShardNames(layoutID string) ([]string, string, error) {
-	all, err := listMapSigNames()
+// SelectMapSigsImage resolves mapsig shards for an image. A software number
+// or EPK listed in layouts.yaml keeps that block. Otherwise the needle hit
+// set is matched against layout-guess.yaml. One shard set wins. A hit set
+// that matches two shard sets, or none, loads every shard. When several
+// blocks share that shard set, Block is empty.
+func SelectMapSigsImage(img []byte, ns []needle.Needle) (MapSigSelection, error) {
+	id := LayoutID(img)
+	block, err := LayoutBlock(id)
 	if err != nil {
-		return nil, "", err
+		return MapSigSelection{}, err
 	}
-	byName := map[string]bool{}
-	for _, n := range all {
-		byName[n] = true
+	if block != "" {
+		return SelectMapSigs(id)
 	}
-	if !byName["common.yaml"] {
-		return nil, "", fmt.Errorf("config: %s: missing common.yaml", MapSigDir)
-	}
-	if layoutID == "" {
-		return allMapSigOrder(all), "", nil
-	}
-	block, err := LayoutBlock(layoutID)
+	guessed, shardBlock, err := guessBlock(img, ns)
 	if err != nil {
-		return nil, "", err
+		return MapSigSelection{}, err
+	}
+	var names []string
+	if shardBlock == "" {
+		names, _, err = mapSigShardNames("")
+	} else {
+		names, _, err = mapSigShardNamesForBlock(shardBlock)
+	}
+	if err != nil {
+		return MapSigSelection{}, err
+	}
+	parts, err := readMapSigFiles(names)
+	if err != nil {
+		return MapSigSelection{}, err
+	}
+	return MapSigSelection{
+		LayoutID: id,
+		Block:    guessed,
+		Shards:   names,
+		Parts:    parts,
+	}, nil
+}
+
+type guessProfile struct {
+	Block string   `yaml:"block"`
+	Hits  []string `yaml:"hits"`
+}
+
+// guessBlock returns the layout block and the block whose shards to load
+// when the needle hit set matches profiles of exactly one mapsig shard set.
+// Both are empty when the hit set matches no profile, or profiles of two
+// shard sets. When several blocks share that shard set, the layout block is
+// empty and shardFrom is one of those blocks.
+func guessBlock(img []byte, ns []needle.Needle) (block, shardFrom string, err error) {
+	profiles, err := loadGuessProfiles()
+	if err != nil {
+		return "", "", err
 	}
 	shards, err := loadMapSigShards()
 	if err != nil {
-		return nil, "", err
+		return "", "", err
 	}
-	list, ok := shards[block]
-	if block == "" || !ok {
-		return allMapSigOrder(all), "", nil
-	}
-	out := []string{"common.yaml"}
-	seen := map[string]bool{"common.yaml": true}
-	for _, stem := range list {
-		name := stem + ".yaml"
-		if !byName[name] {
-			return nil, "", fmt.Errorf("config: %s: shard %q not in %s", MapSigShardsFile, name, MapSigDir)
-		}
-		if seen[name] {
+	key := hitKey(needleHits(img, ns))
+	var matched []string
+	seen := map[string]bool{}
+	sets := map[string]bool{}
+	for _, p := range profiles {
+		if hitKey(p.Hits) != key {
 			continue
 		}
-		seen[name] = true
-		out = append(out, name)
+		list, ok := shards[p.Block]
+		if !ok {
+			return "", "", fmt.Errorf("config: %s: %s is not a layout block", LayoutGuessFile, p.Block)
+		}
+		sets[strings.Join(list, ",")] = true
+		if !seen[p.Block] {
+			seen[p.Block] = true
+			matched = append(matched, p.Block)
+		}
 	}
-	return out, block, nil
+	if len(sets) != 1 || len(matched) == 0 {
+		return "", "", nil
+	}
+	if len(matched) == 1 {
+		return matched[0], matched[0], nil
+	}
+	return "", matched[0], nil
+}
+
+func needleHits(img []byte, ns []needle.Needle) []string {
+	seen := map[string]bool{}
+	var hits []string
+	for _, n := range ns {
+		if seen[n.Name] || len(n.Labels(img)) == 0 {
+			continue
+		}
+		seen[n.Name] = true
+		hits = append(hits, n.Name)
+	}
+	return hits
+}
+
+func hitKey(hits []string) string {
+	cp := append([]string(nil), hits...)
+	sort.Strings(cp)
+	return strings.Join(cp, ",")
+}
+
+func loadGuessProfiles() ([]guessProfile, error) {
+	b, err := Read("", LayoutGuessFile)
+	if err != nil {
+		return nil, err
+	}
+	var doc struct {
+		Profiles []guessProfile `yaml:"profiles"`
+	}
+	if err := yaml.Unmarshal(b, &doc); err != nil {
+		return nil, fmt.Errorf("config: %s: %w", LayoutGuessFile, err)
+	}
+	if len(doc.Profiles) == 0 {
+		return nil, fmt.Errorf("config: %s: no profiles", LayoutGuessFile)
+	}
+	return doc.Profiles, nil
+}
+
+// mapSigShardNames returns mapsig filenames and the block used for the
+// manifest list. Block is empty when falling back to every shard.
+func mapSigShardNames(layoutID string) ([]string, string, error) {
+	if layoutID != "" {
+		block, err := LayoutBlock(layoutID)
+		if err != nil {
+			return nil, "", err
+		}
+		if block != "" {
+			shards, err := loadMapSigShards()
+			if err != nil {
+				return nil, "", err
+			}
+			if _, ok := shards[block]; ok {
+				return mapSigShardNamesForBlock(block)
+			}
+		}
+	}
+	byName, err := mapSigByName()
+	if err != nil {
+		return nil, "", err
+	}
+	all := make([]string, 0, len(byName))
+	for n := range byName {
+		all = append(all, n)
+	}
+	return allMapSigOrder(all), "", nil
 }
 
 func loadMapSigShards() (map[string][]string, error) {
@@ -221,6 +331,21 @@ func listMapSigNamesFS(fsys fs.FS, root string) ([]string, error) {
 	return names, nil
 }
 
+func mapSigByName() (map[string]bool, error) {
+	all, err := listMapSigNames()
+	if err != nil {
+		return nil, err
+	}
+	byName := map[string]bool{}
+	for _, n := range all {
+		byName[n] = true
+	}
+	if !byName["common.yaml"] {
+		return nil, fmt.Errorf("config: %s: missing common.yaml", MapSigDir)
+	}
+	return byName, nil
+}
+
 // allMapSigOrder is common.yaml first, then the other shards in name order.
 func allMapSigOrder(all []string) []string {
 	var rest []string
@@ -233,13 +358,34 @@ func allMapSigOrder(all []string) []string {
 	return append([]string{"common.yaml"}, rest...)
 }
 
-// ReadMapSigsFor returns SelectMapSigs(layoutID).Parts.
-func ReadMapSigsFor(layoutID string) ([][]byte, error) {
-	sel, err := SelectMapSigs(layoutID)
+// mapSigShardNamesForBlock is the shard list for a known block.
+func mapSigShardNamesForBlock(block string) ([]string, string, error) {
+	byName, err := mapSigByName()
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
-	return sel.Parts, nil
+	shards, err := loadMapSigShards()
+	if err != nil {
+		return nil, "", err
+	}
+	list, ok := shards[block]
+	if !ok {
+		return nil, "", fmt.Errorf("config: %s: %s is not a layout block", MapSigShardsFile, block)
+	}
+	out := []string{"common.yaml"}
+	seen := map[string]bool{"common.yaml": true}
+	for _, stem := range list {
+		name := stem + ".yaml"
+		if !byName[name] {
+			return nil, "", fmt.Errorf("config: %s: shard %q not in %s", MapSigShardsFile, name, MapSigDir)
+		}
+		if seen[name] {
+			continue
+		}
+		seen[name] = true
+		out = append(out, name)
+	}
+	return out, block, nil
 }
 
 func readMapSigFiles(names []string) ([][]byte, error) {

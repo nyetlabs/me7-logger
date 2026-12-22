@@ -64,7 +64,7 @@ flowchart TD
 ```
 
 - Measurements are found by masked byte patterns ("needles") and a few decoded instructions, not by disassembling the whole image.
-- Each Bosch map name and the bytes that locate it are a row in `config/mapsigs.d/` (layout-scoped shards, first hit wins). A RAM address other rows splice is a row in `config/signatures.yaml`.
+- Each Bosch map name and the bytes that locate it are a row in `config/mapsigs.d/` (a listed layout id, a needle guess, or every shard; first hit wins). A listed id keeps that block. Several guessed blocks that share one shard set load that set and leave the block empty. A RAM address other rows splice is a row in `config/signatures.yaml`.
 - `me7info ecu` writes `image.ecu`. `me7info xdf` writes `image.xdf`: the maps named in `config/categories.json`, filed under its categories, plus the maps at their axis addresses. `me7info full` writes `image-full.xdf`, every located map, with the rest under `Other`. Each command writes one file. `-F ecu,xdf` writes each named format from one scan. Defaults are the working directory.
 - `me7info labels` writes `image.tsv`, the `addr`, `name`, `size`, `comment` TSV for ME7 Ghidra label import: needle function entries (0x800000 plus the file offset), the `.ecu` RAM items, and each named map body and axis. A needle with several entries is `NAME_ADDR`. See [docs/ghidra/](docs/ghidra/).
 - `me7info json` writes `image.json`, the full located model. `me7info kp` writes that model as `image.kp`, a WinOLS map pack.
