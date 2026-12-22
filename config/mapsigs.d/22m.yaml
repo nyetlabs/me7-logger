@@ -4,6 +4,9 @@ mapsigs:
 - {name: cwkon_22m, pattern: XX01010002000000XXXX0033, table: true, add: 9}
 - {name: CDHSV, anchor: cwkon_22m, add: -25}
 - {name: CDTANKL, anchor: cwkon_22m, add: -8}
+# H and N miss the cwkon_22m table. FUN_80001E copies CDHSV bit 0 into status bit 0x40 and CDTANKL bit 0 into bit 0x04.
+- {name: CDHSV, pattern: [DFFF64F4C08DD7400602C2F4XX0168412D05E6F44000, DFFF64F4AE8DD7400602C2F4XX0168412D05E6F44000], at: 12}
+- {name: CDTANKL, pattern: [FDFF64F4C08DD7400602C2F4XX0168412D04E044, FDFF64F4AE8DD7400602C2F4XX0168412D04E044], at: 12}
 # CLAHSH body. Offsets match G DAMOS; M flash shares the slots.
 - {name: cla_22m, pattern: 03030303030303030313131313131300, table: true}
 - {name: CLALDP, anchor: cla_22m, add: 33}

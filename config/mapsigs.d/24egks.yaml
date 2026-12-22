@@ -325,3 +325,23 @@ mapsigs:
 # 8E0909559E-0004 (ME7.1.1 24T). Own skeleton; do not reuse DQ immediates.
 # TABGBTS: DA8x window, EXTP 0902, tail BEB3 (unique in corpus).
 - {name: TABGBTS, pattern: 42F4XXXXFD04E11875F8BEB3}
+# 24G. FUN_821B1E copies CDHSV bit 0 into status bit 0x40 and CDTANKL bit 0 into bit 0x04.
+- {name: CDHSV, pattern: DFFF64F4F08BD7400602C2F4XX0168412D05E6F44000, at: 12}
+- {name: CDTANKL, pattern: FDFF64F4F08BD7400602C2F4XX0168412D04E044, at: 12}
+# 24G fault paths. The table rows repeat the common.yaml rows so the anchors below resolve in this file.
+- {name: fcm_cla, open: '{fcmEnd:F3F8}47F81400FDXX', pattern: D7X0XX02F4A4XXXX, at: 6, count: 46F4XXXXXDXX}
+- {name: fcm_cla, open: '{fcmEnd:F3F8}47F81400FDXX', pattern: F4A4XXXX, count: 46F4XXXXXDXX}
+- {name: fcm_dtc, open: D740XX02F3FXXXXX49X13D09E6FX, first: true, pattern: D740XX02F3FXXXXX49X13D09E6FXXXXXE6FXXXXX, at: 14, frame: true}
+- {name: fcm_dtc, open: D7400602F3FXXXXX49X13D05E6FX, first: true, pattern: D7400602F3FXXXXX49X13D05E6FXXXXX, at: 14}
+- {name: CLALDP, anchor: fcm_cla, index: fcm_dtc, code: '1475'}
+- {name: CLALDPE, anchor: fcm_cla, index: fcm_dtc, code: '1471'}
+# DH A2L puts CLASLPE and CLASLS one byte before the class that path 1434 and 0411 select.
+- {name: clslpe_24g, anchor: fcm_cla, index: fcm_dtc, code: '1434'}
+- {name: CLASLPE, anchor: clslpe_24g, add: -1}
+- {name: CLASLS, anchor: clslpe_24g, add: 0}
+- {name: CLATANKL, anchor: fcm_cla, index: fcm_dtc, code: '1250'}
+# DQ holds 0441 on an earlier path, so CLATES is the byte after CLATANKL.
+- {name: CLATES, anchor: CLATANKL, add: 1}
+- {name: CLATEVE, anchor: fcm_cla, index: fcm_dtc, code: '1410'}
+# 24G CWMSRCAN. DH A2L is 0x10191. The common bit 1 check ends in 6F11.
+- {name: CWMSRCAN, pattern: C2F4XXXX68412D02XX110D01XX11C2F4}

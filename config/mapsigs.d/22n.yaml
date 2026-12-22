@@ -22,3 +22,5 @@ mapsigs:
 - {name: CWDLSAHK, pattern: 07A0D7400602C2F4XXXX66F408002D09, at: 8}
 - {name: TVUB, pattern: E6FDC74FE6FEXXXXC2FF0886, at: 6, cols: 5}
 - {name: KFWDKMSN, pattern: F3FCD386D7400602F2FCXXXXC0CDF2FE, at: 10, add: 68, rows: 16, cols: 6, ybits: 16, xbits: 16}
+# 22N. The common CWMSRCAN bit 0x8000 check ends in 8AXX1C; this one ends after F7F8.
+- {name: CWMSRCAN, pattern: C2F4XXXX66F480002D034AXXXXXX0D01XXXXF3F8XXXXF7F8}
