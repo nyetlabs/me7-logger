@@ -430,7 +430,8 @@ const DefaultSize = 2
 // The mem operand is the word four bytes after the hit.
 const DefaultMeasureBackUp = -4
 
-// Measure is one named RAM row. A stub has no needle and is not written.
+// Measure is one named RAM row. A stub has no needle and does not locate.
+// The catalog or a signature can still write that name.
 // Needle locates the mem operand. An address in this file is rejected.
 // Omitted size, bitmask, unit, signed, inverse, factor, and offset are
 // DefaultSize, 0, "", false, false, 1, and 0. A size+unit preset replaces

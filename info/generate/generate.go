@@ -309,13 +309,10 @@ func Generate(opt Options) (*Result, error) {
 		if n == 1 {
 			note = "1 calibration map located from interpolation calls"
 		}
-		if res.MapNote != "" {
-			res.MapNote += "; " + note
-		} else {
-			res.MapNote = note
-		}
+		res.MapNote = appendNote(res.MapNote, note, "; ")
 	}
-	res.StubNote = stubNote(measures)
+	res.MapNote = appendNote(res.MapNote, namedMapNote(res.Maps), "\n")
+	res.StubNote = stubNote(measures, res.File.Items)
 	if opt.Connect != "" {
 		res.File.Connect = opt.Connect
 	}
@@ -801,17 +798,69 @@ func pressureConsts(img []byte, maps []record.Map, part string, ambient map[stri
 	return out
 }
 
-func stubNote(ms []config.Measure) string {
-	n := 0
-	for _, m := range ms {
-		if m.Stub {
-			n++
-		}
+func appendNote(dst, note, sep string) string {
+	if note == "" {
+		return dst
 	}
-	if n == 0 {
+	if dst == "" {
+		return note
+	}
+	return dst + sep + note
+}
+
+func namedMapNote(maps []record.Map) string {
+	named, grids, curves, scalars := NamedMapCounts(maps)
+	if named == 0 {
 		return ""
 	}
-	return fmt.Sprintf("%d measurement stubs not written; add needle_hex on the measurement", n)
+	noun := "named maps"
+	if named == 1 {
+		noun = "named map"
+	}
+	return fmt.Sprintf("%d %s (%d maps, %d curves, %d scalars)", named, noun, grids, curves, scalars)
+}
+
+// NamedMapCounts classifies named maps the way XDF and KP write them.
+func NamedMapCounts(maps []record.Map) (named, grids, curves, scalars int) {
+	for _, m := range maps {
+		switch {
+		case m.Name == "":
+			continue
+		case m.Y != nil:
+			grids++
+		case m.X != nil:
+			curves++
+		default:
+			scalars++
+		}
+		named++
+	}
+	return named, grids, curves, scalars
+}
+
+func stubNote(ms []config.Measure, items []record.Item) string {
+	have := map[string]struct{}{}
+	for _, it := range items {
+		have[it.Name] = struct{}{}
+	}
+	var missing []string
+	for _, m := range ms {
+		if !m.Stub {
+			continue
+		}
+		if _, ok := have[m.Name]; ok {
+			continue
+		}
+		missing = append(missing, m.Name)
+	}
+	if len(missing) == 0 {
+		return ""
+	}
+	verb := "was"
+	if len(missing) > 1 {
+		verb = "were"
+	}
+	return strings.Join(missing, ", ") + " " + verb + " not located; add needle_hex, or a catalog or signature row that names it"
 }
 
 // vagKeyTablePrefix is the first two LE dwords of the ASW VAG security table.

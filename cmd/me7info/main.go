@@ -504,20 +504,7 @@ func cmdProbe(args []string) error {
 	if err != nil {
 		return err
 	}
-	var named, scalars, curves, grids int
-	for _, m := range res.Maps {
-		switch {
-		case m.Name == "":
-			continue
-		case m.Y != nil:
-			grids++
-		case m.X != nil:
-			curves++
-		default:
-			scalars++
-		}
-		named++
-	}
+	named, grids, curves, scalars := generate.NamedMapCounts(res.Maps)
 	cats, err := config.LoadCategories("")
 	if err != nil {
 		return err

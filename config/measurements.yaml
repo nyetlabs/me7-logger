@@ -25,7 +25,8 @@
 # A blank scale field is filled from config/units.yaml when size and unit
 # match a conversion there. A field written on the row is kept. conversion
 # picks a named scale on its own, so that scale can have a blank unit.
-# A row with no needle is a stub and is left out.
+# A row with no needle is a stub. The row does not locate the name.
+# The catalog or a signature can still write that name.
 #
 # When the row leaves factor blank, the usual scales are:
 #   16-bit, no unit     1/4

@@ -400,11 +400,11 @@ func TestStubsAreNotWritten(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, it := range res.File.Items {
-		if it.Name == "dzwb" || it.Name == "mimax_w" {
+		if it.Name == "nmot" || it.Name == "dzwb" || it.Name == "mimax_w" {
 			t.Fatalf("stub written: %+v", it)
 		}
 	}
-	if !strings.Contains(res.StubNote, "stubs not written") {
+	if !strings.Contains(res.StubNote, "nmot") || !strings.Contains(res.StubNote, "not located") {
 		t.Fatal(res.StubNote)
 	}
 }
@@ -426,6 +426,9 @@ func TestInterpCall(t *testing.T) {
 		t.Fatalf("%+v", m.X)
 	}
 	if !strings.Contains(res.MapNote, "1 calibration map located") {
+		t.Fatal(res.MapNote)
+	}
+	if strings.Contains(res.MapNote, "named map") {
 		t.Fatal(res.MapNote)
 	}
 }
@@ -633,6 +636,34 @@ func TestSTV10LDSW23gOrdinal(t *testing.T) {
 		if m == nil || opcode.FileOffset(m.Addr) != 0x1E46E || m.Cols != 10 || m.X != nil {
 			t.Fatalf("%s locate %+v", stem, m)
 		}
+	}
+}
+
+func TestLocatedNmotOmitsStubNote(t *testing.T) {
+	stem := "8D0907551K-0001.bin"
+	img, err := os.ReadFile(filepath.Join("..", "..", "ecu-corpus", "images", "8D0907551", stem))
+	if err != nil {
+		t.Skip(err)
+	}
+	res, err := Generate(Options{Image: img, ImageName: stem, Scale: "off"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, it := range res.File.Items {
+		if it.Name == "nmot" {
+			found = true
+			break
+		}
+	}
+	if !found {
+		t.Fatal("nmot missing")
+	}
+	if res.StubNote != "" {
+		t.Fatal(res.StubNote)
+	}
+	if !strings.Contains(res.MapNote, "calibration maps located") || !strings.Contains(res.MapNote, "named maps") {
+		t.Fatal(res.MapNote)
 	}
 }
 

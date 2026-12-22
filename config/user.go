@@ -21,6 +21,7 @@ import (
 // not that size+unit default, so its unit may be "". A single-bit bitmask
 // does not use the size+unit table.
 // needle_hex on the row locates the mem operand. A row with no needle is a stub.
+// The stub does not locate. The catalog or a signature can still write the name.
 func LoadMeasures(measPath, namesPath string) ([]Measure, error) {
 	label := configLabel(measPath, MeasuresFile)
 	b, err := Read(measPath, MeasuresFile)
