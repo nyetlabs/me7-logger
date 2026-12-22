@@ -159,3 +159,21 @@ mapsigs:
 # setup. KFNWWL is the warmup call, 96 bytes after KFNW.
 - {name: KFNW, pattern: 'DB00E6FCXXXXE6FD[CA/DA]1BF2FE[C0/F3]ABF2FF[C0/EB]ABDA00B878', at: 4, rows: 12, cols: 8, yat: 12, xat: 16}
 - {name: KFNWWL, pattern: 'DB00F3F8XX8BD740060243F8XXXXED0BE6FCXXXXE6FD[CA/DA]1BF2FE[C0/F3]ABF2FF[C0/EB]AB', at: 18, rows: 12, cols: 8, yat: 26, xat: 30}
+# 23g. FUN_80001E copies CDHSV bit 0 into status bit 0x40 and CDTANKL bit 0 into bit 0x04.
+- {name: CDHSV, pattern: 64F4BA8CD7400602C2F4XX0168412D05E6F44000, at: 10}
+- {name: CDTANKL, pattern: 64F4BA8CD7400602C2F4XX0168412D04E044, at: 10}
+# 23g fault paths. The F DAMOS names each class, and K and Q hold the same code on that path.
+# The table rows repeat the common.yaml rows so the anchors below resolve in this file.
+- {name: fcm_cla, open: '{fcmEnd:F3F8}47F81400FDXX', pattern: D7X0XX02F4A4XXXX, at: 6, count: 46F4XXXXXDXX}
+- {name: fcm_cla, open: '{fcmEnd:F3F8}47F81400FDXX', pattern: F4A4XXXX, count: 46F4XXXXXDXX}
+- {name: fcm_dtc, open: D740XX02F3FXXXXX49X13D09E6FX, first: true, pattern: D740XX02F3FXXXXX49X13D09E6FXXXXXE6FXXXXX, at: 14, frame: true}
+- {name: fcm_dtc, open: D7400602F3FXXXXX49X13D05E6FX, first: true, pattern: D7400602F3FXXXXX49X13D05E6FXXXXX, at: 14}
+- {name: CLALDP, anchor: fcm_cla, index: fcm_dtc, code: '1475'}
+- {name: CLALDPE, anchor: fcm_cla, index: fcm_dtc, code: '1471'}
+- {name: CLASLPE, anchor: fcm_cla, index: fcm_dtc, code: '1434'}
+- {name: CLASLS, anchor: fcm_cla, index: fcm_dtc, code: '1423'}
+- {name: CLASLV, anchor: fcm_cla, index: fcm_dtc, code: '1424'}
+- {name: CLASLVE, anchor: fcm_cla, index: fcm_dtc, code: '1422'}
+- {name: CLATANKL, anchor: fcm_cla, index: fcm_dtc, code: '1250'}
+- {name: CLATES, anchor: fcm_cla, index: fcm_dtc, code: '0441'}
+- {name: CLATEVE, anchor: fcm_cla, index: fcm_dtc, code: '1410'}
