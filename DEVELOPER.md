@@ -54,7 +54,14 @@ The measurement mark is every stage name and every benchmark name in `testdata/p
 
 ## Design
 
-`me7info` (`ecu`, `xdf`, `full`, `json`, `kp`, `labels`, `probe`, `place`), `me7parity` (the report, plus `onboard` and `corpus`), and `me7logger` share one Go module. `me7parity` reads `testdata/parity` and is not in the release. The image commands locate items in the image as `record.Item` and `record.Map`. The `.ecu` writer reads those (Connect, Session or SafeOnly, LogSpeed, measurements; `--5120` / clock apply here). `me7logger` reads that `.ecu` (cfg `ECUCharacteristics` + `my_` overlay) and expands `@` groups from `config/groups.yaml` onto those items after the overlay. Group membership is not stored in the `.ecu`. It does not take a flash bin. `xdf.Model` converts the maps to an xdfkit model (file offsets, provenance origin `auto`). A cell and each axis take the DAMOS or A2L conversion for that name, role (cells, X, or Y), and storage width when those defs agree (`config/units.yaml`). A `_1_A` name with no sample takes the `_0_A` scale for that role and width. A clock name takes the factor for the image clock from `config/units.yaml`. The clock is `--clock`, else the `E7 FE` immediate of the mode 0xF measurement case (as ME7Info reads it), else `default_mhz`. A name those files do not agree on stays factor 1. xdfkit files the model with `Tuner` or `Categorize` and writes the XDF. `parity` reads the corpus definitions with xdfkit `canon` and `model`. me7-logger imports xdfkit; xdfkit never imports me7-logger.
+`me7info`, `me7parity`, and `me7logger` share one Go module. `me7parity` reads `testdata/parity` and is not in the release. me7-logger imports xdfkit; xdfkit never imports me7-logger.
+
+- **Locate.** The `me7info` image commands find RAM items (`record.Item`) and flash maps (`record.Map`).
+- **`.ecu`.** The writer turns the items into Connect, Session or SafeOnly, LogSpeed, and measurements. `--5120` and the clock apply here.
+- **Log.** `me7logger` reads only the `.ecu`, never a bin. It applies the `my_` overlay, then expands `@` groups from `config/groups.yaml`. Groups are not stored in the `.ecu`.
+- **Model.** `xdf.Model` turns the maps into an xdfkit model (file offsets, origin `auto`). xdfkit files it with `Tuner` or `Categorize` and writes the XDF.
+- **Scale.** A cell or axis takes the DAMOS/A2L conversion for its name, role (cells, X, Y), and width when those defs agree (`config/units.yaml`); otherwise factor 1. `_1_A` with no sample borrows `_0_A`. Clock names use the image clock: `--clock`, else the mode 0xF `E7 FE` immediate, else `default_mhz`.
+- **Parity.** `me7parity` grades the `xdf.Model` output, not the raw maps, and reads corpus definitions with xdfkit `canon` and `model`.
 
 `me7info place` and `--5120`: [README.md](README.md). Which bin to pass: [QUICKSTART.md](QUICKSTART.md).
 

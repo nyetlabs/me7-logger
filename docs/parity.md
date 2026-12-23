@@ -16,7 +16,7 @@ their own ORI bin.
 
 ## Report
 
-Each maps, axis, and measurement score is hits/total and a percent. Confidence is the lowest map of at least 16 cells, or `-` when no peer was compared. No arguments: every image.
+Each maps, axis, and measurement score is hits/total and a percent. Map columns grade the published model (`xdf.Model`), the shape the json, XDF, and corpus definitions get. Confidence is the lowest map of at least 16 cells, or `-` when no peer was compared. No arguments: every image.
 `me7parity report NAME` limits the report, lists misses under open and block,
 lists scored maps under 95% under confidence, and lists xdfkit lint findings
 (rule, id, message). A finding is not applied.

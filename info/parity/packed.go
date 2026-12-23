@@ -328,6 +328,11 @@ func mapsFromDef(b []byte) ([]record.Map, *model.Provenance, model.Model, error)
 	if err := m.Check(); err != nil {
 		return nil, nil, model.Model{}, err
 	}
+	return modelMaps(m), m.Provenance, m, nil
+}
+
+// modelMaps is each named object of a model as a map, at its file offset.
+func modelMaps(m model.Model) []record.Map {
 	names := defNames(m)
 	var maps []record.Map
 	for i, o := range m.Objects {
@@ -336,7 +341,7 @@ func mapsFromDef(b []byte) ([]record.Map, *model.Provenance, model.Model, error)
 		}
 		maps = append(maps, recMap(o, names[i]))
 	}
-	return maps, m.Provenance, m, nil
+	return maps
 }
 
 func defNames(m model.Model) []string {

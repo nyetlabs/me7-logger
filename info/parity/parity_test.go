@@ -885,3 +885,30 @@ func locateStages(stages []ramStage) map[string]map[uint32]struct{} {
 	}
 	return ramAddrs(items)
 }
+
+func TestScoredShape(t *testing.T) {
+	path, err := ecucorpus.Open(t).Path("4Z7907551R-0003")
+	if err != nil {
+		t.Fatal(err)
+	}
+	img, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, maps, err := generateImage("4Z7907551R-0003", img)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]record.Axis{"LDRXN": {Addr: 0x2845A, Count: 16, Bits: 16}, "LDRQ0DY": {Addr: 0x100B7, Count: 16, Bits: 8}}
+	for _, m := range maps {
+		if w, ok := want[m.Name]; ok {
+			if m.X == nil || m.X.Addr != w.Addr || m.X.Count != w.Count || m.X.Bits != w.Bits {
+				t.Errorf("%s X %+v, want %+v", m.Name, m.X, w)
+			}
+			delete(want, m.Name)
+		}
+	}
+	if len(want) > 0 {
+		t.Errorf("not scored: %v", want)
+	}
+}

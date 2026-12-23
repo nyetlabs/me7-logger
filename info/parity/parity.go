@@ -21,6 +21,7 @@ import (
 	"go.nyet.org/me7-logger/config"
 	"go.nyet.org/me7-logger/info/generate"
 	"go.nyet.org/me7-logger/info/opcode"
+	"go.nyet.org/me7-logger/info/xdf"
 	"go.nyet.org/me7-logger/internal/ecucorpus"
 	"go.nyet.org/me7-logger/record"
 )
@@ -610,7 +611,8 @@ func generateImage(name string, img []byte) ([]record.Item, []record.Map, error)
 	if err != nil {
 		return nil, nil, err
 	}
-	return res.File.Items, res.Maps, nil
+	m, _ := xdf.Model(res.Maps, img, name, res.MHz)
+	return res.File.Items, modelMaps(*m), nil
 }
 
 // defOf returns the path of an image's definition, by stem, or "" for none.
