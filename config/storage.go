@@ -201,8 +201,10 @@ func BuildStorage(dir string) ([]byte, error) {
 			if by[name] == nil {
 				by[name] = map[string]Cell{}
 			}
+			// An a2l AXIS_PTS table is a 1d with no x.
+			ordinal := o.X == nil && origin == "a2l" && o.Rows <= 1 && o.Cols > 1 || o.X != nil && o.X.Source == "ordinal"
 			if _, ok := by[name][part]; !ok {
-				by[name][part] = Cell{o.Data.Bits, o.Data.Signed, max(o.Rows, 1), max(o.Cols, 1), o.X != nil && o.X.Source == "ordinal", false}
+				by[name][part] = Cell{o.Data.Bits, o.Data.Signed, max(o.Rows, 1), max(o.Cols, 1), ordinal, false}
 			}
 		}
 	}
