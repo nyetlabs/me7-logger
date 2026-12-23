@@ -357,8 +357,6 @@ mapsigs:
 # DQ holds 0441 on an earlier path, so CLATES is the byte after CLATANKL.
 - {name: CLATES, anchor: CLATANKL, add: 1}
 - {name: CLATEVE, anchor: fcm_cla, index: fcm_dtc, code: '1410'}
-# 24G CWMSRCAN. DH A2L is 0x10191. The common bit 1 check ends in 6F11.
-- {name: CWMSRCAN, pattern: C2F4XXXX68412D02XX110D01XX11C2F4}
 # DF. nmot, rl. Header 0x818ADF is 2x2. Donor G 0x8550D4 is 16x12.
 - {name: KFLF, pattern: E6FCDF0AE6FD0602C2FE86F8C2FFA9F9, frame: true, add: 6, rows: 2, cols: 2}
 # DF. Header 0x81B4E2 is 6 points. Donor HF 0x87B570 is 16 points.
@@ -384,3 +382,9 @@ mapsigs:
 - {name: CDLSH, pattern: 64F4168CD7400602C2F4AB0168412D05E6F41000, at: 10}
 - {name: CDHSHE, pattern: 64F4168CD7400602C2F49D0168412D05E6F48000, at: 10}
 - {name: CDLSHV, pattern: 64F4148CD7400602C2F4AC0168412D04E084, at: 10}
+# DC/CG. LDR block matches the CM-0008 A2L at -0x115. NFS2M: CM tmot curve 0x88D778.
+- {name: EDLDRP, pattern: 43F8XXXXBD09F2F4EEA3}
+- {name: SDLDRL, pattern: C2F4XXXX5C5442F4BAF99D08}
+- {name: TDLDRA, pattern: C2FEXXXXDA82E863F7F852A4, also: [{name: TDLDRA2, add: 1}]}
+- {name: TLDIAPN, pattern: E6FCXXXXE6FD0602F2FEXXXXDA837043F1C8C2F4XXXX66F40800, frame: true, xat: 10}
+- {name: NFS2M, pattern: 4A8841XXF3F8XXXXD740E100F7F8XXXXE6FCXXXXE6FD0602D740E100F2FEXXXXDA837043, at: 18, frame: true, cols: 6, xat: 32}

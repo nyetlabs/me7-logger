@@ -148,6 +148,12 @@ absent:
     - RLSALULL # not in DC DAMOS; no 74 F4 BC 8C / ASE path
     - RLSALUN # not in DC DAMOS; no ASE_rlsalun path
     - SNM16OPUW # NMAXF + NMAX + VMAXNB located; not in DC DAMOS
+    - CLALSH2 # CLALSH located; 0156 not in FCM table
+    - KFLDRQ1 # KFLDRQ2 located; one lde map call, the scanLdr arm that stores KFLDRQ2 only
+    # CM-0008 A2L (same LDR block, -0x115) and DH-0002 A2L.
+    - KFNW # not in CM/DH A2L; KFNWEGM/KFNWADE/KFNWSE/... instead
+    - KFNWWL # not in CM/DH A2L; KFNWWLE/KFNWWLLE instead
+    - KIFZGHG # plain name not in CM/DH A2L; KIFZGHG_0_A + KIFZGHG_1_A instead
   24G:
     - DLBTS # KFLBTS_0_A + TABGBTS located; lambts non-store arm
     - KFVPLGU # no DA 00 42 76 reader
