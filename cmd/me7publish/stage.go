@@ -93,7 +93,10 @@ func cmdStage(args []string) error {
 	if err := writeVehiclesJSON(filepath.Join(*stageDir, "vehicles.json"), c, vehicles, grades); err != nil {
 		return err
 	}
-	return copyFile(filepath.Join(*stageDir, "index.php"), filepath.Join(*publishDir, "index.php"))
+	if err := copyFile(filepath.Join(*stageDir, "index.php"), filepath.Join(*publishDir, "index.php")); err != nil {
+		return err
+	}
+	return copyFile(filepath.Join(*stageDir, ".htaccess"), filepath.Join(*publishDir, ".htaccess"))
 }
 
 func corpusDir(root, flag string) string {

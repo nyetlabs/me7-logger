@@ -1,4 +1,18 @@
 <?php
+if (isset($_GET['zip'])) {
+	$name = (string)$_GET['zip'];
+	$dated = preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]*$/', $name)
+		? (glob(__DIR__.'/'.$name.'-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9].zip') ?: [])
+		: [];
+	if (count($dated) !== 1) {
+		http_response_code(404);
+		exit;
+	}
+	header('Cache-Control: no-store');
+	header('Location: '.basename($dated[0]), true, 302);
+	exit;
+}
+
 $zips = glob(__DIR__.'/*-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9].zip') ?: [];
 
 $notes = [];
@@ -171,7 +185,7 @@ $cols = [
 <tr class="group"><th colspan="<?= count($cols) ?>"><?= htmlspecialchars($group) ?></th></tr>
 <?php endif ?>
 <tr data-image="<?= htmlspecialchars($name) ?>" data-ecu="<?= htmlspecialchars($cells[0]) ?>" data-engine="<?= htmlspecialchars($cells[1]) ?>" data-code="<?= htmlspecialchars($cells[2]) ?>" data-vehicle="<?= htmlspecialchars($cells[3]) ?>" data-year="<?= htmlspecialchars($cells[4]) ?>" data-gearbox="<?= htmlspecialchars($cells[5]) ?>" data-market="<?= htmlspecialchars($cells[6]) ?>" data-stage="<?= htmlspecialchars($cells[7]) ?>" data-concerns="<?= htmlspecialchars($cells[8]) ?>" data-source="<?= htmlspecialchars($cells[9]) ?>" data-maps="<?= $count === null ? '' : (string)$count ?>" data-date="<?= htmlspecialchars($date) ?>">
-<td><a href="<?= htmlspecialchars($file) ?>"><code><?= htmlspecialchars($name) ?></code></a></td>
+<td><a href="<?= htmlspecialchars($name) ?>.zip"><code><?= htmlspecialchars($name) ?></code></a></td>
 <?php foreach ([0, 1, 2, 4, 5, 6, 7] as $i): ?>
 <td><?= htmlspecialchars($cells[$i]) ?></td>
 <?php endforeach ?>
@@ -179,7 +193,7 @@ $cols = [
 <?php $tip = concernTitle($cells[8], $cells[10]); ?>
 <td class="num tip<?= hasConcerns($cells[8]) ? ' low' : '' ?>" tabindex="0" aria-label="<?= htmlspecialchars(str_replace("\n", '; ', $tip)) ?>"><span class="tipbox"><?= concernTipHtml($tip) ?></span><?= htmlspecialchars($cells[8]) ?></td>
 <td class="num"><?= $count === null ? '' : number_format($count) ?></td>
-<td class="num"><?= htmlspecialchars($date) ?></td>
+<td class="num"><a href="<?= htmlspecialchars($file) ?>"><?= htmlspecialchars($date) ?></a></td>
 </tr>
 <?php endforeach ?>
 </tbody>

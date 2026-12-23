@@ -14,7 +14,10 @@ one zip, `IMAGE-DATE.zip`. Images without a corpus `def` are not staged.
 
 `index.php` reads the zips and shows per-image columns (ECU, engine, code, year,
 gearbox, market), grouped by vehicle with sortable headers. The first line of
-the page warns that autodetected map definitions may have errors.
+the page warns that autodetected map definitions may have errors. The image
+name links to `IMAGE.zip`. The date links to `IMAGE-DATE.zip`. A GET of
+`IMAGE.zip` 302s to the current dated zip, so the saved file always has the
+date.
 
 - ECU column: corpus family. Engine, code, vehicle, gearbox, and market
   come from ecu-shape `vehicles.yaml` through `vehicles.json`. A `-0xxx`
@@ -32,7 +35,8 @@ the page warns that autodetected map definitions may have errors.
   Hover lists those maps, grouped by issue, with shape last.
 - `make stage` fails when a published image has no vehicle row.
 - KP, CSV, and XDF come from the JSON. Corrections go into the JSON, never the zip.
-- Apache serves the page instead of a directory listing.
+- Apache serves the page instead of a directory listing. `.htaccess` rewrites a
+  missing `IMAGE.zip` to `index.php`, which 302s to `IMAGE-DATE.zip`.
 
 ## Layout
 
