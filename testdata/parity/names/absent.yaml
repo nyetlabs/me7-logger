@@ -120,6 +120,11 @@ absent:
     - RLSALUN # RLSALULL or KLRLSALULL located; RLSALUN byte not in DAMOS
     - TABGSS2 # TABGSS or KFTABGSS located; TABGSS2 not in HF/HN/BB DAMOS
     - CDSLVE # not in HF/HS/LP/BB DAMOS or BB A2L
+    - KFDMDARO # KFDMDARO_0_A..3_A in HF/HS/LP/BB DAMOS; plain name not
+    - KFNW # not in HF/HS/LP/BB DAMOS; KFNWEGM/KFNWADE/KFNWSE/... instead
+    - KFNWWL # not in HF/HS/LP/BB DAMOS; KFNWWLE/KFNWWLLE instead
+    - KIFZGHG # KIFZGHG_0_A..3_A in HF/HS/LP/BB DAMOS; plain name not
+    - MLMAX # not in LP/BB DAMOS or BB A2L; HF/HS locate it
   # 4Z7907551R full DAMOS: KFDLBTS/ZDLBTS/TABGBTS, no DLBTS; KFTABGSS /
   # KFTABGSS2, no TABGSS scalars; KLRLSALULL, no RLSALULL on R (AA/S have
   # RLSALULL — not block-absent). No KFMIZU map (KFWEE/KFWEEK at that call).
