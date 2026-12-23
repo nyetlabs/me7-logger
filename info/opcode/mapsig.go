@@ -177,7 +177,7 @@ func mapHits(img []byte, dpp [4]uint16, rows []MapSig, known map[string]uint32, 
 			ptr = PtrAt(img, ptrOff(FlashBase+uint32(at), row.At), dpp)
 		}
 		addr, header := shift(img, ptr, row.Add)
-		if addr == 0 {
+		if addr == 0 || row.Hdr && !countHdr(img, addr, row.Cols) {
 			continue
 		}
 		if row.Also {
@@ -414,6 +414,12 @@ func inFlash(img []byte, addr uint32) (uint32, bool) {
 		return 0, false
 	}
 	return addr, true
+}
+
+// countHdr is a count byte equal to cols in front of a cols-byte axis at addr.
+func countHdr(img []byte, addr uint32, cols int) bool {
+	i := int(addr-FlashBase) - cols - 1
+	return i >= 0 && int(img[i]) == cols
 }
 
 // skipAbsent is a row whose absent pattern is missing or already in the image.

@@ -184,10 +184,10 @@ mapsigs:
 - {name: NLDIAPU, pattern: 060243F6XXXXFD02XXXX0D01XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXF8, at: 4, add: 4, cols: 2}
 # H/L/M. The same compare on AK/AS/BA and 25C-0004 is not the map load.
 - {name: KFLDRXO, pattern: '[5C/DF]A7D740060243F8XXXX9D040981F7F8[5C/DF]A70D05', at: 8, add: 34, rows: 8, cols: 4}
-# 8-point NASNOTKL(tmot). The scalar row below lands off the body on these images.
-- {name: NASNOTKL, pattern: [5C74F6F4XXXX8A43XXXXF78EXXXXE6FCXXXXE6FD0602C2FE, 5C74F6F4XXXX8A3EXXXXF78EXXXXE6FCXXXXE6FD0602C2FE], at: 16, frame: true, add: 9, cols: 8}
-- {name: NASNOTKL, pattern: [8A4XXXXXF78EXXXXE6FCXXXXE6FD0602C2FEXXXXDA828481, 8A4XXXXXF78EXXXXE6FCXXXXE6FD0602C2FEXXXXDA80CA3F], at: 10, frame: true, add: 9, cols: 8}
-- {name: NASNOTKL, pattern: C2F5XXXX1B45F2F90CFEF2F80EFEF0597C787C795C95708548903D0246F8FFFF8D03, add: 52, cols: 4}
+# 8-point DMDNSM(tmot), added to the moment. Not the nasnottm curve.
+- {name: DMDNSM, pattern: [5C74F6F4XXXX8A43XXXXF78EXXXXE6FCXXXXE6FD0602C2FE, 5C74F6F4XXXX8A3EXXXXF78EXXXXE6FCXXXXE6FD0602C2FE], at: 16, frame: true, add: 9, cols: 8}
+- {name: DMDNSM, pattern: [8A4XXXXXF78EXXXXE6FCXXXXE6FD0602C2FEXXXXDA828481, 8A4XXXXXF78EXXXXE6FCXXXXE6FD0602C2FEXXXXDA80CA3F], at: 10, frame: true, add: 9, cols: 8}
+- {name: NASNOTKL, pattern: C2F5XXXX1B45F2F90CFEF2F80EFEF0597C787C795C95708548903D0246F8FFFF8D03, add: 52, cols: 4, hdr: true}
 - {name: KFPBRK, pattern: E6FCXXXXE6FDXX02F2FEXXF8F2FFXXF9DA80XXXX98501B45F2F80CFE, frame: true, add: 44, rows: 10, cols: 10, xbits: 16, ybits: 16}
 # The same call as KFPBRK. KFPRG is 6 by 10, 524 bytes from that pointer.
 # KFURL is 6 by 10, 680 bytes from it.
@@ -302,7 +302,7 @@ mapsigs:
 - {name: NFSM, pattern: 43F8XXXXED048A2A02F0, add: 17}
 - {name: NFSM, pattern: [43F8XXXX9D05D7400602F3F8A322, 43F8XXXX9D05D7400602F3F88925], add: 1}
 - {name: NLLM, pattern: [43F8XXXX9D05D7400602F3F8AB22, 43F8XXXX9D05D7400602F3F89125], add: 41}
-- {name: NASNOTKL, pattern: C2F4XXXXC0C51B45, add: 289, cols: 4}
+- {name: NASNOTKL, pattern: C2F4XXXXC0C51B45, add: 289, cols: 4, hdr: true}
 - {name: KFPBRK, pattern: F2FCXXXXF0D2F2FE, add: 46, rows: 10, cols: 10, xbits: 16, ybits: 16, also: [{name: KFPBRKNW, add: 290}]}
 - {name: KFWDKMSN, pattern: F2FCXXXXE6FD3827, add: 66, rows: 16, cols: 6, ybits: 16, xbits: 16}
 # 4Z7907551Q stores 789E. The 7C9E pattern misses, and the KFWDKMSN anchor lands 6 bytes early.
@@ -366,7 +366,7 @@ mapsigs:
 - {name: KFLDRXO, pattern: 060243F8XXXXBD019F4D, at: 4, add: 25, rows: 8, cols: 4}
 - {name: KFLDHBN, pattern: 060243F8XXXX9D040981F7F870A6, at: 4, add: 54, rows: 8, cols: 8}
 - {name: KFDLULS, pattern: 0D80D7400602F3F8XXXX03F8, at: 8, add: 26, rows: 8, cols: 8}
-- {name: NASNOTKL, pattern: DD09C2F4A88AD7500602F4A4XXXX, at: 12, add: 38, cols: 4}
+- {name: NASNOTKL, pattern: DD09C2F4A88AD7500602F4A4XXXX, at: 12, add: 38, cols: 4, hdr: true}
 - {name: RLSALULL, pattern: A80168412D05E6F4XXXX74F4BC8C, at: 8, add: 53}
 - {name: CWDNMAX, pattern: F2F4F209XXXXAF11BE11, at: 4, add: 57}
 - {name: NWPMBBR, pattern: 43F8C203XXXXF2F4088E, at: 4, add: 29}

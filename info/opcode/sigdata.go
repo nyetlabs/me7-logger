@@ -85,6 +85,8 @@ type MapSig struct {
 	Single bool
 	// Absent skips the row when this pattern occurs in the image.
 	Absent string
+	// Hdr skips the hit unless the byte in front of its Cols-byte axis is Cols.
+	Hdr bool
 	// Frame is the 6-byte framePtr at At. Far is the 4-byte readFar there.
 	// Deref reads that many further words. DerefAt is added to the address
 	// before the first of those reads. DerefFar makes that read a readFar.
@@ -159,6 +161,7 @@ type mapSigDraft struct {
 	From     string  `yaml:"from"`
 	Single   bool    `yaml:"single"`
 	Absent   string  `yaml:"absent"`
+	Hdr      bool    `yaml:"hdr"`
 	Frame    bool    `yaml:"frame"`
 	Far      bool    `yaml:"far"`
 	Deref    int     `yaml:"deref"`
@@ -394,7 +397,7 @@ func parseSigDoc(b []byte) (SigDoc, error) {
 			Name: d.Name, Pattern: d.Pattern, At: at, Anchor: d.Anchor,
 			Rows: d.Rows, Cols: d.Cols, XBits: xbits, YBits: ybits,
 			XAt: d.XAt, YAt: d.YAt, YOrd: d.YOrd, Bits: d.Bits, Table: d.Table, XTable: d.XTable, YTable: d.YTable,
-			Open: d.Open, First: d.First, Single: d.Single, Absent: d.Absent, Plain: d.Plain,
+			Open: d.Open, First: d.First, Single: d.Single, Absent: d.Absent, Hdr: d.Hdr, Plain: d.Plain,
 			Frame: d.Frame, Far: d.Far, Deref: d.Deref, DerefAt: d.DerefAt, DerefFar: d.DerefFar,
 			Index: d.Index, Count: d.Count, Slots: d.Slots,
 		}

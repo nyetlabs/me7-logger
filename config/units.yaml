@@ -126,9 +126,10 @@ units:
     KFMIZUFIL, KFMIZUNS]}
 - {bits: 8, unit: "Grad C", factor: 3/4, offset: 48, min: -48, max: 143.25, precision: 2, z: [
     TMNSMN, TMOTNMX], x: [
-    DLAMTANS, FWFTBRTA, KFFLLDE, KFFWL_0_A, KFFWL_1_A, KFLDHBN, KFLDRXO, KFTARX, KFTARXZK,
-    KFWPLGTA, KFZWWLNM, LDHIA, LDIATA, NASNOTKL, NFS2M, NFS2M_0_A, NFS2M_1_A, NFSM, NLL2M,
-    NLL2M_0_A, NLL2M_1_A, NLL2M_2_A, NLL2M_3_A, NLLM, NLLM_0_A, NLLM_1_A, NLLM_2_A, NLLM_3_A], y: [
+    DLAMTANS, DMDNSM, FWFTBRTA, KFFLLDE, KFFWL_0_A, KFFWL_1_A, KFLDHBN, KFLDRXO, KFTARX,
+    KFTARXZK, KFWPLGTA, KFZWWLNM, LDHIA, LDIATA, NASNOTKL, NFS2M, NFS2M_0_A, NFS2M_1_A, NFSM,
+    NLL2M, NLL2M_0_A, NLL2M_1_A, NLL2M_2_A, NLL2M_3_A, NLLM, NLLM_0_A, NLLM_1_A, NLLM_2_A,
+    NLLM_3_A], y: [
     KFFLLDE, KFFWL_0_A, KFFWL_1_A, KFLAFWL, KFNLLNST, KFTARX, KFTARXZK, KFWPLGTA]}
 - {bits: 8, unit: "Grad KW", factor: 3/4, precision: 3, z: [KRDWA]}
 - {bits: 8, unit: "Upm", factor: 40, min: 0, max: 10200, precision: 1, z: [
@@ -169,8 +170,8 @@ units:
 - {bits: 16, name: twice, unit: "", factor: 200/0x10000}
 - {bits: 8, unit: "%", factor: 0.0976470588235294, precision: 3, maps: true, z: [KFMRES, KFMRESK]}
 - {bits: 8, unit: "%", factor: 50/128, precision: 3, maps: true, z: [
-    KFLDRAPP, KFMDZOF_UM, KFMIZUFIL, KFMIZUNS, KFMIZUOF, KFMI_UM, KFMPED_UM, KLDMASRL, MDIMX,
-    WDKUGDN], y: [
+    DMDNSM, KFLDRAPP, KFMDZOF_UM, KFMIZUFIL, KFMIZUNS, KFMIZUOF, KFMI_UM, KFMPED_UM, KLDMASRL,
+    MDIMX, WDKUGDN], y: [
     KFMDZOF_UM, KFMIZUOF]}
 - {bits: 8, unit: "%", factor: 64/100, precision: 3, maps: true, z: [KFLDIOPU, LDIATA]}
 - {bits: 8, unit: "% DK", factor: 100/255, precision: 3, maps: true, x: [KFVPDKLD]}
