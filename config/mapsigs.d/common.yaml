@@ -221,9 +221,6 @@ mapsigs:
 # 4B0906018-0004. The residual-gas calls pass the body. KFURL is the first map, KFPRG the second.
 - {name: KFURL, pattern: E6F4AE32E6F5060288508840E6F49A32E6F5060288508840D7400602C2FC8E32E6FD9032E6FE0602D7400602C2FF8F32DA82AC87, at: 2, frame: true, rows: 10, cols: 10, xbits: 16, ybits: 8}
 - {name: KFPRG, pattern: E6F4C631E6F5060288508840E6F4B231E6F5060288508840D7400602C2FCA631E6FDA831E6FE0602D7400602C2FFA731DA82AC87, at: 2, frame: true, rows: 10, cols: 10, xbits: 16, ybits: 8}
-# X22 without the cam maps interpolates PRGNM and URLNM. MLMAX-386 lands inside that curve.
-- {name: KFPRG, anchor: MLMAX, add: -386, rows: 6, cols: 10, ybits: 16, xbits: 16, absent: E6FCXXXXE6FD0602F2FEXXXXDA82XXXXF6F4XXXXE6FCXXXXE6FD0602F2FEXXXXDA82XXXX}
-- {name: KFURL, anchor: MLMAX, add: -230, rows: 6, cols: 10, ybits: 16, xbits: 16, absent: E6FCXXXXE6FD0602F2FEXXXXDA82XXXXF6F4XXXXE6FCXXXXE6FD0602F2FEXXXXDA82XXXX}
 - {name: FKKVS, pattern: C2FFXXXXDA80XXXX06F00C00F6F4XXXXF2F4, add: 49, rows: 16, cols: 16, xbits: 16}
 - {name: FKKVS, anchor: KFWDKMSN, add: 408, rows: 16, cols: 16, xbits: 16}
 # CH. nmot 0xF89C, rl 0xF9B5. The E6F4 store is not the lookup.

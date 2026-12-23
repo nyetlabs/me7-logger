@@ -185,6 +185,18 @@ func TestGradePackedZeroBodyNeedsPeer(t *testing.T) {
 	}
 }
 
+func TestGapNotesOneCellCurve(t *testing.T) {
+	scalar := &model.Object{Shape: "1d", Cols: 1}
+	curve := &model.Object{Shape: "1d", Cols: 2}
+	none := func(string, int) bool { return false }
+	if g := GapNotes(scalar, "LDRQ0DY", none); len(g) != 0 {
+		t.Fatalf("scalar %q", g)
+	}
+	if g := GapNotes(curve, "LDRQ0DY", none); len(g) != 1 || g[0] != "missing x axis" {
+		t.Fatalf("curve %q", g)
+	}
+}
+
 func TestPackedKeepsStoredUnits(t *testing.T) {
 	addr := model.Addr(2)
 	o := &model.Object{

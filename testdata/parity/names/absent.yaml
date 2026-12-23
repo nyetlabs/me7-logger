@@ -82,6 +82,8 @@ absent:
     - CLAATS2 # no 1457 in FCM table
     - CLAHSH2 # no 1140 in FCM table
     - KFNLLNST # no CM KFNLLNST call E6FC…E6FEAB02E6FF0602; nllnst function has no twin on AL, AR, R, -0004
+    - KFPRG # AL/AR residual gas reads the PRGNM curve; -0004 10x10 is another arm
+    - KFURL # AL/AR residual gas reads the URLNM curve; -0004 10x10 is another arm
     - VMAXNB_0_A # no D45X…CC00 flash pair
     - VMAXNB_1_A # no D45X…CC00 flash pair
   24bH:
@@ -216,6 +218,8 @@ absent:
     - CLALSH2 # CLALSH located; *2 code not in FCM table
     - CLRHKA # CLRHK located; no 3D07 D740E100 CLRSHKA-class reader
     - KFNLLNST # not in S DAMOS; nllnst_entry miss
+    - KFPRG # not in S DAMOS; residual gas reads the PRGNM curve
+    - KFURL # not in S DAMOS; residual gas reads the URLNM curve
     - RLSALUN # not in S DAMOS; no ASE_rlsalun path
     - CDSLVE # not in S DAMOS
   X22ka:

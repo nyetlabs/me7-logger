@@ -264,8 +264,8 @@ func cannotCompare(reason string) bool {
 }
 
 // GapNotes is a missing image axis, or a cell or image axis left raw when
-// wantScale says a scale is expected. An ordinal axis is not a missing scale.
-// A bitmap never gets a scale note.
+// wantScale says a scale is expected. A one-cell 1d is a scalar with no axis.
+// An ordinal axis is not a missing scale. A bitmap never gets a scale note.
 func GapNotes(o *model.Object, name string, wantScale func(role string, bits int) bool) []string {
 	var g []string
 	for _, ax := range []struct {
@@ -273,7 +273,7 @@ func GapNotes(o *model.Object, name string, wantScale func(role string, bits int
 		a *model.Axis
 		n bool
 	}{
-		{"x", o.X, o.Shape == "1d" || o.Shape == "2d"},
+		{"x", o.X, o.Shape == "2d" || o.Shape == "1d" && max(o.Rows, 1)*o.Cols > 1},
 		{"y", o.Y, o.Shape == "2d"},
 	} {
 		if ax.n && (ax.a == nil || ax.a.Source == "" || ax.a.Source == "unknown") {
