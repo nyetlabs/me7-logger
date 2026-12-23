@@ -339,7 +339,7 @@ func TestHandCover(t *testing.T) {
 	locatedMoved.Objects[0].Description = "optimal"
 	locatedMoved.Objects[0].Comment = "needle"
 	reason, _, notes = coverAll(shortMoved, locatedMoved)
-	if reason != "handmade short LAMFA" || moveCount(notes) != 1 || !hasShort(notes) || partialDelta(1, 1) != "~1 +1" {
+	if reason != "handmade short LAMFA" || moveCount(notes) != 1 || !hasShort(notes) || deltaText(0, 1, 1) != "~1 +1" {
 		t.Fatalf("short correction %s %+v", reason, notes)
 	}
 	fixed := applyMoves(shortMoved, locatedMoved, notes)
@@ -361,11 +361,9 @@ func TestHandCover(t *testing.T) {
 	autoPrev.Objects[0].Comment = "old-needle"
 	autoLoc := modelOf(pubObj("KFZW", 0x100, 1, ""))
 	autoLoc.Objects[0].Comment = "map_interp_table8"
-	autoMerged, err := mergeKept(autoPrev, autoLoc)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if autoMerged.Objects[0].Comment != "map_interp_table8" {
+	autoLoc.Provenance = &model.Provenance{Origin: "detected"}
+	autoMerged := regenerate(autoPrev, autoLoc, nil, nil)
+	if autoMerged.Objects[0].Comment != "map_interp_table8: no scale" {
 		t.Fatalf("auto comment replace: %q", autoMerged.Objects[0].Comment)
 	}
 	annotateConfidence(autoMerged, map[string]parity.Conf{
@@ -655,6 +653,25 @@ func pubObj(key string, addr uint32, factor float64, units string) *model.Object
 		Key: key, ID: key, Shape: "value", Address: model.Addr(addr),
 		Rows: 1, Cols: 1,
 		Value: model.Value{Units: units, Conversion: model.Conversion{Factor: factor}},
+	}
+}
+
+func TestRegenerate(t *testing.T) {
+	ref := &model.Reference{Origin: "handmade", File: "h.kp", Agree: [2]int{1, 2}}
+	prev := modelOf(pubObj("TEMIN", 0x100, 1.0/375, "s"), pubObj("LAMFA", 0x200, 1, ""))
+	prev.Provenance = &model.Provenance{Format: "image", Origin: "detected", Reference: ref}
+	loc := modelOf(pubObj("TEMIN", 0x100, 0.004, "s"))
+	loc.Provenance = &model.Provenance{Format: "image", Origin: "detected"}
+	next := regenerate(prev, loc, nil, nil)
+	notes := regenNotes(prev, next)
+	if d := regenDelta(prev, next, notes); d != "-1 ~1" {
+		t.Fatalf("delta %s", d)
+	}
+	if len(next.Objects) != 1 || next.Objects[0].Value.Conversion.Factor != 0.004 || next.Provenance.Reference != ref {
+		t.Fatalf("%+v %+v", next.Objects, next.Provenance)
+	}
+	if len(notes) != 1 || notes[0].line() != "drop LAMFA 0x200" {
+		t.Fatalf("notes %+v", notes)
 	}
 }
 

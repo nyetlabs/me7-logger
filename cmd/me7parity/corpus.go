@@ -30,8 +30,10 @@ It does not commit or upload.
 An identical row is stored when its stamp digests differ. stamp.tool
 is not one of those digests, so a tool name or version does not count.
 Origin stays.
+A detected definition is regenerated from its bin. A stored name that is
+no longer located is dropped (delta -N). A handmade one is merged.
 With no NAME, every image is listed. A named row also prints
-handmade, open, block, and confidence.
+the origin's notes (handmade or detected), open, block, and confidence.
 
 Columns are status, tier, delta, and confidence.
 Status and delta marks are in docs/parity.md.
@@ -164,7 +166,18 @@ func cmdCorpus(args []string) error {
 			item.reason = gateReason(im.Tier, im.Confidence, im.ConfByName, item.def != "", item.origin)
 		}
 		delta := "-"
-		if item.reason == "" && (item.origin == "handmade" || item.origin == "detected") {
+		if item.reason == "" && item.origin == "detected" {
+			loc, err := located(d, prepare, c, name)
+			if err != nil {
+				return err
+			}
+			item.merged = regenerate(prev, loc, item.conf, expect)
+			item.notes = regenNotes(prev, item.merged)
+			if delta = regenDelta(prev, item.merged, item.notes); delta == "-" {
+				item.reason = "identical"
+			}
+		}
+		if item.reason == "" && item.origin == "handmade" {
 			loc, err := located(d, prepare, c, name)
 			if err != nil {
 				return err
@@ -189,7 +202,7 @@ func cmdCorpus(args []string) error {
 				item.merged = applyMoves(prev, loc, notes)
 				relayout(item.merged, loc)
 				item.keepOrigin = true
-				delta = partialDelta(moves, added)
+				delta = deltaText(0, moves, added)
 				item.reason = reason + ", " + delta
 			}
 			if err != nil {
@@ -297,8 +310,8 @@ func cmdCorpus(args []string) error {
 		}
 		lines = append(lines, pubLine{
 			name: name, status: status, tier: tier, delta: delta,
-			conf:  im.Confidence.Grade(),
-			notes: item.notes, open: im.Open, block: im.BlockOpen,
+			conf:   im.Confidence.Grade(),
+			origin: item.origin, notes: item.notes, open: im.Open, block: im.BlockOpen,
 			low:  parity.LowLines(im.ConfByName),
 			lint: lintText,
 		})
@@ -397,11 +410,11 @@ type pubItem struct {
 }
 
 type pubLine struct {
-	name, status, tier, delta, conf string
-	notes                           []coverNote
-	open, block                     []parity.OpenName
-	low                             []string
-	lint                            string
+	name, status, tier, delta, conf, origin string
+	notes                                   []coverNote
+	open, block                             []parity.OpenName
+	low                                     []string
+	lint                                    string
 }
 
 var zipStem = regexp.MustCompile(`^(.+)-[0-9]{8}\.zip$`)
@@ -556,7 +569,7 @@ func printDetail(lines []pubLine) {
 		}
 		fmt.Printf("\n%s\n", ln.name)
 		if len(ln.notes) > 0 {
-			fmt.Println("handmade")
+			fmt.Println(ln.origin)
 			for _, n := range ln.notes {
 				fmt.Printf("  %s\n", n.line())
 			}
@@ -666,6 +679,10 @@ func (n coverNote) line() string {
 		return fmt.Sprintf("short %s %s", n.key, addrText(n.manual))
 	case "disagrees":
 		return fmt.Sprintf("disagrees %s handmade %s located %s", n.key, addrText(n.manual), addrsText(n.have))
+	case "drop":
+		return fmt.Sprintf("drop %s %s", n.key, addrText(n.manual))
+	case "move":
+		return fmt.Sprintf("move %s %s to %s", n.key, addrText(n.manual), addrsText(n.have))
 	default:
 		return fmt.Sprintf("added %s %s", n.key, addrsText(n.have))
 	}
@@ -780,23 +797,58 @@ func hasShort(notes []coverNote) bool {
 	return false
 }
 
-// partialDelta is the address corrections and the located names the manual
-// file does not have. Either count may be zero.
-func partialDelta(moves, added int) string {
-	var b string
-	if moves > 0 {
-		b = fmt.Sprintf("~%d", moves)
-	}
-	if added > 0 {
-		if b != "" {
-			b += " "
+// deltaText is "-N ~N +N" for dropped, changed, and added names, leaving
+// out a zero count. All zero is "-".
+func deltaText(dropped, changed, added int) string {
+	var parts []string
+	for _, p := range []struct {
+		mark string
+		n    int
+	}{{"-", dropped}, {"~", changed}, {"+", added}} {
+		if p.n > 0 {
+			parts = append(parts, fmt.Sprintf("%s%d", p.mark, p.n))
 		}
-		b += fmt.Sprintf("+%d", added)
 	}
-	if b == "" {
+	if len(parts) == 0 {
 		return "-"
 	}
-	return b
+	return strings.Join(parts, " ")
+}
+
+// regenerate is the located model that replaces a detected definition. It
+// carries prev's reference and is scaled and trimmed as writePublished
+// stores it, so regenDelta compares like with like.
+func regenerate(prev, loc *model.Model, byName map[string]parity.Conf, expect scaleExpect) *model.Model {
+	loc.Provenance.Reference = prev.Provenance.Reference
+	finishScales(loc, byName, expect)
+	config.ApplyDisplay(loc)
+	stripDefaultLimits(loc)
+	return loc
+}
+
+// regenNotes is coverAll's notes for a regenerated definition: a stored
+// name generate no longer finds is dropped, and one at another address moves.
+func regenNotes(prev, next *model.Model) []coverNote {
+	_, _, notes := coverAll(prev, next)
+	for i := range notes {
+		switch notes[i].op {
+		case "short":
+			notes[i].op = "drop"
+		case "disagrees":
+			notes[i].op = "move"
+		}
+	}
+	return notes
+}
+
+// regenDelta counts the dropped and added names, and the moved names plus
+// the kept ones whose description, comment, layout, or scale changes.
+func regenDelta(prev, next *model.Model, notes []coverNote) string {
+	n := map[string]int{}
+	for _, note := range notes {
+		n[note.op]++
+	}
+	return deltaText(n["drop"], n["move"]+corrections(prev, next), n["added"])
 }
 
 // applyMoves copies prev, writes each single located address onto that
@@ -895,9 +947,9 @@ func ensureCat(m *model.Model, name string) int {
 }
 
 // corrections is how many previous objects change description, comment,
-// or layout in merged. Address is part of the match, so a moved name is
-// not counted. Copies of one key pair in order, so one copy is not
-// compared with another.
+// layout, conversion, or units in merged. Address is part of the match, so
+// a moved name is not counted. Copies of one key pair in order, so one copy
+// is not compared with another.
 func corrections(prev, merged *model.Model) int {
 	if prev == nil || merged == nil {
 		return 0
@@ -924,31 +976,27 @@ func corrections(prev, merged *model.Model) int {
 		}
 		used[ka] = i + 1
 		m := list[i]
-		if m.Description != o.Description || m.Comment != o.Comment || !sameLayout(m, o) {
+		if m.Description != o.Description || m.Comment != o.Comment || !sameLayout(m, o) ||
+			m.Value.Units != o.Value.Units || !reflect.DeepEqual(m.Value.Conversion, o.Value.Conversion) {
 			n++
 		}
 	}
 	return n
 }
 
-// mergeKept folds the located model into the previous pack. Conversion
-// and units stay on the previous object and on axes that already existed.
-// The description comes from the located model. On an auto pack the
-// comment is replaced too; on a manual pack an existing comment is kept,
-// except a non-empty ESKONF comment. When both pedal variants are
-// located, the plain name is dropped and the variants take its category.
-// A variant already in the pack keeps its conversion. Shape, storage,
-// and axis addresses come from the located object.
+// mergeKept folds the located model into the previous handmade pack.
+// Conversion and units stay on the previous object and on axes that
+// already existed. The description comes from the located model. An
+// existing comment is kept, except a non-empty ESKONF comment. When both
+// pedal variants are located, the plain name is dropped and the variants
+// take its category. A variant already in the pack keeps its conversion.
+// Shape, storage, and axis addresses come from the located object.
 func mergeKept(prev, located *model.Model) (*model.Model, error) {
 	drop, stamp := pedalPlan(prev, located)
 	base := withoutKeys(prev, drop)
-	comment := "keep"
-	if isAuto(prev) {
-		comment = "replace"
-	}
 	out, _, err := model.Merge(base, located, model.MergeOptions{
 		Description: "replace",
-		Comment:     comment,
+		Comment:     "keep",
 	})
 	if err != nil {
 		return nil, err
@@ -964,17 +1012,13 @@ func mergeKept(prev, located *model.Model) (*model.Model, error) {
 	return out, nil
 }
 
-func isAuto(m *model.Model) bool {
-	return m != nil && m.Provenance != nil && m.Provenance.Origin == "detected"
-}
-
-// finishScales fills agreed scales on auto packs, then annotates confidence
+// finishScales fills agreed scales on detected packs, then annotates confidence
 // and scale gaps.
 func finishScales(m *model.Model, byName map[string]parity.Conf, expect scaleExpect) {
 	if m == nil {
 		return
 	}
-	if isAuto(m) {
+	if m.Provenance != nil && m.Provenance.Origin == "detected" {
 		config.ApplyScales(m)
 	}
 	annotateConfidence(m, byName, expect)

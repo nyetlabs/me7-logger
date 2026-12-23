@@ -18,3 +18,5 @@ mapsigs:
 - {name: CLATANKL, anchor: cla_22m, add: 83}
 - {name: CLATES, anchor: cla_22m, add: 84}
 - {name: CLATEVE, anchor: cla_22m, add: 87}
+- {name: KFLDRXO, pattern: 43F8XXXX9D040981F7F8XXXX0D05XX4B, add: 34, rows: 8, cols: 4}
+- {name: TULV1, pattern: 43F8XXXX9D040981F7F8XXXX0D0BA8400AF40101B840A8501AF5010FB8500D02F78EXXXXE6FCXXXXE6FD0602C2FE}

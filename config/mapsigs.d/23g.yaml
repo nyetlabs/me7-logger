@@ -43,62 +43,17 @@ mapsigs:
 - {name: ADRONLOGIN, pattern: DA88DAE9DA88FCDEF2F48280F2F58480DC55, at: 16, also: [{name: GRAOFLOGIN, add: 2}, {name: GRAONLOGIN, add: 4}]}
 # C2 F4 word, then 6841 2D1B, then the F2 word.
 - {name: DWKRMSN, pattern: 'C2F4[00/48][1C/FC]68412D1BF2F4[22/B3][8A/EA]', add: 1}
-# AK and AS. The E6 FC word is 830C and the C2 FE word is B9F9.
-- {name: KFFWTBR, pattern: 8870E6FC830CE6FD0602C2FEB9F9, at: 4, frame: true, add: 20, cols: 8, rows: 10}
-# AK and AS. The E6 FC word is A723 and the C2 FF word is CE89.
-- {name: KFLDRAPP, pattern: 13B0E6FCA723E6FD0602C2FE9CF8C2FFCE89, at: 4, frame: true, add: 18, rows: 8, cols: 8}
 # 7C 14/15 call. The E6 FC word and the F2 word differ.
 - {name: LDPBN, pattern: '7C[14/FE]88[40/EF]E6FC[09/1F][22/FE]E6FD0602F2FE[58/7B]8C', at: 6, frame: true, xat: 14}
-# AK and AS. The E6 FC word is F216 and the C2 FE word is 7408.
-- {name: NLDIAPU, pattern: B980E6FCF216E6FD0A02D740E100C2FE7408, at: 4, frame: true, add: 3, cols: 2}
-# AK and AS. LDHIA is the byte before LDIATA. The E6 FC word is 1723 and the F2 word is 0C8D.
-- {name: LDIATA, pattern: D0848840E6FC1723E6FD0602F2FE0C8D, at: 6, frame: true, xat: 14, also: [{name: LDHIA, add: -1}]}
-# AK and AS. E6FD is 0080. The C2 FC word is 7B16.
-- {name: ZKWLAFWL, pattern: C2FC7B165C8CE6FD0080F0E4F2FFCAA2}
 # Page 0A02. The E6 FC, C2 FE, and C2 FF words differ.
 - {name: KFLDHBN, pattern: 'E6FC[02/0B]1XE6FD0A02C2FE[00/41]F8D740E100C2FF[0E/0E][08/EE]', frame: true, add: 18, rows: 8, cols: 8}
-# AK and AS. The 43 F8 word is 070F.
-- {name: DPUPS, pattern: 43F8070FFD03E11A75FA9EA1}
-# AK and AS. The E6 FC word is 681C.
-- {name: LDRXN, pattern: 0D0CE6FC681CE6FD0A02F2FE9EF8, at: 4, frame: true, add: 34, cols: 16, xbits: 16}
-# AK and AS. The E6 FC word is E51D. Page is 8E00.
-- {name: KFMIZUNS, pattern: 0C20E6FCE51DE6FD8E00, at: 4, xat: 12, yat: 16}
-# AK and AS. The E6 FC word is A51D and the F2 word is 1C8D.
-- {name: KFMIZUFIL, pattern: 0D0BE6FCA51DE6FD8E00F2FE1C8D, at: 4, xat: 12, yat: 16}
-# AK and AS. The E6 FC word is 251E.
-- {name: KFMIZUOF, pattern: B8A8E6FC251EE6FD8E00, at: 4, xat: 14}
-# AK and AS. The 43 F8 word is 821E.
-- {name: TMNSMN, pattern: 43F8821EED05F3FA718A}
-# AK and AS. The C2 F5 words are F31F and B9F9.
-- {name: KRALH, pattern: C2F5F31F2045C2F5B9F94054CD05}
-# AK and AS. The F7 F8 word is 2F09 and the E6 FC word is 4F2F.
-# AK and AS. The 14 points start 15 bytes before the body. The first point is 0.
-- {name: FWFTBRTA, pattern: 443DD740E100F7F82F09E6FC4F2F, at: 12, frame: true, add: 36, cols: 14}
-# AK and AS. The E6 FC word is 0820. KRANH is 17 bytes before that body.
-- {name: KRFKLN, pattern: 9A380DC0E6FC0820E6FD0602, at: 6, frame: true, xat: 18, also: [{name: KRANH, add: -17}]}
-# AK and AS. F2 F5 is the 12-point row. F2 F4 in front of it is the column.
-- {name: KFWPLGTA, pattern: F2F4188D8840F2F5148D8850C2F22EFA5C12C2F336FA00325C23D4C39C4DD4D39E4DE6FE3801, at: 28, deref: 1, dereffar: true, cols: 12, rows: 12, xat: 2, yat: 8}
 # Page 0702. The C2 FC, E6 FD, and F6 F4 words differ.
 # 551H and 551J. 4Z7 B and C share the word. CLAHSHE is 63 bytes past CLAATR.
 # 551H and 551J. 4Z7 B and C share the word. Page is 0702.
 - {name: KRKTE, pattern: D7400702C2FC3C02, at: 6}
-# AK and AS. The first call is KFMRESK. Both name a 6 by 4 map.
-- {name: KFMRESK, pattern: 9D0CE6FC931AE6FD2C38F2FED68CF2FFD08CDA00CC2A, at: 4}
-- {name: KFMRES, pattern: 0D0BE6FC7B1AE6FD2C38F2FED68CF2FFD08CDA00CC2A, at: 4}
-# AK and AS. The E6 FC word is B50D. The body is 30 bytes past the frame.
-- {name: KFLF, pattern: 06F480018840E6FCB50DE6FD0602C2FE9CF8C2FFB9F9DA83243F, at: 8, frame: true, add: 30, rows: 12, cols: 16}
-# The D4 C2 word is the far-pointer table. The F2 F4 word is the axis.
-- {name: KFFWL_0_A, pattern: 'F2F4XXXX8840F2F5XXXX8850C2F2[33/F3]FA5C22D4C2XXXXD4D2XXXXE6FEXXXXE6FF0602DA834445', at: 20, deref: 1, dereffar: true, xat: 2, rows: 8, cols: 6, xbits: 16, yord: true, bits: 16}
-- {name: KFFWL_1_A, pattern: 'F2F4XXXX8840F2F5XXXX8850C2F2[33/F3]FA5C22D4C2XXXXD4D2XXXXE6FEXXXXE6FF0602DA834445', at: 20, deref: 1, derefat: 4, dereffar: true, xat: 2, rows: 8, cols: 6, xbits: 16, yord: true, bits: 16}
-# AK, AS, and AA. The frame is the 12 by 10 map.
-- {name: KFTARX, pattern: '[91/91][00/C0]E6FF0602DA8344450804C4400C000D13F2F4[00/65][A4/FC]8840F2F5[C0/D1]8C8850E6FC[00/05][00/E0]', at: 32, frame: true}
 # K-0001 / Q-0001. The 0D15 call is KFTARX body 0x81E684. X header 0x8100E5.
 # F-0001. The 0D15 call is KFTARX body 0x81E272. X header 0x8100F2.
 - {name: KFTARX, pattern: [0D15F2F4AA8D8840F2F5908D8850E6FCXXXX, 0D15F2F4AC8D8840F2F5908D8850E6FCXXXX], at: 16, frame: true}
-# AK and AS class bits. Page is 0602. CDLSH is bit 0x10, CDHSHE is bit 0x80, CDLSHV is the next byte.
-- {name: CDLSH, pattern: 64F4168CD7400602C2F4AB0168412D05E6F41000, at: 10}
-- {name: CDHSHE, pattern: 64F4168CD7400602C2F49D0168412D05E6F48000, at: 10}
-- {name: CDLSHV, pattern: 64F4148CD7400602C2F4AC0168412D04E084, at: 10}
 # A0. The E6 FC word is 0D52. The body is 20 bytes past the frame.
 - {name: KFFWTBR, pattern: 8870E6FC520DE6FD0602C2FE95F4, at: 4, frame: true, add: 20, cols: 8, rows: 10}
 # A0. The E6 F4 word is 3793. Page is 0902.

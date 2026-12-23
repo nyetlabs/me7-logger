@@ -357,10 +357,6 @@ mapsigs:
 - {name: FWFTBRTA, pattern: 5B8AD740E100F7F87708E6FCXXXX, at: 12, frame: true, add: 15, cols: 14}
 - {name: KRALH, pattern: C2F5XXXX2045C2F5B7F94054CD05}
 - {name: KFFWTBR, pattern: 8870E6FCXXXXE6FDXXXXC2FEB7F9, at: 4, frame: true, add: 20, cols: 8, rows: 10}
-# DH knock cluster. The second call is KFMIZUFIL on CM. Page word is 8E00.
-- {name: KFMIZUNS, pattern: 0CD0E6FCXXXXE6FD8E00, at: 4, xat: 12, yat: 16}
-- {name: KFMIZUFIL, pattern: 0D0BE6FCXXXXE6FD8E00F2FEF88C, at: 4, xat: 12, yat: 16}
-- {name: KFMIZUOF, pattern: F8A7E6FCXXXXE6FD8E00, at: 4, xat: 14}
 - {name: KFLDIMX, pattern: F2F5C88C8850E6FCXXXXE6FD0902E6FEBA25, at: 8, frame: true, yat: 2}
 - {name: KFLDRAPP, pattern: '13B0E6FCXXXXE6FD0602{nmot:C2FE}C2FFC389', at: 4, frame: true, add: 18, rows: 8, cols: 8}
 # DQ copies of the DH LDR and ignition rows. The fourth E6FE after three 7100s is KFLDIMX.
@@ -452,3 +448,4 @@ mapsigs:
 - {name: KFMIOP, pattern: F0F4E6FCEC66E6FD4C68F2FE9C8C, at: 4, yat: 12}
 # 8N Q. Same frame also loads NDLDRAPU.
 - {name: NLDIAPU, pattern: EAB03257E6FCXXXXE6FD0602C2FEFA8A, at: 6, frame: true, add: 3, cols: 2}
+- {name: TULV1, pattern: CDA3D7400602C2FEXXXX, at: 8}

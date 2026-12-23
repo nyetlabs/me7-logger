@@ -78,13 +78,15 @@ or upload. Columns: status, tier, delta, confidence.
   has no scale, or whose peer shape cannot be compared. The download page
   prints `x/y`: maps with a problem other than shape, then every concerned
   map. The hover lists those maps, grouped by issue, with shape last.
-- Under a named row: handmade, open, block, and confidence (maps under 95%).
+- Under a named row: the origin's notes (handmade `short`, `disagrees`, and
+  `added`; detected `drop`, `move`, and `added`), open, block, and confidence
+  (maps under 95%).
   Non-parity definitions with placeholder keys: tier `-`, confidence `-`.
 
 ### What `--submit` writes
 
 - Stamp digests cover the document without `stamp` (`stamp.tool` alone does not change the file). An identical row is still stored when digests differ (`forced`); origin stays.
-- Stored objects keep previous conversion and units on the body and on axes that already existed. Handmade and detected take the locator shape, storage, and axis addresses. New axes take the locator scale. Corpus defs keep min/max from `units.yaml` (and ApplyScales propagates them); only undocumented full raw spans (e.g. 2^20-wide) are omitted. Wrong handmade scales are fixed in the handmade def. A raw value (factor 1, no offset, no units) takes the agreed DAMOS/A2L conversion for that name, role, and width (`config/units.yaml`). Clock names take the image clock factor. `_1_A` with no sample takes `_0_A` for that role and width.
+- A detected definition that is not verified is regenerated: the located model for that bin replaces it, so a stale conversion and a name generate no longer finds go. Handmade objects keep previous conversion and units on the body and on axes that already existed, and take the locator shape, storage, and axis addresses. New axes take the locator scale. Corpus defs keep min/max from `units.yaml` (and ApplyScales propagates them); only undocumented full raw spans (e.g. 2^20-wide) are omitted. Wrong handmade scales are fixed in the handmade def. A raw value (factor 1, no offset, no units) takes the agreed DAMOS/A2L conversion for that name, role, and width (`config/units.yaml`). Clock names take the image clock factor. `_1_A` with no sample takes `_0_A` for that role and width.
 - Description becomes the name table; comment becomes the locating needle. An unreadable body appends `body unreadable`. A zero body appends `zero body` when a peer body is not zero. A peer cell diff stays off the comment. Missing axes add `missing x axis` / `missing y axis`; a one-cell 1d is a scalar and needs none. Expected but missing scales add `no scale` / `no x scale` / `no y scale` (codewords, config bytes, and error classes never get a scale note).
 - Detected packs apply agreed scales before those notes. A non-empty ESKONF comment replaces the stored one. Other handmade comments stay. DAMOS and A2L keep conversion, units, and layout. A units.yaml radix is still written, and precision with it, when that display differs.
 - Replacing a handmade file records it as `reference` (`except` from `config/sets.yaml`). `verified` and an existing `reference` carry over on detected regenerate.
@@ -95,13 +97,13 @@ or upload. Columns: status, tier, delta, confidence.
 | Mark | Meaning |
 | --- | --- |
 | `eligible` | stored; origin becomes `detected` |
-| `identical` | same names; description, comment, and layout would stay |
+| `identical` | same names; description, comment, layout, and scale would stay |
 | `forced` | names match; stamp digests of the merged model differ; origin stays |
 | `verified` | `provenance.verified`; existing objects stay; missing located names added (`verified, +N`) |
 | `origin damos` / `origin a2l` | conversion, units, and layout stay. A units.yaml radix that differs is written (`display N`). An open map grade or an unscored confidence does not hold it |
 | `origin unset` | no provenance origin; left in place |
-| `handmade short NAME` | that handmade name was not located; other deltas may still write; origin stays `handmade` |
-| `handmade disagrees NAME` | more than one located address; partial write keeps `handmade` |
+| `handmade short NAME` | that handmade name was not located; other deltas may still write; origin stays `handmade`. Handmade only: a detected name that is not located is dropped |
+| `handmade disagrees NAME` | more than one located address; partial write keeps `handmade`. Handmade only |
 | `grade -` | name grade below D; `handmade` scores without waiting for a grade |
 | `confidence PCT` | worst scored map under 95%. `-` when no peer was compared |
 | `body NAME` | body unreadable |
@@ -113,14 +115,15 @@ or upload. Columns: status, tier, delta, confidence.
 
 | Mark | Meaning |
 | --- | --- |
+| `-N` | stored names generate no longer finds, dropped from a detected definition |
 | `+N` | names added (`eligible`) |
-| `~N` | descriptions, comments, addresses, or layouts brought in line |
+| `~N` | descriptions, comments, addresses, layouts, conversions, or units brought in line |
 | `~N +N` | both, while a short name remains; origin stays `handmade` |
-| `layout N` | detected file held back; `--submit` writes only located layouts onto raw objects |
+| `layout N` | handmade file held back; `--submit` writes only located layouts onto raw objects |
 | `key N` | placeholder keys cleared |
 | `force` | stamp digests differ; `--submit` writes the merged model |
 
-`eligible` is a full cover: every current name at the same address and at least one new name, or an empty definition that passed the grade. A matching name set whose description or comment would change is also eligible (`~N`). Both `KFPED_0_A` and `KFPED_1_A` cover a handmade `KFPED` (same for `KFPEDR`); one variant does not, and a located `KFPED` does not cover a handmade `KFPED_0_A`.
+`eligible` is a full cover: every current name at the same address and at least one new name, or an empty definition that passed the grade. A detected definition is eligible whenever its regenerated model differs (`-N ~N +N`). A matching name set whose description or comment would change is also eligible (`~N`). Both `KFPED_0_A` and `KFPED_1_A` cover a handmade `KFPED` (same for `KFPEDR`); one variant does not, and a located `KFPED` does not cover a handmade `KFPED_0_A`.
 
 ## Onboard
 

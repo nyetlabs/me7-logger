@@ -370,3 +370,17 @@ mapsigs:
 - {name: KFLDRXO, pattern: F2F5AEBB8AF53600E6FC3823E6FD0602C2FE9CF8C2FF718ADA83243F, at: 10, frame: true, add: 14, cols: 4, rows: 8}
 # DC. Body pointer 0x0D0A page 0x207. DH uses C2F2 and 8820. The KFWDKMSN anchor lands before the header.
 - {name: FKKVS, pattern: 8840C2F59CF88850E6F40A0DE6F50702, at: 10, frame: true, rows: 16, cols: 16, xbits: 16}
+- {name: KFDLULS, pattern: F079E6FCXXXXE6FDXXXXC2FE9XF8, at: 4, frame: true, add: 18, cols: 8, rows: 8}
+- {name: KFNLLNST, pattern: 8E098850E6FCXXXX, at: 6, frame: true}
+- {name: KFMIZUNS, pattern: [0CD0E6FCXXXXE6FD8E00, 0CA0E6FCXXXXE6FD8E00], at: 4, xat: 12, yat: 16}
+- {name: KFMIZUFIL, pattern: 0D0BE6FCXXXXE6FD8E00F2FEF88C, at: 4, xat: 12, yat: 16}
+- {name: KFMIZUOF, pattern: [F8A7E6FCXXXXE6FD8E00, 1AA8E6FCXXXXE6FD8E00], at: 4, xat: 14}
+- {name: CWKONLS, pattern: 4A880060D7400602C2F4XXXX68413A8888364A880264, at: 10}
+- {name: TVUB, pattern: 'E6FE[78/7D][43/EB]C2FF[24/A7][80/F2]', cols: 5}
+- {name: KFMRES, pattern: 0D0BE6FC7B1AE6FD2C38F2FED68CF2FFD08CDA00CC2A, at: 4}
+- {name: KFLF, pattern: 06F480018840E6FCB50DE6FD0602C2FE9CF8C2FFB9F9DA83243F, at: 8, frame: true, add: 30, rows: 12, cols: 16}
+- {name: KFFWL_0_A, pattern: 'F2F4XXXX8840F2F5XXXX8850C2F2[33/F3]FA5C22D4C2XXXXD4D2XXXXE6FEXXXXE6FF0602DA834445', at: 20, deref: 1, dereffar: true, xat: 2, rows: 8, cols: 6, xbits: 16, yord: true, bits: 16}
+- {name: KFFWL_1_A, pattern: 'F2F4XXXX8840F2F5XXXX8850C2F2[33/F3]FA5C22D4C2XXXXD4D2XXXXE6FEXXXXE6FF0602DA834445', at: 20, deref: 1, derefat: 4, dereffar: true, xat: 2, rows: 8, cols: 6, xbits: 16, yord: true, bits: 16}
+- {name: CDLSH, pattern: 64F4168CD7400602C2F4AB0168412D05E6F41000, at: 10}
+- {name: CDHSHE, pattern: 64F4168CD7400602C2F49D0168412D05E6F48000, at: 10}
+- {name: CDLSHV, pattern: 64F4148CD7400602C2F4AC0168412D04E084, at: 10}
