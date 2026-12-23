@@ -525,7 +525,7 @@ func data(bits int, signed bool) model.Data {
 }
 
 func value(name, role string, bits int, units string) model.Value {
-	if v, ok := config.Conversion(name, role, bits, 0); ok {
+	if v, ok := config.Conversion(name, role, width(bits), 0); ok {
 		return v
 	}
 	return model.Value{Units: units, Conversion: model.Conversion{Factor: 1}}

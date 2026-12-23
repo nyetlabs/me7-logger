@@ -217,6 +217,13 @@ func TestModelStorage(t *testing.T) {
 	}
 }
 
+func TestModelUnsizedScalarScale(t *testing.T) {
+	m, _ := Model([]record.Map{{Name: "DPUPS", Addr: 0x811000}}, nil, "t", 0)
+	if v := m.Objects[0].Value; v.Units != "hPa" || v.Conversion.Factor != 10 {
+		t.Fatalf("DPUPS %+v", v)
+	}
+}
+
 // TestModelCategories: the tuner subset keeps listed maps and the maps their
 // axes point at, in the listed map's category; the full set files the rest
 // under Other.

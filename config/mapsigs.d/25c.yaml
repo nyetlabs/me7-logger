@@ -33,11 +33,9 @@ mapsigs:
 - {name: TABGBTS, pattern: F2F4XXXXD740E100F6F4XXXXE6FCXXXXE6FD0702F0E4DA83B83DD740E100F6F4XXXXF2F5XXXX8AF50400F2F2XXXX9AF20400E118, at: 14, frame: true, add: -14}
 # 4D0907559E: same FBSTABGM call; body is 14 bytes before the frame pointer.
 - {name: TABGBTS, pattern: 0D06F2F496A4D740E100F6F41C0BE6FC600FE6FD0702, at: 16, frame: true, add: -14}
-# 4D0907559E: count byte is odd; hit the even byte before it.
-- {name: ap_nmot_25c, pattern: A3100A141E28323C46, table: true, add: 1}
 - {name: KRFKLN, pattern: 9A4A0DXXE6FCXXXXE6FD0602D740E100F2FEXXXXDA839643, at: 6, frame: true, xat: 18, also: [{name: KRANH, add: -17}, {name: KRALH, add: -22}]}
-# 4D0907559E: F2 axis is 16-bit; use the nmot table instead.
-- {name: KRFKLN, pattern: 9A610DC0E6FCXXXXE6FD0602D740E100F2FEXXXX, at: 6, frame: true, cols: 16, xtable: ap_nmot_25c, also: [{name: KRANH, add: -17}, {name: KRALH, add: -22}]}
+# 4D0907559E: sixth curve of the B_kr caller 0x87E73C; the next call ends D740.
+- {name: KRFKLN, pattern: E6FCXXXXE6FD0602D740E100F2FEXXXXDA82D05EF7F8XXXXE6FCXXXXE6FD0602D740E100F2FEXXXXDA82D05ED740, at: 2, frame: true, xat: 14, also: [{name: KRANH, add: -17}, {name: KRALH, add: -22}]}
 - {name: TMNSMN, pattern: 43F8XXXXED05F3FAXX86}
 # DLAMTANS is the 5C54 call. DWKRMSN is the page-0602 C2 F4.
 # DPUPS XX98 is 4D1907558; 5418 is 4D0907559E (tail not 98).

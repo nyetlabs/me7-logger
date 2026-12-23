@@ -7,8 +7,8 @@ geometry:
   - {blocks: [22m, 23g, 25A, X22ka], cyl: 6, banks: 2, turbo: true}
   - {blocks: [22N], cyl: 6, banks: 2, turbo: true, narrow: true}
   - {blocks: [24BCD, 24bH, 24b0, 24E, 24G, 24KS, X22, F19x6], cyl: 4, banks: 1, turbo: true}
-  - {blocks: [25C, 25E], cyl: 8, banks: 2, turbo: true}
-  - {blocks: [05A], cyl: 8, banks: 2}
+  - {blocks: [25C], cyl: 8, banks: 2, turbo: true}
+  - {blocks: [05A, 25E], cyl: 8, banks: 2}
   - {blocks: [24M, S11038], cyl: 5, banks: 1}
 hardware:
   cyl: [wkr_0, wkr_1, wkr_2, wkr_3, wkr_4, wkr_5, wkr_6, wkr_7]
