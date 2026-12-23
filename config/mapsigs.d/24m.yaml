@@ -148,3 +148,5 @@ mapsigs:
 - {name: KFLF, pattern: E6FC810BE6FD0602C2FE88F2C2FFD3F3DA80CE4A, at: 2, frame: true, add: 30, rows: 16, cols: 12, xbits: 8, ybits: 8, xtable: ap_kflf_x, ytable: ap_kflf_y}
 - {name: fkkvs_b, pattern: 6C846C8414858F84, table: true}
 - {name: FKKVS, anchor: fkkvs_b, add: 0, rows: 16, cols: 16, xbits: 16, ybits: 16}
+# The word after LDMXNP is a scalar load, not the Q0 curve.
+- {name: LDRQ0DY, pattern: 88C08860D7400A02F2FDXXXX, at: 10, cols: 1, plain: true}

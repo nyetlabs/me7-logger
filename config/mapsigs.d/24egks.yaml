@@ -315,6 +315,8 @@ mapsigs:
 - {name: KFWPLGTA, pattern: F2F4188D8840F2F5148D8850C2F22EFA5C12C2F336FA00325C23D4C39C4DD4D39E4DE6FE3801, at: 28, deref: 1, dereffar: true, cols: 12, rows: 12, xat: 2, yat: 8}
 - {name: FBSTABGM, pattern: E6FC4A2FE6FD0902D740E100F2FE320C, frame: true, add: 10, cols: 4, xbits: 16}
 # AK-0003. Separate skeleton from AK-0004/AS-0003.
+# The word after LDMXNP is a scalar compare, not the Q0 curve.
+- {name: LDRQ0DY, pattern: DA82465D42F4XXXXBD02, at: 6, cols: 1, plain: true}
 - {name: TABGBTS, pattern: 42F4XXXXFD04E11875F8688A}
 - {name: FBSTABGM, pattern: F094E6FC5A2DE6FD0902D740E100F2FE160C, at: 4, frame: true, add: 10, cols: 4, xbits: 16}
 - {name: KFFWTBR, pattern: 8870E6FC330AE6FD0602C2FEB9F9, at: 4, frame: true, add: 20, cols: 8, rows: 10}
