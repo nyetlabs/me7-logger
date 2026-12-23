@@ -106,7 +106,7 @@ func curvesAt(data []byte, v uint32) []Record {
 	for _, xb := range []int{8, 16} {
 		for c := 2; c <= maxPoints; c++ {
 			for _, x := range axisBefore(v, c, xb, true) {
-				for _, h := range countBefore(x, 1, xb) {
+				for _, h := range countBefore(data, x, 1, xb) {
 					if count(data, h) == c && rising(data, x, c, xb) {
 						out = append(out, Record{Start: h, Values: v, Rows: 1, Cols: c, X: record.Axis{Addr: x, Count: c, Bits: xb}})
 					}
@@ -127,7 +127,7 @@ func mapsAt(data []byte, v uint32) []Record {
 				for _, x := range axisBefore(v, cols, xb, true) {
 					for rows := 2; rows <= maxPoints; rows++ {
 						for _, y := range axisBefore(x, rows, yb, xb == 16) {
-							for _, h := range countBefore(y, 2, yb) {
+							for _, h := range countBefore(data, y, 2, yb) {
 								if count(data, h) == rows && count(data, h+1) == cols && rising(data, y, rows, yb) && rising(data, x, cols, xb) {
 									out = append(out, Record{Start: h, Values: v, Rows: rows, Cols: cols,
 										X: record.Axis{Addr: x, Count: cols, Bits: xb}, Y: record.Axis{Addr: y, Count: rows, Bits: yb}})
@@ -163,9 +163,10 @@ func axisBefore(next uint32, n, bits int, wide bool) []uint32 {
 
 // countBefore is where k count bytes sit in front of an axis of bits at a:
 // right before it, or before a pad that puts a 16-bit axis on an even address.
-func countBefore(a uint32, k, bits int) []uint32 {
+// A count word in front of a 16-bit axis is its low byte; the high byte is 0.
+func countBefore(data []byte, a uint32, k, bits int) []uint32 {
 	out := []uint32{a - uint32(k)}
-	if bits == 16 && (a-uint32(k))%2 == 0 {
+	if bits == 16 && ((a-uint32(k))%2 == 0 || k == 1 && count(data, a-1) == 0) {
 		out = append(out, a-uint32(k)-1)
 	}
 	return out

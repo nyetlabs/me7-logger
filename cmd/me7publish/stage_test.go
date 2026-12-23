@@ -64,6 +64,12 @@ func TestExpandCanonicalFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	expandCommon(corpusNames(c), vehicles)
+	if vehicles["8D0907551M-0002"].Year != "2001.5" {
+		t.Fatalf("M-0002 year %q", vehicles["8D0907551M-0002"].Year)
+	}
+	if vehicles["8D0907551M-0001"].Year != "" {
+		t.Fatalf("M-0001 year %q", vehicles["8D0907551M-0001"].Year)
+	}
 	for _, name := range []string{
 		"06A906032HN-0001",
 		"4B0906018DH-0004",

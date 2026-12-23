@@ -804,6 +804,16 @@ func TestLocatedAt(t *testing.T) {
 	}
 }
 
+// A count word in front of a 16-bit axis wins over the first point's high byte.
+func TestAtCountWord(t *testing.T) {
+	img := make([]byte, 0x200)
+	copy(img[0x100:], []byte{0x04, 0x00, 0x00, 0x03, 0x00, 0x20, 0x00, 0x30, 0x00, 0x40})
+	rec, ok := At(img, opcode.FlashBase+0x10A)
+	if !ok || rec.Cols != 4 || rec.X.Addr != opcode.FlashBase+0x102 || rec.X.Bits != 16 {
+		t.Fatalf("ok=%v %+v", ok, rec)
+	}
+}
+
 func TestROMCallee(t *testing.T) {
 	img := make([]byte, 0x20000)
 	// CALLS 0x01B624 with R12=0x1000 and page 0x0206. Body is 0x819000.

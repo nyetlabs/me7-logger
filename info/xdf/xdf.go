@@ -65,7 +65,7 @@ func Model(maps []record.Map, image []byte, title string, mhz int) (m *model.Mod
 	fromCall := map[string]bool{}
 	for _, r := range maps {
 		pat[r.Name] = r.Pattern
-		fromCall[r.Name] = r.Rows > 0
+		fromCall[r.Name] = r.Rows > 0 || r.Comment != ""
 	}
 	conflicts = axisPoints(m, image, pat)
 	conflicts = append(conflicts, aligned(m, image, pat)...)
