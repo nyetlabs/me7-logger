@@ -121,18 +121,7 @@ func matchTemplates(ins []c166, rt int, dpp [4]uint16) []loc {
 	if len(ins) < 2 {
 		return nil
 	}
-	mode := 0
-	for _, in := range ins {
-		if matchPat(in, "E6F8XXXX") {
-			mode = int(in.mem)
-			break
-		}
-		if matchPat(in, "E0X8") {
-			mode = int(in.b2 >> 4)
-			break
-		}
-	}
-	if mode == 0x10 {
+	if caseMode(ins) == 0x10 {
 		return match10(ins, rt, dpp)
 	}
 	if rt == 0x1F || rt == 0x20 {
@@ -148,6 +137,33 @@ func matchTemplates(ins []c166, rt int, dpp [4]uint16) []loc {
 		return []loc{h}
 	}
 	return nil
+}
+
+// caseMode is the first E6 F8 immediate, or the E0 X8 nibble.
+func caseMode(ins []c166) int {
+	for _, in := range ins {
+		if matchPat(in, "E6F8XXXX") {
+			return int(in.mem)
+		}
+		if matchPat(in, "E0X8") {
+			return int(in.b2 >> 4)
+		}
+	}
+	return 0
+}
+
+// clockImm is the first E7 FE immediate of a mode 0xF case, where ME7Info
+// matchTemplates reads the injection tick. ok is false on any other mode.
+func clockImm(ins []c166) (imm uint16, ok bool) {
+	if caseMode(ins) != 0xF {
+		return 0, false
+	}
+	for _, in := range ins {
+		if matchPat(in, "E7FEXXXX") {
+			return in.mem, true
+		}
+	}
+	return 0, true
 }
 
 // match10 is mode 0x10. The E6 F8 10 00 / F0 69 tails are walkMode10, one

@@ -128,7 +128,7 @@ func located(t *testing.T, c *ecucorpus.Corpus, name string) (*model.Model, []st
 	if err != nil {
 		t.Fatal(err)
 	}
-	m, conflicts := xdf.Model(res.Maps, img, name)
+	m, conflicts := xdf.Model(res.Maps, img, name, res.MHz)
 	return m, conflicts, img, true
 }
 

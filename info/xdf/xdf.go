@@ -46,7 +46,8 @@ var csumFamily = map[string]int{
 // conflicts lists the constants left alone: the axes at
 // their address disagree on count or storage, the points read from image
 // don't strictly increase, or the curve would run into the next object.
-func Model(maps []record.Map, image []byte, title string) (m *model.Model, conflicts []string) {
+// Clock names take the factor for mhz (config.ApplyClock).
+func Model(maps []record.Map, image []byte, title string, mhz int) (m *model.Model, conflicts []string) {
 	sum := sha256.Sum256(image)
 	m = &model.Model{
 		Schema:     model.SchemaID,
@@ -70,6 +71,7 @@ func Model(maps []record.Map, image []byte, title string) (m *model.Model, confl
 	conflicts = append(conflicts, aligned(m, image, pat)...)
 	conflicts = append(conflicts, fitRecord(m, image, pat, fromCall)...)
 	signAxes(m, image)
+	config.ApplyClock(m, mhz)
 	noteESKONF(m, image)
 	m.Checksum = Checksum(image)
 	return m, conflicts

@@ -48,7 +48,7 @@ func TestChecksumSlotOrder(t *testing.T) {
 }
 
 func TestChecksumUnknownFamily(t *testing.T) {
-	m, _ := Model(nil, []byte("44/1/M9.99/05/"), "none")
+	m, _ := Model(nil, []byte("44/1/M9.99/05/"), "none", 0)
 	if m.Checksum != nil {
 		t.Fatalf("%+v", m.Checksum)
 	}
@@ -77,9 +77,9 @@ func TestChecksumSlot(t *testing.T) {
 			if err != nil {
 				t.Skip(err)
 			}
-			bare, _ := Model(nil, img, c.stem)
-			full, _ := Model(one, img, c.stem)
-			tuner, _ := Model(one, img, c.stem)
+			bare, _ := Model(nil, img, c.stem, 0)
+			full, _ := Model(one, img, c.stem, 0)
+			tuner, _ := Model(one, img, c.stem, 0)
 			if err := tuner.Tuner(cats); err != nil {
 				t.Fatal(err)
 			}

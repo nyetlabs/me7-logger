@@ -173,7 +173,7 @@ func TestScales(t *testing.T) {
 		t.Fatalf("TEMIN %+v %v", v, ok)
 	}
 	// s4wiki Tuning: KRKTE ms/% is the injection tick / 24.
-	word := map[int]float64{24: 1.0 / 375 / 24, 32: 1.0 / 312.5 / 24, 40: 1.0 / 250 / 24}
+	word := map[int]float64{24: 1.0 / 375 / 24, 32: 1.0 / 250 / 24, 40: 1.0 / 312.5 / 24}
 	for mhz, want := range word {
 		v, ok := Conversion("KRKTE", "z", 16, mhz)
 		if !ok || v.Units != "ms/%" || math.Abs(v.Conversion.Factor-want) > 1e-18 {

@@ -569,7 +569,7 @@ func agree(k scaleKey, ss []sample, names Names, ticks []float64) (scaleRow, boo
 	switch {
 	case names.Clock.Injection[k.name]:
 		kind = "injection"
-	case k.name == names.Clock.KRKTE:
+	case names.Clock.KRKTE[k.name]:
 		kind = "krkte"
 	}
 	row := scaleRow{Name: k.name, Role: k.role, Bits: k.bits}
@@ -1543,6 +1543,32 @@ func ApplyScales(m *model.Model) int {
 		}
 	}
 	return n
+}
+
+// ApplyClock moves each value that carries the default clock factor onto
+// mhz. mhz 0 or the default leaves the model.
+func ApplyClock(m *model.Model, mhz int) {
+	scaleOnce.Do(loadScales)
+	if mhz == 0 || mhz == clockMHz {
+		return
+	}
+	for _, o := range m.Objects {
+		name := objName(o)
+		reclock(&o.Value, name, "z", o.Data.Bits, mhz)
+		for role, a := range map[string]*model.Axis{"x": o.X, "y": o.Y} {
+			if a != nil && a.Data != nil {
+				reclock(&a.Value, name, role, a.Data.Bits, mhz)
+			}
+		}
+	}
+}
+
+func reclock(v *model.Value, name, role string, bits, mhz int) {
+	def, ok := Conversion(name, role, bits, 0)
+	got, okMHz := Conversion(name, role, bits, mhz)
+	if ok && okMHz && v.Conversion.Factor == def.Conversion.Factor {
+		v.Conversion.Factor = got.Conversion.Factor
+	}
 }
 
 func fillAxis(name, role string, a *model.Axis, bits int) bool {

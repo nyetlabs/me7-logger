@@ -367,7 +367,7 @@ func cmdCorpus(args []string) error {
 			if err != nil {
 				return err
 			}
-			m, _, err := locate.Model(imgPath, img, res.Maps, cats, false)
+			m, _, err := locate.Model(imgPath, img, res, cats, false)
 			if err != nil {
 				return err
 			}
@@ -1539,7 +1539,7 @@ func located(d locate.Defs, prepare func() (*model.CategoryTable, error), c *ecu
 	if err != nil {
 		return nil, err
 	}
-	m, _, err := locate.Model(imgPath, img, res.Maps, cats, false)
+	m, _, err := locate.Model(imgPath, img, res, cats, false)
 	if err != nil {
 		return nil, err
 	}

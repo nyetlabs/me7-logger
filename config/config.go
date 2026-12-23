@@ -5,6 +5,7 @@
 package config
 
 import (
+	"cmp"
 	"embed"
 	"fmt"
 	"io/fs"
@@ -285,12 +286,20 @@ type Connect struct {
 	Layout map[string]string
 }
 
-// Clock is the injection-time name list and the milliseconds-per-tick factors.
+// Clock is the injection-time name lists, the milliseconds-per-tick factors,
+// and the MHz each mode 0xF E7 FE immediate selects.
 type Clock struct {
 	DefaultMHz int
-	KRKTE      string
+	KRKTE      map[string]bool
 	Injection  map[string]bool
 	Factors    map[int]float64
+	Detect     map[uint16]int
+}
+
+// MHz is the clock for a mode 0xF case's E7 FE immediate. Another
+// immediate is the default.
+func (c Clock) MHz(imm uint16) int {
+	return cmp.Or(c.Detect[imm], c.DefaultMHz)
 }
 
 // Scale is the 5120 mbar detector.
@@ -323,10 +332,11 @@ func LoadNames(path string) (Names, error) {
 			Layout            map[string]string `yaml:"layout"`
 		} `yaml:"connect"`
 		Clock struct {
-			Default   int       `yaml:"default_mhz"`
-			KRKTE     string    `yaml:"krkte"`
-			Injection []string  `yaml:"injection"`
-			Factors   yaml.Node `yaml:"factors"`
+			Default   int            `yaml:"default_mhz"`
+			KRKTE     []string       `yaml:"krkte"`
+			Injection []string       `yaml:"injection"`
+			Factors   yaml.Node      `yaml:"factors"`
+			Detect    map[string]int `yaml:"detect"`
 		} `yaml:"clock"`
 		Scale struct {
 			Units   []string `yaml:"units"`
@@ -371,10 +381,14 @@ func LoadNames(path string) (Names, error) {
 	}
 	n.Connect.Layout = raw.Connect.Layout
 	n.Clock.DefaultMHz = raw.Clock.Default
-	n.Clock.KRKTE = raw.Clock.KRKTE
-	n.Clock.Injection = map[string]bool{}
-	for _, name := range raw.Clock.Injection {
-		n.Clock.Injection[name] = true
+	n.Clock.KRKTE, n.Clock.Injection = nameSet(raw.Clock.KRKTE), nameSet(raw.Clock.Injection)
+	n.Clock.Detect = map[uint16]int{}
+	for k, mhz := range raw.Clock.Detect {
+		imm, err := strconv.ParseUint(k, 0, 16)
+		if err != nil {
+			return Names{}, fmt.Errorf("clock detect %q: %w", k, err)
+		}
+		n.Clock.Detect[uint16(imm)] = mhz
 	}
 	n.Clock.Factors = map[int]float64{}
 	if raw.Clock.Factors.Kind != 0 {
@@ -416,10 +430,18 @@ func LoadNames(path string) (Names, error) {
 		return Names{}, fmt.Errorf("selector_end: %w", err)
 	}
 	n.SelectorEnd = int(end)
-	if n.Connect.SlowNeedle == "" || n.Clock.KRKTE == "" || len(n.Selector) == 0 {
+	if n.Connect.SlowNeedle == "" || len(n.Clock.KRKTE) == 0 || len(n.Selector) == 0 {
 		return Names{}, fmt.Errorf("%s: connect needle, krkte, and selector_prefixes are required", NamesFile)
 	}
 	return n, nil
+}
+
+func nameSet(names []string) map[string]bool {
+	set := make(map[string]bool, len(names))
+	for _, name := range names {
+		set[name] = true
+	}
+	return set
 }
 
 // DefaultSize is the measurement width used when a row omits size.

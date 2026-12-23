@@ -8,11 +8,15 @@
 #
 # map_name    File name written for the catalog.
 # connect     Slow-init and fast-init needles, KWP keys, addresses, and a layout fallback.
-# clock       Milliseconds per timer tick, keyed by CPU megahertz.
-#             20 and 32 MHz are 1/312.5, 24 MHz is 1/375, 40 MHz is 1/250.
+# clock       Milliseconds per timer tick, keyed by CPU megahertz, as ME7Info
+#             sets them: 20 and 40 MHz are 1/312.5, 24 MHz is 1/375, 32 MHz
+#             is 1/250. detect is the MHz for the first E7 FE immediate in the
+#             mode 0xF measurement case (0x29 is 40 MHz on a 0x602 bootrom,
+#             with the same tick). Another immediate, or no such case, is
+#             default_mhz. --clock overrides both.
 #             injection is the names that use the injection timer.
-#             KRKTE is that tick divided by 24, in ms/%: 0.0001333, 0.0001111,
-#             and 0.0001666. A byte holds a sixteenth of the word, so its
+#             krkte names are that tick divided by 24, in ms/%: 0.0001333,
+#             0.0001111, and 0.0001666. A byte holds a sixteenth of the word, so its
 #             factor is 16 times the word factor. cc/min is a reciprocal
 #             alias of the same word, not a second scale.
 # scale_5120  Ambient constants. Auto doubles mbar factors when only the
@@ -47,7 +51,8 @@ connect:
 
 clock:
   default_mhz: 24
-  krkte: KRKTE
+  detect: {"0x22": 24, "0x29": 20, "0x34": 32}
+  krkte: [frkte_w, KRKTE]
   injection:
     - DTEPRU
     - DTIABS
@@ -65,8 +70,8 @@ clock:
   factors:
     "20": 1/312.5
     "24": 1/375
-    "32": 1/312.5
-    "40": 1/250
+    "32": 1/250
+    "40": 1/312.5
 
 scale_5120:
   units: [mbar, mBar]

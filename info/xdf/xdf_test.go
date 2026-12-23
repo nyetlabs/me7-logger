@@ -33,7 +33,7 @@ func roundTrip(t *testing.T, m *model.Model) (*model.Model, string) {
 }
 
 func TestESKONFDisplay(t *testing.T) {
-	m, _ := Model([]record.Map{{Name: "ESKONF", Addr: opcode.FlashBase + 0x100, Bits: 8, Rows: 1, Cols: 7}}, make([]byte, 0x200), "t")
+	m, _ := Model([]record.Map{{Name: "ESKONF", Addr: opcode.FlashBase + 0x100, Bits: 8, Rows: 1, Cols: 7}}, make([]byte, 0x200), "t", 0)
 	if len(m.Objects) != 1 || m.Objects[0].View.Radix != 2 {
 		t.Fatalf("radix %+v", m.Objects[0].View)
 	}
@@ -62,7 +62,7 @@ func TestModelConstantAndTable(t *testing.T) {
 			Y: &record.Axis{Addr: 0x810020, Count: 2, Bits: 8},
 		},
 		{Addr: 0x830000, Bits: 8},
-	}, nil, "t")
+	}, nil, "t", 0)
 	if m.Objects[0].Comment != "constant" || m.Objects[0].Description != config.Description("CONST") {
 		t.Fatalf("text %+v", m.Objects[0])
 	}
@@ -91,7 +91,7 @@ func TestModelLinkedAxis(t *testing.T) {
 	m, _ := Model([]record.Map{
 		{Name: "AXIS", Addr: 0x810010, Bits: 8, Rows: 1, Cols: 2},
 		{Name: "MAP", Addr: 0x820000, Bits: 8, Rows: 2, Cols: 3, Y: &record.Axis{Addr: 0x810010, Count: 2, Bits: 8}},
-	}, nil, "t")
+	}, nil, "t", 0)
 	got, text := roundTrip(t, m)
 	if !strings.Contains(text, `linkobjid="0x1"`) {
 		t.Fatal("no link to AXIS:\n" + text)
@@ -120,7 +120,7 @@ func TestModelAxisPoints(t *testing.T) {
 		{Name: "SNO", Addr: 0x810300},
 		{Name: "NEXT", Addr: 0x810302},
 		{Name: "KF6", Addr: 0x820500, Rows: 4, Cols: 2, Y: &record.Axis{Addr: 0x810300, Count: 4, Bits: 8}},
-	}, img, "t")
+	}, img, "t", 0)
 	if o := m.Objects[0]; o.Shape != "1d" || o.Rows != 1 || o.Cols != 4 || o.Data.Bits != 16 || o.Data.Endian != "little" {
 		t.Fatalf("SNM %+v", o)
 	}
@@ -170,7 +170,7 @@ func TestModelTableDims(t *testing.T) {
 	}, {
 		Name: "KFFWL_0_A", Addr: 0x818000, Bits: 16, Rows: 8, Cols: 6,
 		X: &record.Axis{Addr: 0x817F00, Count: 6, Bits: 16}, Y: &record.Axis{Count: 8},
-	}}, nil, "t")
+	}}, nil, "t", 0)
 	if o := m.Objects[0]; o.Shape != "2d" || o.Rows != 16 || o.Cols != 12 || *o.X.Address != 0x100FF || o.Y.Source != "unknown" {
 		t.Fatalf("%+v", o)
 	}
@@ -205,7 +205,7 @@ func TestModelStorage(t *testing.T) {
 		{Name: "KFMIRL", Addr: 0x811000, Rows: 2, Cols: 2, X: &record.Axis{Addr: 0x810F00, Count: 2, Bits: 16}},
 		{Name: "KFLDRL", Addr: 0x811100, Bits: 8},
 		{Name: "LDRXN", Addr: 0x811200, Cols: 16, X: &record.Axis{Addr: 0x8111E0, Count: 16, Bits: 16}},
-	}, nil, "t")
+	}, nil, "t", 0)
 	if d := m.Objects[0].Data; d.Bits != 16 || d.Signed || d.Endian != "little" {
 		t.Fatalf("KFMIRL %+v", d)
 	}
@@ -230,11 +230,11 @@ func TestModelCategories(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tuner, _ := Model(maps, nil, "t")
+	tuner, _ := Model(maps, nil, "t", 0)
 	if err := tuner.Tuner(cats); err != nil {
 		t.Fatal(err)
 	}
-	full, _ := Model(maps, nil, "t")
+	full, _ := Model(maps, nil, "t", 0)
 	full.Categorize(cats, Other)
 	for _, tc := range []struct {
 		m    *model.Model
@@ -263,7 +263,7 @@ func TestModelAligned(t *testing.T) {
 		{Name: "ODD", Addr: base + 0x101, Bits: 16},
 		{Name: "NONE", Addr: base + 0x201, Bits: 16},
 		{Name: "AXIS", Addr: base + 0x180, Bits: 8, Rows: 2, Cols: 2, X: &record.Axis{Addr: base + 0x181, Count: 2, Bits: 16}},
-	}, img, "t")
+	}, img, "t", 0)
 	if len(m.Objects) != 1 || m.Objects[0].ID != "ODD" || m.Objects[0].Address != 0x100 || m.Objects[0].Rows != 1 || m.Objects[0].Cols != 2 {
 		t.Fatalf("moved %+v", m.Objects)
 	}
@@ -283,7 +283,7 @@ func TestModelRecordShape(t *testing.T) {
 	copy(img[0xFA:], []byte{2, 2, 1, 2, 3, 4})
 	m, conflicts := Model([]record.Map{{
 		Name: "KFMLDMX", Addr: uint32(opcode.FlashBase) + 0x100, Bits: 16, Pattern: "E6FF",
-	}}, img, "t")
+	}}, img, "t", 0)
 	o := m.Objects[0]
 	if o.Rows != 2 || o.Cols != 2 || o.Shape != "2d" {
 		t.Fatalf("shape %+v", o)
@@ -314,7 +314,7 @@ func TestModelCallAxesStay(t *testing.T) {
 		Name: "SNAP", Addr: base + 0x150, Bits: 8, Rows: 8, Cols: 8,
 		X: &record.Axis{Addr: base + 0x160, Count: 8, Bits: 8},
 		Y: &record.Axis{Addr: base + 0x170, Count: 8, Bits: 8},
-	}}, img, "t")
+	}}, img, "t", 0)
 	var keep, snap *model.Object
 	for _, o := range m.Objects {
 		switch o.ID {
@@ -348,7 +348,7 @@ func TestModelCallAxesBeatUnsignedCurve(t *testing.T) {
 		Name: "KEEP", Addr: base + 0x20, Bits: 8, Rows: 4, Cols: 4,
 		X: &record.Axis{Addr: base + 0x40, Count: 4, Bits: 8},
 		Y: &record.Axis{Addr: base + 0x50, Count: 4, Bits: 8},
-	}}, img, "t")
+	}}, img, "t", 0)
 	o := m.Objects[0]
 	if o.Rows != 4 || o.Cols != 4 || o.X == nil || o.Y == nil || uint32(*o.X.Address) != 0x40 || uint32(*o.Y.Address) != 0x50 {
 		t.Fatalf("kept %+v", o)
@@ -372,7 +372,7 @@ func TestModelPackedTailStays(t *testing.T) {
 		Name: "NEXT", Addr: base + 0x160, Bits: 16, Rows: 8, Cols: 6,
 		X: &record.Axis{Addr: base + 0x40, Count: 6, Bits: 8},
 		Y: &record.Axis{Addr: base + 0x80, Count: 8, Bits: 16},
-	}}, img, "t")
+	}}, img, "t", 0)
 	var next *model.Object
 	for _, o := range m.Objects {
 		if o.ID == "NEXT" {
@@ -402,7 +402,7 @@ func TestModelAxisSign(t *testing.T) {
 		Name: "YPLAIN", Addr: base + 0x300, Bits: 16, Rows: 4, Cols: 2,
 		Y: &record.Axis{Addr: base + 0x40, Count: 4, Bits: 16},
 		X: &record.Axis{Count: 2},
-	}}, img, "t")
+	}}, img, "t", 0)
 	if y := m.Objects[0].Y; y == nil || y.Data == nil || !y.Data.Signed {
 		t.Fatalf("signed %+v", m.Objects[0].Y)
 	}
@@ -418,7 +418,7 @@ func TestModelAxisAddress(t *testing.T) {
 	m, _ := Model([]record.Map{{
 		Name: "TVUB", Addr: base + 0x100, Bits: 16, Rows: 1, Cols: 4,
 		X: &record.Axis{Addr: base + 0xFC, Count: 4, Bits: 8},
-	}}, img, "t")
+	}}, img, "t", 0)
 	x := m.Objects[0].X
 	if x == nil || x.Address == nil || *x.Address != 0xFB || x.Data.Bits != 8 {
 		t.Fatalf("%+v", x)

@@ -205,6 +205,7 @@ func WalkSubSelector(data []byte, off int, base uint32, dpp [4]uint16) []Case {
 		if !walked {
 			continue
 		}
+		c.Clock, c.ClockCase = clockImm(insns)
 		cases = append(cases, casesFrom(c, matchTemplates(insns, i, dpp))...)
 	}
 	return cases
@@ -261,6 +262,9 @@ type Case struct {
 	// Mode 0x10 names the row by the bit index and stores the loaded bit in Bitmask.
 	Key   uint16
 	Keyed bool
+	// Clock is the clockImm of a mode 0xF case. ClockCase marks that mode.
+	Clock     uint16
+	ClockCase bool
 }
 
 // WalkSelector parses compare/branch pairs after a selector prefix.
@@ -323,6 +327,7 @@ func WalkSelector(data []byte, off int, base uint32, dpp [4]uint16, index int, p
 			c.Off, c.End = body, end
 			var hits []loc
 			if walked {
+				c.Clock, c.ClockCase = clockImm(insns)
 				hits = matchTemplates(insns, c.ResultType, dpp)
 			}
 			if len(hits) > 0 {

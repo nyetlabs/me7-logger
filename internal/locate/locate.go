@@ -15,7 +15,6 @@ import (
 	"go.nyet.org/me7-logger/config"
 	"go.nyet.org/me7-logger/info/generate"
 	"go.nyet.org/me7-logger/info/xdf"
-	"go.nyet.org/me7-logger/record"
 )
 
 // Defs are the definition file flags shared by the image commands, probe, and corpus.
@@ -47,8 +46,8 @@ func (d Defs) Generate(imgPath string, img []byte, clock int, scale, conn string
 // Model is the model of the maps for the tuner XDF (the table's maps and
 // their axes) or the full XDF (every map, unlisted ones under xdf.Other),
 // and the constants xdf.Model couldn't make axis-point curves.
-func Model(imgPath string, img []byte, maps []record.Map, cats *model.CategoryTable, tuner bool) (*model.Model, []string, error) {
-	m, conflicts := xdf.Model(maps, img, filepath.Base(imgPath))
+func Model(imgPath string, img []byte, res *generate.Result, cats *model.CategoryTable, tuner bool) (*model.Model, []string, error) {
+	m, conflicts := xdf.Model(res.Maps, img, filepath.Base(imgPath), res.MHz)
 	if tuner {
 		return m, conflicts, m.Tuner(cats)
 	}
@@ -58,8 +57,8 @@ func Model(imgPath string, img []byte, maps []record.Map, cats *model.CategoryTa
 
 // WriteModel writes the full located model as JSON. An empty model writes
 // nothing and returns false.
-func WriteModel(path, imgPath string, img []byte, maps []record.Map, cats *model.CategoryTable, stamp string) (bool, error) {
-	m, _, err := Model(imgPath, img, maps, cats, false)
+func WriteModel(path, imgPath string, img []byte, res *generate.Result, cats *model.CategoryTable, stamp string) (bool, error) {
+	m, _, err := Model(imgPath, img, res, cats, false)
 	if err != nil || len(m.Objects) == 0 {
 		return false, err
 	}

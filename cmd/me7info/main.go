@@ -21,7 +21,6 @@ import (
 	"go.nyet.org/me7-logger/info/place"
 	"go.nyet.org/me7-logger/internal/cli"
 	"go.nyet.org/me7-logger/internal/locate"
-	"go.nyet.org/me7-logger/record"
 )
 
 // version is set from git describe by the Makefile. Do not edit it here.
@@ -211,7 +210,7 @@ func newConv(name string, list bool) conv {
 	c.out = fs.StringP("output", "o", "", outHelp)
 	if list || name == "ecu" {
 		c.scale = fs.String("5120", "auto", "mbar scaling `<mode>`: auto reads located PUMN, PUMX, and PUE; on doubles; off leaves factors")
-		c.clock = fs.Int("clock", 0, "CPU clock `<MHz>`: 20, 24, 32, or 40; 0 uses config/units.yaml")
+		c.clock = fs.Int("clock", 0, "CPU clock `<MHz>`: 20, 24, 32, or 40; 0 reads it from the image, else config/units.yaml")
 		c.conn = fs.String("connect", "", "override Connect with `<mode>`, for example SLOW-0x11")
 	}
 	groupedUsage(fs, "me7info "+name+" "+syn, commandBlurb(blurbName))
@@ -390,18 +389,18 @@ func writeFormat(format, out, imgPath string, img []byte, res *generate.Result, 
 	}
 	switch format {
 	case "json":
-		_, err = locate.WriteModel(path, imgPath, img, res.Maps, c, "me7info json")
+		_, err = locate.WriteModel(path, imgPath, img, res, c, "me7info json")
 		return err
 	case "kp":
-		return writeKP(path, imgPath, img, res.Maps, c)
+		return writeKP(path, imgPath, img, res, c)
 	case "labels":
-		m, _, err := locate.Model(imgPath, img, res.Maps, c, false)
+		m, _, err := locate.Model(imgPath, img, res, c, false)
 		if err != nil {
 			return err
 		}
 		return generate.WriteLabels(path, res.Labels(img, m.Objects))
 	default:
-		return writeXDF(path, imgPath, img, res.Maps, c, format == "xdf")
+		return writeXDF(path, imgPath, img, res, c, format == "xdf")
 	}
 }
 
@@ -423,8 +422,8 @@ func image(fs *pflag.FlagSet, args []string) (path string, img []byte, err error
 	return
 }
 
-func writeKP(path, imgPath string, img []byte, maps []record.Map, cats *model.CategoryTable) error {
-	m, _, err := locate.Model(imgPath, img, maps, cats, false)
+func writeKP(path, imgPath string, img []byte, res *generate.Result, cats *model.CategoryTable) error {
+	m, _, err := locate.Model(imgPath, img, res, cats, false)
 	if err != nil || len(m.Objects) == 0 {
 		return err
 	}
@@ -448,8 +447,8 @@ func writeKP(path, imgPath string, img []byte, maps []record.Map, cats *model.Ca
 	return nil
 }
 
-func writeXDF(path, imgPath string, img []byte, maps []record.Map, cats *model.CategoryTable, tuner bool) error {
-	m, _, err := locate.Model(imgPath, img, maps, cats, tuner)
+func writeXDF(path, imgPath string, img []byte, res *generate.Result, cats *model.CategoryTable, tuner bool) error {
+	m, _, err := locate.Model(imgPath, img, res, cats, tuner)
 	if err != nil || len(m.Objects) == 0 {
 		return err
 	}
@@ -514,7 +513,7 @@ func cmdProbe(args []string) error {
 	var n [2]int
 	var conflicts []string
 	for i, tuner := range []bool{true, false} {
-		m, c, err := locate.Model(imgPath, img, res.Maps, cats, tuner)
+		m, c, err := locate.Model(imgPath, img, res, cats, tuner)
 		if err != nil {
 			return err
 		}

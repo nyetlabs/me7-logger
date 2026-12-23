@@ -283,6 +283,20 @@ func TestMode10Walk(t *testing.T) {
 	}
 }
 
+func TestClockImm(t *testing.T) {
+	ins := []c166{insn4(0xE6, 0xF8, 0x000F), insn4(0xE7, 0xFE, 0x0034), insn4(0xE7, 0xFE, 0x0022)}
+	if imm, ok := clockImm(ins); !ok || imm != 0x34 {
+		t.Fatalf("%#x %v", imm, ok)
+	}
+	if imm, ok := clockImm(ins[:1]); !ok || imm != 0 {
+		t.Fatalf("no E7 FE: %#x %v", imm, ok)
+	}
+	ins[0] = insn4(0xE6, 0xF8, 0x0010)
+	if _, ok := clockImm(ins); ok {
+		t.Fatal("mode 0x10 is not the clock case")
+	}
+}
+
 func TestSubSelector(t *testing.T) {
 	if IsSubSelector([]byte{0x7C, 0x45, 0x46, 0xF5}, 0) {
 		t.Fatal("SHR is not the SUB dispatcher")

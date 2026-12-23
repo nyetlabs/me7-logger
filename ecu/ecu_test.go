@@ -90,7 +90,7 @@ func TestScaleAndClock(t *testing.T) {
 		{Name: "rl", A: 0.75, Unit: "%"},
 	}
 	inj := map[string]bool{"te_w": true}
-	ApplyClock(items, 32, inj, "KRKTE", 0.004)
+	ApplyClock(items, 32, inj, map[string]bool{"KRKTE": true}, 0.004)
 	if items[0].A != 0.004 || items[1].A != 0.004/24 {
 		t.Fatalf("clock %+v", items[:2])
 	}

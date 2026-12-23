@@ -10,6 +10,7 @@ import (
 	"go.nyet.org/xdfkit/kp"
 
 	"go.nyet.org/me7-logger/config"
+	"go.nyet.org/me7-logger/info/generate"
 	"go.nyet.org/me7-logger/record"
 )
 
@@ -186,7 +187,7 @@ func TestWriteKP(t *testing.T) {
 	}
 	out := filepath.Join(t.TempDir(), "out.kp")
 	maps := []record.Map{{Name: "ZZTEST", Addr: 0x801000, Bits: 8}}
-	if err := writeKP(out, imgPath, img, maps, cats); err != nil {
+	if err := writeKP(out, imgPath, img, &generate.Result{Maps: maps}, cats); err != nil {
 		t.Fatal(err)
 	}
 	b, err := os.ReadFile(out)

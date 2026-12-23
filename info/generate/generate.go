@@ -5,6 +5,7 @@ package generate
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/binary"
 	"fmt"
 	"os"
@@ -32,7 +33,8 @@ type Options struct {
 	MeasPath  string
 	MapPath   string
 	AliasPath string
-	// Clock is 20, 24, 32, or 40. 0 uses the default in config/units.yaml.
+	// Clock is 20, 24, 32, or 40. 0 detects it, then uses the default in
+	// config/units.yaml.
 	Clock int
 	// Scale is auto, on, or off.
 	Scale string
@@ -57,6 +59,8 @@ type Result struct {
 	Layout string
 	// MapShards are the mapsigs.d filenames selected for this image.
 	MapShards []string
+	// MHz is the clock the injection factors use.
+	MHz int
 }
 
 // Generate runs the needle consumer and the opcode walk.
@@ -316,12 +320,9 @@ func Generate(opt Options) (*Result, error) {
 	if opt.Connect != "" {
 		res.File.Connect = opt.Connect
 	}
-	clock := opt.Clock
-	if clock == 0 {
-		clock = names.Clock.DefaultMHz
-	}
-	factor := names.Clock.Factors[clock]
-	ecu.ApplyClock(res.File.Items, clock, names.Clock.Injection, names.Clock.KRKTE, factor)
+	res.MHz = cmp.Or(opt.Clock, caseMHz(names.Clock, cases), names.Clock.DefaultMHz)
+	factor := names.Clock.Factors[res.MHz]
+	ecu.ApplyClock(res.File.Items, res.MHz, names.Clock.Injection, names.Clock.KRKTE, factor)
 	mode, err := ecu.ParseScale(opt.Scale)
 	if err != nil {
 		return nil, err
@@ -337,6 +338,16 @@ func Generate(opt Options) (*Result, error) {
 		return res.File.Items[i].Name < res.File.Items[j].Name
 	})
 	return res, nil
+}
+
+// caseMHz is the clock ME7Info reads from the first mode 0xF case, or 0.
+func caseMHz(clk config.Clock, cases []opcode.Case) int {
+	for _, c := range cases {
+		if c.ClockCase {
+			return clk.MHz(c.Clock)
+		}
+	}
+	return 0
 }
 
 // joinCase reports the case whose address is the mem operand at label and
