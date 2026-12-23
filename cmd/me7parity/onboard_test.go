@@ -673,6 +673,10 @@ func TestRegenerate(t *testing.T) {
 	if len(notes) != 1 || notes[0].line() != "drop LAMFA 0x200" {
 		t.Fatalf("notes %+v", notes)
 	}
+	low := map[string]parity.Conf{"LAMFA": {Pct: 50, Scored: true, Cells: 16}, "KFZW": {Pct: 50, Scored: true, Cells: 16}, "RLSALUN": {Pct: 25, Scored: true, Cells: 8}}
+	if writesLow(notes, low) || !writesLow([]coverNote{{op: "added", key: "KFZW"}}, low) || writesLow([]coverNote{{op: "added", key: "RLSALUN"}}, low) {
+		t.Fatal("writesLow")
+	}
 }
 
 func TestApplyForce(t *testing.T) {

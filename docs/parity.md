@@ -105,7 +105,7 @@ or upload. Columns: status, tier, delta, confidence.
 | `handmade short NAME` | that handmade name was not located; other deltas may still write; origin stays `handmade`. Handmade only: a detected name that is not located is dropped |
 | `handmade disagrees NAME` | more than one located address; partial write keeps `handmade`. Handmade only |
 | `grade -` | name grade below D; `handmade` scores without waiting for a grade |
-| `confidence PCT` | worst scored map under 95%. `-` when no peer was compared |
+| `confidence PCT` | worst scored map under 95%. `-` when no peer was compared. A detected regenerate that adds or moves no map of 16 or more cells under 95% is not held |
 | `body NAME` | body unreadable |
 | `keys` | blank-id keys `obj-N`; `--submit` clears them |
 | `lint DS01` / `lint DS03` | would-be definition has that finding; row left in place. Other lint codes print only (`autocorrect.md` in xdfkit) |

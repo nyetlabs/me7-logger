@@ -79,6 +79,12 @@ func (c Conf) UnderMark() bool {
 	return c.Scored && c.Pct < markPct
 }
 
+// HoldsFile is true when this map is under the mark and large enough to set
+// the file score.
+func (c Conf) HoldsFile() bool {
+	return c.UnderMark() && c.Cells >= largeBody
+}
+
 // JoinComment is the needle plus a hard-body phrase and gap notes.
 // A peer cell diff stays off the comment. A previous result is not doubled.
 func JoinComment(needle string, c Conf, gaps []string) string {

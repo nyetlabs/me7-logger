@@ -227,6 +227,7 @@ absent:
   X22ka:
     - KFLDRQ1 # LDRQ1DY + LDRQ1ST located; Q1 integrator is not the map
     - NASNOTKL # no twin of the G nasnottm store; 0x870008 is the DMDNSM call
+    - CLRHKA # 0x87F4D4 compares tkatm with TKATMLRH; no CLRHKA select as G 0x88AB4E
   # 4D1/Spyker defs list NMAXF only. Lambts takes the KFDLBTS arm.
   25C:
     - DLBTS # KFDLBTS + TABGBTS located; lambts KFDLBTS arm

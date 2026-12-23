@@ -166,7 +166,8 @@ func cmdCorpus(args []string) error {
 			item.reason = gateReason(im.Tier, im.Confidence, im.ConfByName, item.def != "", item.origin)
 		}
 		delta := "-"
-		if item.reason == "" && item.origin == "detected" {
+		held := strings.HasPrefix(item.reason, "confidence ")
+		if item.origin == "detected" && (item.reason == "" || held) {
 			loc, err := located(d, prepare, c, name)
 			if err != nil {
 				return err
@@ -175,6 +176,8 @@ func cmdCorpus(args []string) error {
 			item.notes = regenNotes(prev, item.merged)
 			if delta = regenDelta(prev, item.merged, item.notes); delta == "-" {
 				item.reason = "identical"
+			} else if held && !writesLow(item.notes, im.ConfByName) {
+				item.reason = ""
 			}
 		}
 		if item.reason == "" && item.origin == "handmade" {
@@ -849,6 +852,14 @@ func regenDelta(prev, next *model.Model, notes []coverNote) string {
 		n[note.op]++
 	}
 	return deltaText(n["drop"], n["move"]+corrections(prev, next), n["added"])
+}
+
+// writesLow is true when a regenerate adds or moves a map that holds the
+// file score. A low body already stored at the same address does not.
+func writesLow(notes []coverNote, byName map[string]parity.Conf) bool {
+	return slices.ContainsFunc(notes, func(n coverNote) bool {
+		return (n.op == "added" || n.op == "move") && byName[n.key].HoldsFile()
+	})
 }
 
 // applyMoves copies prev, writes each single located address onto that

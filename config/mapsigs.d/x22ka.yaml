@@ -18,3 +18,14 @@ mapsigs:
 - {name: CDLASH, pattern: 64F4988DD7400602C2F4XXXX68412D05E6F44000, at: 10}
 - {name: CDLSH, pattern: FFFB64F49A8DD7400602C2F4XXXX68412D05E6F41000, at: 12}
 - {name: CDLSHV, anchor: CDLSH, add: 1}
+# CWDLSAHK bit 2 before dmrlash_w = 0 (G 0x83EF08).
+- {name: CWDLSAHK, pattern: DA83XXXX0802D7400602F3F8XXXX69843D04, at: 12}
+# RLSALUN: ASE call as on G/M, to the 0x8077B6 curve8 the common needle misses.
+- {name: RLSALUN, pattern: F3F8XXXX0D0AE6FCXXXXF2FDXXXXF6F3XXXXDA00, at: 8, xat: 12, cols: 8}
+# ARMD: two table16_page calls on one X header, KFDMDARO then KFDMDADP (0x60 lower, as on M). No KFDMDAROS.
+- {name: SGA06MDUB, pattern: '06010203040506', table: true}
+- {name: KFDMDARO, pattern: 8850E6FCXXXXE6FD0702E6FEXXXXE6FF0702DA804A470804F6F4XXXXF2F5XXXX8850F2F2, at: 4, frame: true, rows: 6, cols: 8, xbits: 16, ytable: SGA06MDUB, also: [{name: KFDMDADP, add: -96}]}
+# CWMSRCAN bit 0x80 test into B_aircan; also bits 2, 4, 1 as G 0x879954. Two bmov pairs before F3F8.
+- {name: CWMSRCAN, pattern: C2F4XXXX66F480002D034AXXXXXX0D01XXXXXXXX0D01}
+# fcm_dtc: read as [R4 + 0x0208] (G 0x2CEC); no D740 E6Fx load. Path 1 codes.
+- {name: fcm_dtc, pattern: 02140114401400140204010401040104, table: true, add: -8}
