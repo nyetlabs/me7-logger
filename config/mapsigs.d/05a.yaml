@@ -1,0 +1,43 @@
+mapsigs:
+# 006410010A0 (05A). These rows hit no other image that loads this shard.
+# The E6 FC word is 0D52. The body is 20 bytes past the frame.
+- {name: KFFWTBR, pattern: 8870E6FC520DE6FD0602C2FE95F4, at: 4, frame: true, add: 20, cols: 8, rows: 10}
+# The E6 F4 word is 3793. Page is 0902.
+- {name: DLAMTANS, pattern: 5C548840C2F4C9878840E6F49337, at: 12, frame: true, cols: 4}
+# LDHIA is the byte before LDIATA. The E6 FC word is 23A8 and the F2 word is 0EA4.
+- {name: LDIATA, pattern: D0848840E6FCA823E6FD0702D740E100F2FEA40E, at: 6, frame: true, xat: 18, also: [{name: LDHIA, add: -1}]}
+# fnwue is present, so the first slot-17 call is KFZWOP2 and the next is KFZWOP.
+- {name: KFZWOP2, pattern: F6F4AE98E6FC9C10E6FD946AF2FEF28BF2FFAA98DA00242B, at: 6, xat: 18, yat: 14}
+- {name: KFZWOP, pattern: F1E8E6FC4C11E6FD946AF2FEF28BF2FFAA98DA00242B, at: 4, xat: 16, yat: 12}
+# lamfa window. The first E6 FC call is KFLAMKRL, then KFLAMKR, then KFLAFWL. The F2 word is the axis.
+- {name: KFLAMKRL, pattern: F2F5241188508840E6FC8614E6FD0602E6FEBF14E6FF0602DA80, at: 10, frame: true, xat: 2}
+- {name: KFLAMKR, pattern: F2F522118850E6FC6214E6FD0602E6FEBF14E6FF0602DA80, at: 8, frame: true, yat: 2}
+- {name: KFLAFWL, pattern: F2F526118850E6FC3214E6FD0602E6FEBF14E6FF0602DA80, at: 8, frame: true, yat: 2}
+# The 8880 call is KFZW. The 47FA call is KFZW2. Both F2 words are the axes.
+- {name: KFZW, pattern: 8880887088602804E6FCC41DE6FD9C36F2FEF48BF2FFFE8BDA00242B, at: 10, xat: 22, yat: 18}
+- {name: KFZW2, pattern: 47FAFF003D0EE6FC4B1FE6FD9C36F2FEF48BF2FFFE8BDA00242B, at: 8, xat: 20, yat: 16}
+# The C2 F5 word is 1C46. Page is 0602. The E1 38 copy is KRALH.
+- {name: KRALH, pattern: D7400602C2F5461C2045C2F595F44054CD05E138, at: 6}
+# KRANH is 17 bytes before KRFKLN. The E6 FC word is 1C5C and the F2 word is 0CC0.
+- {name: KRFKLN, pattern: 9A4D0DA0E6FC5C1CE6FD0602D740E100F2FEC00C, at: 6, frame: true, xat: 18, also: [{name: KRANH, add: -17}]}
+# The 43 F8 word is the body. A0 and DC share the FD03 tail.
+- {name: DPUPS, pattern: '[D3/DB][40/47][06/3F][02/77]43F8[08/3B][0A/FB]FD03E11A75FA[C0/F1][85/E5]', at: 6}
+# The 43 F8 word is 1357. The block is the DH TMNSMN call with that immediate.
+- {name: TMNSMN, pattern: 8A5734A0F3F8DF8743F85713ED05F3FAC987, at: 10}
+# lbts window. The first 42 F4 word is 3950. Page is 0902.
+- {name: TABGBTS, pattern: D740090242F45039FD04E11875F8C187, at: 6}
+# The E6 FC word is 38EC. Page is 0902. The body is 10 bytes past the frame.
+- {name: FBSTABGM, pattern: F6F47211E6FCEC38E6FD0902D740E100F2FE7E11, at: 6, frame: true, add: 10, cols: 4, xbits: 16}
+# knock window. The first call is KFMIZUNS and the next is KFMIZUFIL. The F2 words are 952A and 952C.
+- {name: KFMIZUNS, pattern: 9A3D0C60E6FCDA09E6FDAC0AF2FE2A95F2FF2C95DA00, at: 6, xat: 14, yat: 18}
+- {name: KFMIZUFIL, pattern: CC2AF1C80D0BE6FC1A0AE6FDAC0AF2FE2A95F2FF2C95DA00, at: 8, xat: 16, yat: 20}
+# The short twin-call function. F2 F4 is the column and F2 F5 is the row.
+- {name: KFWPLGTA, pattern: 'F2F4[C4/E7][88/FC]8840D740E100F2F5[00/33][08/F9]8850E6FC[01/17]24E6FD0602E6FE5F00E6FF0402', at: 18, frame: true, xat: 2, yat: 12}
+# The E6 FC word is 1B24. Page is 0A02. The F2 word is 8BF2.
+- {name: KFLDIMX, pattern: F2F4AA988840F2F5F28B8850E6FC241BE6FD0A02E6FE942AE6FF0502, at: 14, frame: true, xat: 2, yat: 8}
+# The C2 F4 word is 1205. The 5C 74 tail is the DH MDIMX load.
+- {name: MDIMX, pattern: F68E4C980D0DC2F405125C744074, at: 8}
+# The body is 15 bytes past the frame.
+- {name: FWFTBRTA, pattern: 'D740E100F7F8[45/C7][08/FC]E6FC[00/81][08/FA]E6FD0602', at: 10, frame: true, add: 15, cols: 14}
+# etazwbm window. The E6 FC word is 50AE. The body is 68 bytes past that pointer.
+- {name: KFMIRL, pattern: E6FCAE50F2FD72F3F2FE9694DA008C26, at: 2, add: 68, rows: 16, cols: 16, xbits: 16, ybits: 16}

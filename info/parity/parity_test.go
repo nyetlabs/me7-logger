@@ -774,12 +774,12 @@ func TestBenchmarkParity(t *testing.T) {
 			t.Errorf("%s corpus empty", im.Name)
 		}
 	}
-	// KFLDIMX is absent on the 05A image and open on the 1.8T. The hit count is not part of this.
+	// KFFLLDE is absent on the 05A image and open on the 1.8T. The hit count is not part of this.
 	na, i4 := tuner["006410010A0-0000"], tuner["06A906032DL-0006"]
-	if na.Name == "" || !markedAbsent(na, "KFLDIMX") {
-		t.Fatalf("05A %s absent %v", na.Name, markedAbsent(na, "KFLDIMX"))
+	if na.Name == "" || !markedAbsent(na, "KFFLLDE") {
+		t.Fatalf("05A %s absent %v", na.Name, markedAbsent(na, "KFFLLDE"))
 	}
-	if i4.Name == "" || markedAbsent(i4, "KFLDIMX") {
+	if i4.Name == "" || markedAbsent(i4, "KFFLLDE") {
 		t.Fatalf("1.8T %s", i4.Name)
 	}
 }
