@@ -1,6 +1,6 @@
 # Logging rate and channel count
 
-`me7logger` on a typical FTDI/CH340 K-line cable should hit the rates below.
+`me7logger` on a typical FTDI, CH340, or OpenPort 2.0 K-line cable should hit the rates below.
 Numbers are from live benches on ME7 boxes with a handful of common RAM words;
 your achieved rate depends on how many bytes you pull and how scattered they are.
 
@@ -71,8 +71,9 @@ Wideband on a second serial port (if added later) does not use K-line bandwidth.
 
 ### Cable / jitter
 
-FTDI and CH340 KKL cables both work for logging. Sustained sps is about the
-same on a short list; sample-to-sample jitter differs more.
+FTDI, CH340, and OpenPort 2.0 cables all work for logging. Sustained sps is about the
+same on a short list; sample-to-sample jitter differs more. OpenPort detail:
+[openport.md](openport.md).
 
 - FTDI VCP often defaults to a **16 ms** latency timer. That shows up as TIME
   gap jitter (on the order of the timer). Lowering it (for example to **2 ms**)
@@ -80,9 +81,9 @@ same on a short list; sample-to-sample jitter differs more.
   set the timer.
 - CH340 usually has no latency-timer knob; out of the box it can look as tight
   as an FTDI already set to 2 ms. Some CH340 adapters need `--no-echo`.
-- Neither chipset is preferred. FTDI’s larger RX FIFO is not used for bigger
+- No cable is preferred. FTDI’s larger RX FIFO is not used for bigger
   writes: host write chunks stay capped so the echo fits (same idea as
-  ME7Logger).
+  ME7Logger). OpenPort does not echo TX.
 
 Re-measure on hardware: `ME7_BENCH=1 go test ./log/logger/ -run TestBenchRate`
 (optional `ME7_BENCH_BIN`; `ME7_BENCH_V` is 0..3, default 1, same as `-v`).

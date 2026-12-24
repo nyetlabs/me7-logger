@@ -19,7 +19,7 @@ sends:
 transcript and each sample row to stdout. The CSV file is the log.
 Log File mode does not start the process. It opens that CSV.
 
-No cable flag uses the first listed FTDI or CH340, in the order
+No cable flag uses the first listed FTDI, CH340, or OpenPort, in the order
 `me7logger usb` prints. `-p` is the COM option. `-s`, `-b`, `-t`, `-a`,
 and `-1` are accepted. `-r` is accepted and ignored.
 

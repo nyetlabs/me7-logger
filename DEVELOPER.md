@@ -127,24 +127,28 @@ Baud, request size, and `SamplesPerSecond`: [README.md](README.md) /
 
 Framing in `log/kwp`:
 
-- Headerless `[len, SID, …, checksum]`; extended `00 len` when the payload is
+- Headerless `[len, SID, ..., checksum]`; extended `00 len` when the payload is
   empty or longer than 63 bytes.
 - Drain the 5-baud address echo before the `0x55` sync; wait ISO 9141-2 W5
   after slow init. Prefer `ResetInputBuffer` when the port supports it, then a
-  short soft read drain.
+  short soft read drain. OpenPort firmware already finished that exchange.
 - Open at 9600 then switch once to 10400; skip identical `SetBaud`. A second
   `SetMode` to the same non-standard rate fails with EINVAL on macOS
-  (bugst/go-serial#207).
+  (bugst/go-serial#207). OpenPort CDC stays at 115200; K-line baud is `ats`.
 - Headerless TX is confirmed for slow-init on `24BCD`-class images, not every
   layout or fast init.
-- TX echo verify / `--no-echo` is host/cable handling — not Connect or `.ecu`.
-- Port: `me7logger usb` lists FTDI/CH340 cables; `--usb N` or the first listed
+- TX echo verify / `--no-echo` is host/cable handling. Connect and `.ecu` leave it alone.
+  OpenPort skips echo on its own.
+- Port: `me7logger usb` lists FTDI/CH340/OpenPort cables; `--usb N` or the first listed
   cable when `-p` is omitted; `-p/--port` overrides (`log/kwp` USB enumerate).
+  OpenPort 2.0 (`0403:cc4d`) uses the cable protocol in `log/kwp/openport.go`.
+  Firmware owns 5-baud and fast init. On Windows a Tactrix-driver cable is a
+  device path, not a COM port. Detail: [docs/openport.md](docs/openport.md).
 - Startup prints the `git describe` version, the opened port's USB type,
   the variable count, and the target sample rate on stderr. While samples
   are coming, one status line rewrites when its text changes. `-q` quiets
   stderr except errors. `-v` still prints. `-c 0`, `-c 1`, and `--one`
-  omit the status line. `-vv` also lists the FTDI/CH340 ports.
+  omit the status line. `-vv` also lists the FTDI/CH340/OpenPort ports.
 - Run length: omit `-c` until Ctrl-C. On Unix, `SIGTERM` and `SIGHUP` use that
   same stop. On Windows, console close, logoff, and shutdown do too.
   `Process.Kill` does not. `-c N` / `-1` stop after samples; `-c 0`
@@ -173,8 +177,8 @@ Session and Connect (developer rules):
   When it hits, `ecu` writes `Session=0x86`. Absent needle writes
   `SafeOnly=yes` (no Session line). `--session` overrides Session only.
 - Needle `diag_session_soft` writes `SoftContinue=yes` and `SecurityAdd`
-  (VAG key table +0x160; corpus usually `0xA05B`). Logger: Kind → retry `0x81`
-  → `UnlockDevelopment` (level-3 `0x27`, then `0x86`). Some SoftContinue ASW
+  (VAG key table +0x160; corpus usually `0xA05B`). Logger: Kind -> retry `0x81`
+  -> `UnlockDevelopment` (level-3 `0x27`, then `0x86`). Some SoftContinue ASW
   still SNS stock `0x23`/`0x3D` after unlock; handler/`0xBE` or another flash.
   User summary: [docs/kwp-connect.md](docs/kwp-connect.md).
 - Multi-hit `slow_init_table` (e.g. layout `25E`): try each row until
@@ -185,8 +189,8 @@ Session and Connect (developer rules):
   oracle `.ecu` comments ([docs/ghidra/](docs/ghidra/)).
 - `ecu` never writes `Connect=SLOW-0x00`. It may set `DoubleSlowCapable` when
   the slow table has KW1281 at `0x01` and KWP at prefer. Cluster need is
-  vehicle-side — force via `--connect` / `.ecu` edit ([QUICKSTART.md](QUICKSTART.md)).
-- With `Session=0x86`, `me7logger` negotiates LogSpeed (56000 → `0x10 0x86`
+  vehicle-side; force via `--connect` / `.ecu` edit ([QUICKSTART.md](QUICKSTART.md)).
+- With `Session=0x86`, `me7logger` negotiates LogSpeed (56000 -> `0x10 0x86`
   baud byte `0x63`), installs the embedded RAM handler
   (`log/logger/handler.bin`, source in `log/logger/handler/`), and samples
   with `0xBE`. There is no `--handler` override. `SafeOnly` or `--safe`
@@ -222,7 +226,7 @@ Session and Connect (developer rules):
 | --- | --- |
 | [AGENTS.md](AGENTS.md) | Coding agents; commit and style guide (LoC, short subjects) |
 | [docs/parity.md](docs/parity.md) | `me7parity` report, corpus, and onboard marks |
-| [docs/tuner-stages.md](docs/tuner-stages.md) | Tuner tier meanings (D–S) |
+| [docs/tuner-stages.md](docs/tuner-stages.md) | Tuner tier meanings (D-S) |
 | [docs/layout-blocks.md](docs/layout-blocks.md) | Code-layout blocks and finder priority |
 | [docs/ghidra/](docs/ghidra/) | Ghidra-backed analysis workflow (process/method) |
 | [publish/README.md](publish/README.md) | Definition zip stage and upload |

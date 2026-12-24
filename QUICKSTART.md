@@ -1,6 +1,6 @@
 # Quickstart
 
-A K-line cable and the stock bin for your ECU.
+A K-line cable (FTDI, CH340, or Tactrix OpenPort 2.0) and the stock bin for your ECU.
 
 1. Write the logging file from the stock bin. Use your own bin.
 
@@ -34,7 +34,8 @@ A K-line cable and the stock bin for your ECU.
    errors. `-c 0`, `-c 1`, and `--one` omit the status line.
    The first listed cable is used.
    `me7logger usb` lists them (`--usb N` or `-p`). Add `--no-echo` when
-   the cable does not echo TX onto RX.
+   the cable does not echo TX onto RX. OpenPort skips echo on its own.
+   OpenPort detail: [docs/openport.md](docs/openport.md).
 
 If it does not connect (no sync), stop the engine and run
 `me7info ecu --connect SLOW-0x00 stock.bin`. Start the engine after

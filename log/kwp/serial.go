@@ -20,6 +20,12 @@ const openBaud = 9600 // standard rate; non-standard open+re-SetMode fails on ma
 // A change between non-standard rates (e.g. 10400 to 56000) also fails with
 // EINVAL; SetBaud then bounces through openBaud.
 func Open(name string) (Port, error) {
+	if storage, ok := isOpenPortPath(name); ok {
+		if storage {
+			return nil, errOpenPortStorage
+		}
+		return openOpenPort(name)
+	}
 	p, err := serial.Open(name, &serial.Mode{BaudRate: openBaud})
 	if err != nil {
 		return nil, fmt.Errorf("open %q: %w", name, err)
@@ -51,7 +57,7 @@ type osPort struct {
 	uerr   error
 }
 
-// loadUSB lists FTDI/CH340 ports once.
+// loadUSB lists FTDI, CH340, and OpenPort ports once.
 func (o *osPort) loadUSB() {
 	if o.loaded {
 		return
@@ -60,7 +66,7 @@ func (o *osPort) loadUSB() {
 	o.devs, o.uerr = ListUSBDevices()
 }
 
-// DebugUSB reports the opened port at level 0 and the FTDI/CH340 list at level 2.
+// DebugUSB reports the opened port at level 0 and the cable list at level 2.
 func (o *osPort) DebugUSB(log func(int, string, ...any)) {
 	if log == nil {
 		return
@@ -70,7 +76,7 @@ func (o *osPort) DebugUSB(log func(int, string, ...any)) {
 		log(0, "usb %s: %v", o.name, o.uerr)
 		return
 	}
-	typ := "not an FTDI or CH340"
+	typ := "not an FTDI, CH340, or OpenPort"
 	parts := make([]string, len(o.devs))
 	for i, d := range o.devs {
 		if d.Name == o.name {

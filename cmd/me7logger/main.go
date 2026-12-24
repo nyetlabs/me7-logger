@@ -30,7 +30,7 @@ var errUsage = errors.New("usage")
 var errAlreadyReported = errors.New("already reported")
 
 const usageText = `Usage:
-  me7logger usb                  list FTDI/CH340 cables
+  me7logger usb                  list FTDI/CH340/OpenPort cables
   me7logger [flags] <config.cfg> log RAM to CSV
 `
 

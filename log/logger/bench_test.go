@@ -24,7 +24,7 @@ import (
 // Live K-line bench against a plugged-in ME7. make test skips these.
 //
 //	ME7_BENCH=1         — run; fail if the cable or ECU does not answer
-//	ME7_BENCH_PORT      — force port (else first FTDI/CH340 cu.*/ttyUSB*)
+//	ME7_BENCH_PORT      — force port (else first FTDI/CH340/OpenPort)
 //	ME7_BENCH_BIN       — skip PN probe; flash image for generate
 //	ME7_BENCH_NO_ECHO=1 — Session.NoEcho (CH340 adapters that do not loop TX)
 //	ME7_BENCH_V         — logger trace 0..3 (default 1, same as me7logger -v)
@@ -595,7 +595,7 @@ func benchPortOnly(t *testing.T) string {
 		port = kwp.FindUSBSerial()
 	}
 	if port == "" {
-		benchFail(t, "no K-line serial device (set ME7_BENCH_PORT or plug in FTDI/CH340)")
+		benchFail(t, "no K-line serial device (set ME7_BENCH_PORT or plug in FTDI/CH340/OpenPort)")
 		t.FailNow()
 	}
 	return port

@@ -147,6 +147,7 @@ type Session struct {
 	// Active is the diagnostic session kind that returned 50 XX; 0 if none.
 	Active byte
 	// NoEcho skips TX echo verify (adapters that do not loop bytes back).
+	// FirmwareWake cables skip echo even when this is false.
 	NoEcho bool
 	// Tight skips inter-byte P4 spacing (after a successful high-baud switch).
 	Tight bool
@@ -266,6 +267,9 @@ func SendSlowAddress(p Port, addr byte, sleep func(time.Duration)) error {
 // SlowInit performs 5-baud init and the keyword exchange at 10400 baud.
 // The address complement is returned. 0xEE means the session came in on 0x11.
 func (s *Session) SlowInit(addr byte) (byte, byte, byte, error) {
+	if fw, ok := s.Port.(FirmwareWake); ok {
+		return s.slowInitFirmware(addr, fw)
+	}
 	if err := SendSlowAddress(s.Port, addr, s.sleep); err != nil {
 		return 0, 0, 0, err
 	}
@@ -303,6 +307,22 @@ func (s *Session) SlowInit(addr byte) (byte, byte, byte, error) {
 		return 0, 0, 0, err
 	}
 	return kb1, kb2, comp, nil
+}
+
+// slowInitFirmware uses the cable five-baud. The firmware already sent ~KB2
+// and read ~address, so the host does not drain RX (KW1281 greeting may follow).
+func (s *Session) slowInitFirmware(addr byte, fw FirmwareWake) (byte, byte, byte, error) {
+	if err := s.Port.SetBaud(initBaud); err != nil {
+		return 0, 0, 0, err
+	}
+	kb1, kb2, err := fw.FiveBaud(addr)
+	if err != nil {
+		return 0, 0, 0, err
+	}
+	if kb1 == kw1281Key1 && kb2 == kw1281Key2 {
+		return kb1, kb2, 0, nil
+	}
+	return kb1, kb2, ^addr, nil
 }
 
 // Fast idle gap matches NefMoto Connect_FastInit_FTDI_UsingBreak (VW 2.6 s).
@@ -357,19 +377,30 @@ func (s *Session) fastInit(target byte, again bool) error {
 		return err
 	}
 	s.drainAddressEcho()
-	const pulse = 25 * time.Millisecond
-	if err := s.Port.Break(pulse); err != nil {
-		return err
-	}
-	s.spin(pulse)
 	s.tx[0] = sidStartComm
 	fn, err := EncodePhysical(s.rx[:], target, Tester, s.tx[:1])
 	if err != nil {
 		return err
 	}
 	copy(s.tx[:fn], s.rx[:fn])
-	if err := s.writeGap(s.tx[:fn], p4Connect, true); err != nil {
-		return err
+	send := true
+	if fw, ok := s.Port.(FirmwareWake); ok {
+		reply, err := fw.FastWake(s.tx[:fn])
+		if err != nil {
+			return err
+		}
+		send = len(reply) == 0
+	} else {
+		const pulse = 25 * time.Millisecond
+		if err := s.Port.Break(pulse); err != nil {
+			return err
+		}
+		s.spin(pulse)
+	}
+	if send {
+		if err := s.writeGap(s.tx[:fn], p4Connect, true); err != nil {
+			return err
+		}
 	}
 	if err := s.verifyEcho(s.tx[:fn], 1); err != nil {
 		return err
@@ -822,10 +853,14 @@ func (s *Session) writeWithEchoSkip(frame []byte, skip int) error {
 }
 
 // verifyEcho reads the half-duplex echo of frame into s.rx (free here) and
-// checks it matches. No-op when NoEcho is set. skip discards that many
-// leading RX bytes before the echo (NefMoto fast-init precedingBytesToIgnore).
+// checks it matches. No-op when NoEcho is set or the cable is FirmwareWake.
+// skip discards that many leading RX bytes before the echo (NefMoto
+// fast-init precedingBytesToIgnore).
 func (s *Session) verifyEcho(sent []byte, skip int) error {
 	if s.NoEcho {
+		return nil
+	}
+	if _, ok := s.Port.(FirmwareWake); ok {
 		return nil
 	}
 	n := len(sent)
