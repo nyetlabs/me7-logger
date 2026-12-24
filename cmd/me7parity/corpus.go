@@ -1038,8 +1038,8 @@ func finishScales(m *model.Model, byName map[string]parity.Conf, expect scaleExp
 // annotateConfidence notes an unreadable body, a zero body when a peer is
 // not zero, a missing axis, and a cell or image axis that is still raw
 // when a scale is expected. A peer cell diff stays off the comment. A
-// bitmap never gets a scale note. Implied unity (raw with no expected
-// scale) is silent.
+// bitmap or ESKONF never gets a scale note. Implied unity (raw with no
+// expected scale) is silent.
 func annotateConfidence(m *model.Model, byName map[string]parity.Conf, expect scaleExpect) {
 	if m == nil {
 		return
@@ -1059,7 +1059,7 @@ func annotateConfidence(m *model.Model, byName map[string]parity.Conf, expect sc
 // gapNotes is a missing image axis, or a cell or image axis left raw when a
 // scale is expected (units.yaml or an explicit DAMOS/A2L scale, including
 // unity with units). An ordinal axis is not a missing scale. A codeword, a
-// configuration byte, or an error class is raw on purpose.
+// configuration byte, an error class, or ESKONF is raw on purpose.
 func gapNotes(o *model.Object, expect scaleExpect) []string {
 	key := objKey(o)
 	return parity.GapNotes(o, key, func(role string, bits int) bool {

@@ -185,6 +185,21 @@ func TestGradePackedZeroBodyNeedsPeer(t *testing.T) {
 	}
 }
 
+func TestGapNotesESKONF(t *testing.T) {
+	o := &model.Object{
+		Shape: "2d", Rows: 7, Cols: 1, Data: model.Data{Bits: 8},
+		Value: model.Value{Conversion: model.Conversion{Factor: 1}},
+		X:     &model.Axis{Source: "ordinal"}, Y: &model.Axis{Source: "ordinal"},
+	}
+	want := func(string, int) bool { return true }
+	if g := GapNotes(o, "ESKONF", want); len(g) != 0 {
+		t.Fatalf("ESKONF %q", g)
+	}
+	if g := GapNotes(o, "KFZW", want); len(g) != 1 || g[0] != "no scale" {
+		t.Fatalf("KFZW %q", g)
+	}
+}
+
 func TestGapNotesOneCellCurve(t *testing.T) {
 	scalar := &model.Object{Shape: "1d", Cols: 1}
 	curve := &model.Object{Shape: "1d", Cols: 2}

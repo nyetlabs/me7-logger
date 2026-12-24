@@ -226,29 +226,50 @@ func BuildScales(dir string) ([]byte, error) {
 		return nil, err
 	}
 	by := map[scaleKey][]sample{}
+	damosAxis := map[string]bool{}
+	type defFile struct {
+		name string
+		pack model.Model
+	}
+	var defs []defFile
 	for _, e := range ents {
 		if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") {
 			continue
 		}
-		b, err := os.ReadFile(filepath.Join(dir, "defs", e.Name()))
+		raw, err := os.ReadFile(filepath.Join(dir, "defs", e.Name()))
 		if err != nil {
 			return nil, err
 		}
 		var pack model.Model
-		if err := json.Unmarshal(b, &pack); err != nil {
+		if err := json.Unmarshal(raw, &pack); err != nil {
 			return nil, fmt.Errorf("%s: %w", e.Name(), err)
 		}
 		if pack.Provenance == nil || (pack.Provenance.Origin != "damos" && pack.Provenance.Origin != "a2l") {
 			continue
 		}
+		defs = append(defs, defFile{e.Name(), pack})
+		if pack.Provenance.Origin != "damos" {
+			continue
+		}
 		for _, o := range pack.Objects {
+			if name := objName(o); name != "" && (o.X != nil || o.Y != nil) {
+				damosAxis[name] = true
+			}
+		}
+	}
+	for _, d := range defs {
+		for _, o := range d.pack.Objects {
 			name := objName(o)
 			if name == "" {
 				continue
 			}
-			addSample(by, scaleKey{name, "z", o.Data.Bits}, e.Name(), o.Value)
-			addAxis(by, name, "x", e.Name(), o.X)
-			addAxis(by, name, "y", e.Name(), o.Y)
+			addSample(by, scaleKey{name, "z", o.Data.Bits}, d.name, o.Value)
+			// A2L axis labels are often swapped. Use them only when no DAMOS def has the map.
+			if d.pack.Provenance.Origin == "a2l" && damosAxis[name] {
+				continue
+			}
+			addAxis(by, name, "x", d.name, o.X)
+			addAxis(by, name, "y", d.name, o.Y)
 		}
 	}
 	var ticks []float64

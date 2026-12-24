@@ -108,8 +108,9 @@ codewords:
 # A row with a name is used only when a measurement sets conversion. Its unit
 # can be blank. Sort unnamed rows by bits, then unit, and named rows by name.
 # z, x, and y are the tuner maps. maps: true keeps a second factor from
-# replacing the measurement row. A name the defs leave empty stays on the
-# row that already lists it. KRALH and KRANH share rpm steps 10, 20, 30
+# replacing the measurement row. Axis scales come from DAMOS when a DAMOS
+# def has the map; an A2L axis is often swapped. A name the defs leave empty
+# stays on the row that already lists it. KRALH and KRANH share rpm steps 10, 20, 30
 # with DWKRMSN. LDHIA shares LDIATA's intake-temperature axis. 8-bit
 # KFFLLDE, only on DC and CH, is that coolant series on both axes. The
 # KFDMD gear bytes are Y on 22m and X on DQ, so both roles stay factor 1.
@@ -131,11 +132,11 @@ units:
     KFMIZUFIL, KFMIZUNS]}
 - {bits: 8, unit: "Grad C", factor: 3/4, offset: 48, min: -48, max: 143.25, precision: 2, z: [
     TMNSMN, TMOTNMX], x: [
-    DLAMTANS, DMDNSM, FWFTBRTA, KFFLLDE, KFFWL_0_A, KFFWL_1_A, KFLDHBN, KFLDRXO, KFTARX,
-    KFTARXZK, KFWPLGTA, KFZWWLNM, LDHIA, LDIATA, NASNOTKL, NFS2M, NFS2M_0_A, NFS2M_1_A, NFSM,
-    NLL2M, NLL2M_0_A, NLL2M_1_A, NLL2M_2_A, NLL2M_3_A, NLLM, NLLM_0_A, NLLM_1_A, NLLM_2_A,
+    DLAMTANS, DMDNSM, FWFTBRTA, KFFLLDE, KFFWL_0_A, KFFWL_1_A, KFLDHBN, KFLDRXO, KFNLLNST,
+    KFTARX, KFTARXZK, KFWPLGTA, KFZWWLNM, LDHIA, LDIATA, NASNOTKL, NFS2M, NFS2M_0_A, NFS2M_1_A,
+    NFSM, NLL2M, NLL2M_0_A, NLL2M_1_A, NLL2M_2_A, NLL2M_3_A, NLLM, NLLM_0_A, NLLM_1_A, NLLM_2_A,
     NLLM_3_A], y: [
-    KFFLLDE, KFFWL_0_A, KFFWL_1_A, KFLAFWL, KFNLLNST, KFTARX, KFTARXZK, KFWPLGTA]}
+    KFFLLDE, KFFWL_0_A, KFFWL_1_A, KFLAFWL, KFTARX, KFTARXZK, KFWPLGTA]}
 - {bits: 8, unit: "Grad KW", factor: 3/4, precision: 3, z: [KRDWA]}
 - {bits: 8, unit: "Upm", factor: 40, min: 0, max: 10200, precision: 1, z: [
     KRANH, LDHIA, NASNOTKL, NDLDRAPU, NLDIAPU, NWPMBBR], x: [
@@ -146,7 +147,7 @@ units:
     KFLDRQ2, KFLDRXO, KFLF, KFMLDMX, KFNW, KFNWWL, KFTSRL, KFVPDKLD, KFZW, KFZW2, KFZWWLNM,
     LAMFA]}
 - {bits: 8, unit: "grad C", factor: 3/4, offset: 48, min: -48, max: 143.25}
-- {bits: 8, unit: "grad KW", factor: 3/4, precision: 3, z: [
+- {bits: 8, unit: "grad KW", factor: 3/4, precision: 2, z: [
     KFZW, KFZW2, KFZWOP, KFZWOP2, KFZWWLNM]}
 - {bits: 8, unit: "hPa", factor: 10, precision: 1, z: [
     DPUPS, EDLDRP, LDEIAP, LDPBN, PUE, UMDYLDR], x: [
@@ -206,7 +207,7 @@ units:
 - {bits: 8, unit: "ms/%", clock: krkte, precision: 3, maps: true, z: [KRKTE]}
 - {bits: 8, unit: "s", factor: 5/100, precision: 4, maps: true, z: [
     TDLDRA, TDLDRA2, TLDIAPN, TULV1]}
-- {bits: 8, unit: "s", factor: 1, precision: 2, maps: true, x: [KFNLLNST]}
+- {bits: 8, unit: "s", factor: 1, precision: 2, maps: true, y: [KFNLLNST]}
 - {bits: 8, unit: "s", factor: 2560/100, reciprocal: true, precision: 3, maps: true, z: [ZKWLAFWL]}
 - {bits: 16, unit: "", factor: 16/0x10000, precision: 5, maps: true, z: [DLAMFAW]}
 - {bits: 16, unit: "", factor: 0.001, precision: 5, maps: true, z: [AIMVM]}

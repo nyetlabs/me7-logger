@@ -291,7 +291,7 @@
 - name: ANZRIWZGH
   description: Anzahl der Ri-Berechnungen Wert zu groß hinter Hauptkat
 - name: ANZRMSL
-  description: Anzahl der MSL-Messungen für Auswertng des gleitenden Mittelwertes
+  description: Anzahl der MSL-Messungen für Auswertung des gleitenden Mittelwertes
 - name: ANZTIBMX
   description: Begrenzung ti-Einspritzzähler "anztib_w"
 - name: ANZTP
@@ -2131,7 +2131,7 @@
 - name: CLABREMS
   description: 'Fehlerklasse: BREMS (Bremsschalter)'
 - name: CLABWF
-  description: 'Fehlerklasse:  PWG Bewegung'
+  description: 'Fehlerklasse: PWG Bewegung'
 - name: CLABZNPL
   description: 'Fehlerklasse: Botschaftszähler nicht plausibel'
 - name: CLACAIR
@@ -2455,15 +2455,15 @@
 - name: CLAMA
   description: 'Fehlerklasse: Motor aus'
 - name: CLAMD
-  description: 'Fehlerklasse:  Aussetzer, Summenfehler (multiple)'
+  description: 'Fehlerklasse: Aussetzer, Summenfehler (multiple)'
 - name: CLAMD00
   description: 'Fehlerklasse: Aussetzer Zyl. 0'
 - name: CLAMD01
-  description: 'Fehlerklasse:  Aussetzer Zyl. 1'
+  description: 'Fehlerklasse: Aussetzer Zyl. 1'
 - name: CLAMD02
-  description: 'Fehlerklasse:  Aussetzer Zylinder 2'
+  description: 'Fehlerklasse: Aussetzer Zylinder 2'
 - name: CLAMD03
-  description: 'Fehlerklasse:  Aussetzer Zylinder 3'
+  description: 'Fehlerklasse: Aussetzer Zylinder 3'
 - name: CLAMD04
   description: 'Fehlerklasse:  Aussetzer Zylinder 4'
 - name: CLAMD05
@@ -2991,7 +2991,7 @@
 - name: CWDLSU
   description: Codewort für DLSU
 - name: CWDMDE
-  description: Codewort für EOBD-Appl. DMDMIL
+  description: Codewort für EOBD-Appl. DMDMIL (Heilung ohne Fensterabd.)
 - name: CWDMDZAG
   description: Codewort DMDZAG Konfiguration
 - name: CWDMFAB
@@ -4575,7 +4575,7 @@
 - name: DELTASEGMX
   description: Schwelle delta Segmente bei Umsynchronisation nach Auslauferkennung
 - name: DELTATA
-  description: Delta  Ansauglufttemperatur zu Starttemperatur des Motors
+  description: Delta Ansauglufttemperatur zu Starttemperatur des Motors
 - name: DELTATAF
   description: Delta Ansauglufttemperatur zu Starttemperatur für Fehlervorbehalte Feinleck
 - name: DELTATAG
@@ -5261,7 +5261,7 @@
 - name: DNBURN1_1_A
   description: Minimaler Drehzahlanstieg für erkannte Verbrennung im Bereich 1
 - name: DNBURN2
-  description: Minimaler Drehzahlanstieg für erkannte Verbrennung im Bereich 2
+  description: Minimaler Drehzahlanstieg für erkannte Verbrennung
 - name: DNBURN2_0_A
   description: Minimaler Drehzahlanstieg für erkannte Verbrennung im Bereich 2
 - name: DNBURN2_1_A
@@ -5787,7 +5787,7 @@
 - name: DSLOFS (5120 mbar)
   description: Offset of MAP sensor pressure
 - name: DSLVFZMN
-  description: 'vfzg-Schwelle:  Aktivieren Phase 4 durch B_ll-Bedingung'
+  description: 'vfzg-Schwelle: Aktivieren Phase 4 durch B_ll-Bedingung'
 - name: DSSGRAD
   description: Gradient für Drucksensor Saugrohrdruck
 - name: DSSOFS
@@ -5935,7 +5935,7 @@
 - name: DTMHLL
   description: Delta Motortemperatur für Abbruch erhöhte Solldrehzahl im Heiß-Leerlauf
 - name: DTMIBG
-  description: Delta temperatur für Hysterese Breite
+  description: Delta Temperatur für Hysterese Breite Motortemperatur
 - name: DTMIMLDTHM
   description: Delta-Motortemperatur für Abbruch Thermostatdiagnose
 - name: DTMKI
@@ -6065,7 +6065,7 @@
 - name: DUPW12KD
   description: Maximal zulässige Differenz der PWG-Poti-Spannungen beim Kick-Down-Lernen
 - name: DUPW12TG
-  description: Zulässige Spannungsabweichung zwischen PWG Poti 1 und  2 im Teilgasbereich
+  description: Zulässige Spannungsabweichung zwischen PWG Poti 1 und 2 im Teilgasbereich
 - name: DUPW12VG
   description: Zulässige Spannungsabweichung zwischen PWG-Poti 1 und 2 im Vollgasbereich
 - name: DUPWGHY
@@ -9605,7 +9605,7 @@
 - name: KFDNBURNS
   description: Solldrehzahländerung
 - name: KFDPLGU
-  description: Deltadruckabweichung Grundladedruck  für Höhe
+  description: Deltadruckabweichung Grundladedruck für Höhe
 - name: KFDPVL
   description: Druckabfall am Luftfilter zur Berechnung Massestrom Tankentlüftung hinter Lader
 - name: KFDQLL.0
@@ -10429,7 +10429,7 @@
 - name: KFPED_VAR1
   description: KFPED for coding variant 1 (FA2E=1, coding 4th digit 8) - pointer table 0x1708C[1]
 - name: KFPLGUB
-  description: Grundladedruck  für Basishöhe (Umgebungsdruck)
+  description: Grundladedruck für Basishöhe (Umgebungsdruck)
 - name: KFPLMR
   description: P-Anteil von Luftmassenregler
 - name: KFPLMRMSR
@@ -10943,7 +10943,7 @@
 - name: KFWNWSAPE
   description: Kennfeld für Nockenwellenspreizung während Applikationsphase Einlass
 - name: KFWNWWKA
-  description: Wichtungskennfeld für NW-Sollwinkel  Auslaßseitig
+  description: Wichtungskennfeld für NW-Sollwinkel Auslaßseitig
 - name: KFWNWWKE
   description: Wichtungskennfeld für NW-Sollwinkel  Einlaßseitig
 - name: KFWNWWKE_0_A
@@ -12141,7 +12141,7 @@
 - name: LAMFAS
   description: Sperre Lambda Fahrerwunsch
 - name: LAMFLGSL
-  description: Lambda Motorlaufgrenze  fett bei Sekundärlufteinblasung
+  description: Lambda Motorlaufgrenze fett bei Sekundärlufteinblasung
 - name: LAMGAINMN
   description: Lambda Untergrenze für Verstärkung = 17 im CJ125
 - name: LAMGAINMX
@@ -13661,7 +13661,7 @@
 - name: NFSSBC
   description: Leerlaufsolldrehzahl bei Standabkopplung
 - name: NFSSL
-  description: Soll-Drehzahl bei Servolenkungsschalter aktiv und B_fs=1
+  description: SollDrehzahl bei Servolenkungsschalter aktiv und B_fs=1
 - name: NFSTMUB.0
   description: Solldrehzahl bei Fahrstufe ein und niedriger Batteriespannung bzw. Kochschutz
 - name: NFSTMUB.1
@@ -14983,7 +14983,7 @@
 - name: PVLDNEZKH
   description: P-Anteil der LLR auf dem Luftpfad bei Katheizen
 - name: PVLDNEZV
-  description: 'LLR: P-Verstärkung bei stehendem Fahrzeug (Luftanteil)'
+  description: 'LLR: P-Verstärkung bei rollendem Fahrzeug (Luftanteil)'
 - name: PVLDNEZV_0_A
   description: 'LLR: P-Verstärkung bei stehendem Fahrzeug (Luftanteil)'
 - name: PVLDNEZV_1_A
@@ -18227,7 +18227,7 @@
 - name: TKOTMSK
   description: Minimale Abschaltzeit des Klimakompressors nach Klima aus
 - name: TKOVKO
-  description: Überwachungzeit  zur Klimatasteerken. nach Reset von B_kov (bidrekt. Schnittst.)
+  description: Überwachungzeit zur Klimatasteerken. nach Reset von B_kov (bidrekt. Schnittst.)
 - name: TKOWPAMNN
   description: Minimale Abschaltzeit bei Vollast (über wped)
 - name: TKOWPAMXN
@@ -18649,7 +18649,7 @@
 - name: TMFRATMN
   description: minimale Temperatur bei der ftklra_w = 1 ist
 - name: TMFRATUB
-  description: untere Temperaturschwelle  bei der ftklra_w Konstant bleibt
+  description: untere Temperaturschwelle bei der ftklra_w Konstant bleibt
 - name: TMFRST
   description: Einschalttemperatur LR- Kurztest
 - name: TMFSR
@@ -18729,7 +18729,7 @@
 - name: TMLDPUST
   description: Untere Motorstarttemperaturschwelle für Leckdiagnosemodul
 - name: TMLIM
-  description: TMOT Schwelle für  KSTAA aktiv im Nachstart
+  description: TMOT Schwelle für KSTAA aktiv im Nachstart
 - name: TMLLAMN
   description: Entprellzeit für Erkennung Bedingung lamsons_w > 1
 - name: TMLLX
@@ -20297,7 +20297,7 @@
 - name: TUSBELF
   description: Zeit für Festhaltung der Sondenspannung nach Impulsbelastung hinter Front-KAT
 - name: TUSBELH
-  description: Zeit für Festhaltung der Sondenspannung nach Impulsbelastung  hinter KAT
+  description: Zeit für Festhaltung der Sondenspannung nach Impulsbelastung hinter KAT
 - name: TUSBELV
   description: Zeit für Festhaltung der Sondenspannung nach Impulsbelastung  vor KAT
 - name: TUSCHERKAF
@@ -21565,7 +21565,7 @@
 - name: UBDHLSUMN
   description: Batteriespannungsschwelle zur Freigabe der Heizer-Diagnose LSU
 - name: UBDHLSUMX
-  description: obere Batteriespannungsschwelle für die  Heizer-Diagnose LSU
+  description: obere Batteriespannungsschwelle für die Heizer-Diagnose LSU
 - name: UBDICLSUMX
   description: Max. Betriebsspannung zum aktivieren der DICLSU
 - name: UBDLS
@@ -22803,7 +22803,7 @@
 - name: WNWASMX
   description: Obere Begrenzung Adaption NW-Spätanschlag (Richtung spät)
 - name: WNWBKVE
-  description: Winkel NW-Position  mit min. Überschneidung Einlaßnockenwelle bei BKV leer
+  description: Winkel NW-Position mit min. Überschneidung Einlaßnockenwelle bei BKV leer
 - name: WNWDSHKE
   description: Deltasollwinkel Nockenwelle Korrektur Katheizen über Höhe Einlaß
 - name: WNWEMAX
@@ -23413,7 +23413,7 @@
 - name: ZKNSU
   description: Zeitkonstante für Solldrehzahl bei Umschaltung (Aufsteuerung)
 - name: ZKPLGRU
-  description: Zeitkonstante  für Istwert Grundladedruck
+  description: Zeitkonstante für Istwert Grundladedruck
 - name: ZKPRIF
   description: Filter für Dynamik der Sondenkeramiktemp.aus el.Heizleistung h.Front-Kat
 - name: ZKPRIH

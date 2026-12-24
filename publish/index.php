@@ -150,9 +150,9 @@ td.tip .tipbox { display: none; position: absolute; right: 0; z-index: 2; margin
 td.tip .tipbox .shape { font-size: 0.85em; font-style: italic; color: #666; }
 td.tip:hover .tipbox, td.tip:focus .tipbox { display: block; }
 </style>
-<p><strong>Autodetected map definitions may have errors.</strong></p>
 <p><a href="../">Parent directory</a></p>
 <h1>Map definitions for Bosch ME7 and related ECUs</h1>
+<p><strong>Autodetected map definitions may have errors.</strong></p>
 <?php
 $cols = [
 	['image', 'Image', false],
