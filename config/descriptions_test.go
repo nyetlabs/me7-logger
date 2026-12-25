@@ -99,8 +99,11 @@ func TestScales(t *testing.T) {
 	if _, ok := Conversion("KFFWL_0_A", "y", 16, 0); ok {
 		t.Fatal("KFFWL_0_A y 16")
 	}
-	if _, ok := Conversion("KFFWL_0_A", "z", 16, 0); ok {
-		t.Fatal("KFFWL_0_A z 16")
+	if v, ok := Conversion("KFFWL_0_A", "z", 16, 0); !ok || v.Units != "-" || v.Conversion.Factor != 32.0/0x10000 {
+		t.Fatalf("KFFWL_0_A z 16 %+v %v", v, ok)
+	}
+	if v, ok := Conversion("KFFWL_1_A", "z", 16, 0); !ok || v.Units != "-" || v.Conversion.Factor != 32.0/0x10000 {
+		t.Fatalf("KFFWL_1_A z 16 %+v %v", v, ok)
 	}
 	if _, ok := Conversion("KFFWL", "x", 16, 0); ok {
 		t.Fatal("KFFWL x 16")

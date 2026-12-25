@@ -194,6 +194,13 @@ absent:
     - RLSALUN # not in DQ/AK/AS DAMOS; no ASE_rlsalun path
     - NMAXF # NMAX + VMAXNB located; not in DQ/AK/AS DAMOS
     - SNM16OPUW # NMAX + VMAXNB located; not in DQ/AK/AS DAMOS
+    - CLAATR # no 1456 in FCM table
+    - CLAATR2 # no 1460 in FCM table
+    - CLAATS # no 1453 in FCM table
+    - CLAATS2 # no 1457 in FCM table
+    - CLAHSHE2 # CLAHSHE located; no 1110 in FCM table
+    - CLALSH2 # CLALSH located; no 0156 in FCM table
+    - CATR # unconfirmed: no B_atr, dlamatr_w, tats_w, or taats_w; ATR twins miss. TODO: 24KS DAMOS
   # 1037371702 naturally aspirated V8. No plsol/rlmx_w/ldtvm — LDR finders
   # do not open. Def lists NMAXF only.
   05A:

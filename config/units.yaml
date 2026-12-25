@@ -238,6 +238,7 @@ units:
     FBSTABGM, KFFLLDE, KFPBRK, KFPBRKNW, KFTARX, KFTARXZK, KFVPDKSD, KFVPDKSE]}
 - {bits: 16, unit: "-", factor: 4/0x10000, precision: 6, maps: true, x: [KFVPDKSD, KFVPDKSE]}
 - {bits: 16, unit: "-", factor: 0.000122, precision: 6, maps: true, z: [FHOKH]}
+- {bits: 16, unit: "-", factor: 32/0x10000, precision: 6, maps: true, z: [KFFWL_0_A, KFFWL_1_A]}
 - {bits: 16, unit: "-", factor: 19/256, precision: 4, maps: true, z: [KIFZGHG]}
 - {bits: 16, unit: "1/min", factor: 1/4, precision: 3, maps: true, x: [WDKUGDN]}
 - {bits: 16, unit: "Grad C", factor: 5/256, offset: 50, precision: 2, maps: true, z: [
