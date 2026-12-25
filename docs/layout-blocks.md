@@ -10,14 +10,11 @@ tag-0x60 table.
 - `config/mapsig-shards.yaml` — `mapsigs.d/` shards after `common.yaml`
 - `config/layout-guess.yaml` — needle hit sets for an id that is not listed
 
-`me7parity onboard` does not assign a layout. A listed id stays the override.
-An unlisted id is matched against `layout-guess.yaml`.
-Tiers: [tuner-stages.md](tuner-stages.md). Engine codes:
-ecu-shape `vehicles.yaml` when a row exists.
+`me7parity onboard` does not assign a layout. A listed id stays the override. An unlisted id is matched against `layout-guess.yaml`.
 
-Generate loads `common.yaml` plus the block's shards via
-`config.SelectMapSigsImage`, and records layout id, block, and shard
-filenames on `Result`.
+Tiers: [tuner-stages.md](tuner-stages.md). Engine codes: ecu-shape `vehicles.yaml` when a row exists.
+
+Generate loads `common.yaml` plus the block's shards via `config.SelectMapSigsImage`, and records layout id, block, and shard filenames on `Result`.
 
 - Blocks that share the old mid-40-24bcd finders load `family.yaml` before
   layout-specific shards.

@@ -1,7 +1,7 @@
 # AGENTS.md — for coding agents (commit guide for developers too)
 
-Coding agents must follow this file. Humans use it as the commit and style
-guide. Canonical product behavior is the code plus [DEVELOPER.md](DEVELOPER.md).
+Coding agents must follow this file. Humans use it as the commit and style guide. Canonical product behavior is the code plus [DEVELOPER.md](DEVELOPER.md).
+
 Always-on agent detail lives under local (gitignored) cursor rules.
 
 ## Git safety

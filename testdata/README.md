@@ -2,8 +2,7 @@
 
 Internal only. Used by the test suite and `me7parity`. Not a sample pack.
 
-Do not use these bins, `.ecu` files, or other fixtures for logging or as
-user definitions. They are deprecated for any use outside parity testing.
+Do not use these bins, `.ecu` files, or other fixtures for logging or as user definitions. They are deprecated for any use outside parity testing.
 
 - `parity/` — score config (`names/`, `images.yaml`) and leftover ME7Info
   `.ecu` files the score does not read. Bins come from `ecu-corpus` when

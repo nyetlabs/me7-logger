@@ -1,7 +1,6 @@
 # Ghidra-backed analysis
 
-Mapsig, Connect, and Session work is checked against **labeled decompilation**,
-not ME7Info oracle Connect comments or binutils disassembly.
+Mapsig, Connect, and Session work is checked against **labeled decompilation**, not ME7Info oracle Connect comments or binutils disassembly.
 
 ## Why
 
@@ -23,5 +22,4 @@ User-facing Session/Connect: [kwp-connect.md](../kwp-connect.md).
 Steps: [QUICKSTART.md](../../QUICKSTART.md). Process: [workflow.md](workflow.md).
 Method: [method.md](method.md). Agent guide: [AGENTS.md](../../AGENTS.md).
 
-Do not grow a second product guide here. Image-specific audits and ephemeral
-layout scores stay out of this tree (local agent notes only).
+Do not grow a second product guide here. Image-specific audits and ephemeral layout scores stay out of this tree (local agent notes only).

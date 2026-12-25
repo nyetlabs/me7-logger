@@ -65,25 +65,45 @@ The measurement mark is every stage name and every benchmark name in `testdata/p
 
 `me7info place` and `--5120`: [README.md](README.md). Which bin to pass: [QUICKSTART.md](QUICKSTART.md).
 
-The generator is a masked byte search plus a few opcodes (selector, case bounds, `EXTP`), not a disassembler. A RAM address located by bytes is a row in `config/signatures.yaml`. A flash body is a row in `config/mapsigs.d/` (`common.yaml` plus the shards `SelectMapSigsImage` picks: a listed layout id, a needle guess, or every shard). A listed id keeps that block. An unlisted id is guessed from needle hits. One matching block sets that block. Several blocks that share one shard set load that set and leave the block empty. Two shard sets, or none, load every shard. Neither name, pattern, nor offset is a literal in Go. A row should match a code layout, not one image; check it across the corpus.
+The generator is a masked byte search plus a few opcodes (selector, case bounds, `EXTP`), not a disassembler.
+
+- A RAM address located by bytes is a row in `config/signatures.yaml`.
+- A flash body is a row in `config/mapsigs.d/` (`common.yaml` plus the shards `SelectMapSigsImage` picks: a listed layout id, a needle guess, or every shard).
+- A listed id keeps that block. An unlisted id is guessed from needle hits.
+- One matching block sets that block. Several blocks that share one shard set load that set and leave the block empty. Two shard sets, or none, load every shard.
+- Neither name, pattern, nor offset is a literal in Go. A row should match a code layout, not one image; check it across the corpus.
 
 Out of scope as inputs: `.kp`, OLS, DAMOS, WinOLS, ecuxplot, `mapdump`. Do not copy NefMoto `Communication/`.
 
 ## xdfkit
 
-`go.mod` pins xdfkit; there is no committed `replace`. `make go.work` writes a gitignored `go.work` that uses an optional local xdfkit checkout when that file is missing, so builds and tests can track unreleased xdfkit. Delete the file to build the pin. Before pushing a change that needs new xdfkit code, push xdfkit, then `make xdfkit-bump` (pins its `master` as a pseudo-version) and `make check-pinned` (builds and vets; `make test` runs it), and fold `go.mod` and `go.sum` into the commit. Bump again after xdfkit history is rewritten. Releases should pin a tagged xdfkit; `make package` warns on a pseudo-version.
+`go.mod` pins xdfkit; there is no committed `replace`.
+
+`make go.work` writes a gitignored `go.work` that uses an optional local xdfkit checkout when that file is missing, so builds and tests can track unreleased xdfkit. Delete the file to build the pin.
+
+Before pushing a change that needs new xdfkit code, push xdfkit, then `make xdfkit-bump` (pins its `master` as a pseudo-version) and `make check-pinned` (builds and vets; `make test` runs it), and fold `go.mod` and `go.sum` into the commit.
+
+Bump again after xdfkit history is rewritten. Releases should pin a tagged xdfkit; `make package` warns on a pseudo-version.
 
 ## Config
 
 Each file in `config/` documents its fields in its header. `units.yaml`, `storage.yaml`, and `sets.yaml` group conversions, cell shapes, and map forms of one Bosch name; tier and axis count stay in `testdata/parity/names/tuner.yaml`.
 
-`me7info` loads files from `config/` beside the executable (symlinks resolved) when present, else the embedded copy. `me7logger` reads the `.ecu` plus `config/groups.yaml` (disk beside the executable, else the embedded copy from `log/groups/groups.yaml`). `make package` strips the binaries (`-s -w`) and builds with `-trimpath`. `make build` mirrors `config/` into `build/config/` with `rsync --delete` and copies `log/groups/groups.yaml` to `build/config/groups.yaml`, so edits reach `build/me7info` and `build/me7logger` (`.exe` on Windows) on the next build. `go run` and `go test` binaries have no `config/` beside them and use the embedded copy. `--core`, `--names`, `--meas`, `--map`, `--alias` (or `ME7_*`) replace one file.
+`me7info` loads files from `config/` beside the executable (symlinks resolved) when present, else the embedded copy. `me7logger` reads the `.ecu` plus `config/groups.yaml` (disk beside the executable, else the embedded copy from `log/groups/groups.yaml`).
+
+`make package` strips the binaries (`-s -w`) and builds with `-trimpath`. `make build` mirrors `config/` into `build/config/` with `rsync --delete` and copies `log/groups/groups.yaml` to `build/config/groups.yaml`, so edits reach `build/me7info` and `build/me7logger` (`.exe` on Windows) on the next build.
+
+`go run` and `go test` binaries have no `config/` beside them and use the embedded copy. `--core`, `--names`, `--meas`, `--map`, `--alias` (or `ME7_*`) replace one file.
 
 Flags use pflag (`internal/cli`): a long name takes two hyphens (`--names`), its one-letter short name one (`-n`), and `-names` is an error.
 
 `signatures.yaml` and the selected `mapsigs.d/` shards run top to bottom (common first, then the guessed or listed shard list), RAM first, and the first row that hits fills a name. Prepended axis counts become rows and columns only when they account for every byte up to the body; never invent a count of 1. Only named maps reach the XDF.
 
-`config/categories.json` files each tuner XDF map under a category (xdfkit `docs/corpus.md`). `me7parity corpus --submit` writes that file into the corpus checkout (`docs/parity.md`). A test fails when a detected map has no category. The tuner XDF holds only its names plus the maps at their axis addresses; `me7info full` holds every named map, with the rest under `Other`. `me7info json` writes that full model as JSON for the corpus (`publish/README.md`). `me7info kp` writes the same model as a WinOLS map pack; fields the model does not carry come from xdfkit's empty-project defaults. The model checksum is the ME7Sum slot for the image family. ME71 is ME7.1. A family with no row leaves it unset. Corpus `--submit` sets the same field from the bin (`docs/parity.md`).
+`config/categories.json` files each tuner XDF map under a category (xdfkit `docs/corpus.md`). `me7parity corpus --submit` writes that file into the corpus checkout (`docs/parity.md`). A test fails when a detected map has no category.
+
+The tuner XDF holds only its names plus the maps at their axis addresses; `me7info full` holds every named map, with the rest under `Other`. `me7info json` writes that full model as JSON for the corpus (`publish/README.md`). `me7info kp` writes the same model as a WinOLS map pack; fields the model does not carry come from xdfkit's empty-project defaults.
+
+The model checksum is the ME7Sum slot for the image family. ME71 is ME7.1. A family with no row leaves it unset. Corpus `--submit` sets the same field from the bin (`docs/parity.md`).
 
 Maps / axes sizing:
 
@@ -137,39 +157,21 @@ Framing in `log/kwp`:
   (bugst/go-serial#207). OpenPort CDC stays at 115200; K-line baud is `ats`.
 - Headerless TX is confirmed for slow-init on `24BCD`-class images, not every
   layout or fast init.
-- TX echo verify / `--no-echo` is host/cable handling. Connect and `.ecu` leave it alone.
-  OpenPort skips echo on its own.
-- Port: `me7logger usb` lists FTDI/CH340/OpenPort cables; `--usb N` or the first listed
-  cable when `-p` is omitted; `-p/--port` overrides (`log/kwp` USB enumerate).
-  OpenPort 2.0 (`0403:cc4d`) uses the cable protocol in `log/kwp/openport.go`.
-  Firmware owns 5-baud and fast init. On Windows a Tactrix-driver cable is a
-  device path, not a COM port. Detail: [docs/openport.md](docs/openport.md).
-- Startup prints the `git describe` version, the opened port's USB type,
-  the variable count, and the target sample rate on stderr. While samples
-  are coming, one status line rewrites when its text changes. `-q` quiets
-  stderr except errors. `-v` still prints. `-c 0`, `-c 1`, and `--one`
-  omit the status line. `-vv` also lists the FTDI/CH340/OpenPort ports.
-- Run length: omit `-c` until Ctrl-C. On Unix, `SIGTERM` and `SIGHUP` use that
-  same stop. On Windows, console close, logoff, and shutdown do too.
-  `Process.Kill` does not. `-c N` / `-1` stop after samples; `-c 0`
-  is connect/ident only (no handler install). After the logging baud is set,
-  the header reads KWP `1A 81`, then `1A` for each listed option that
-  has a field (`0x92` HWNumber, `0x94` SWNumber, `0x9B` PartNumber,
-  `0x95` SWVersion, `0x97` EngineId, `0x91` ModelId). A listed option
-  outside that set is not read. The block is
-  `ECU identified with following data:`. `ModelId` is the last line, and
-  it is empty when `0x91` was not listed. A negative reply skips that
-  option. Any other error keeps the fields already read. No named text
-  uses the `.ecu` identification and an empty `ModelId`. Logging
-  continues. CSV: relative
-  `sec.ms` TIME by default; `-a`/`--abs-time` is clock-of-day
-  `HH:mm:ss.SSS`. `-R` writes the live transcript and each sample row to
-  stdout. `-R` with `-o -` is an error. The CSV file is unchanged.
-  `-t`/`--time-align` waits for the next wall second;
-  `--no-header` skips the comment block and header rows.
+- TX echo verify / `--no-echo` is host/cable handling. Connect and `.ecu` leave it alone. OpenPort skips echo on its own.
+- Port: `me7logger usb` lists FTDI/CH340/OpenPort cables; `--usb N` or the first listed cable when `-p` is omitted; `-p/--port` overrides (`log/kwp` USB enumerate).
+- OpenPort 2.0 (`0403:cc4d`) uses the cable protocol in `log/kwp/openport.go`. Firmware owns 5-baud and fast init. On Windows a Tactrix-driver cable is a device path, not a COM port. Detail: [docs/openport.md](docs/openport.md).
+- Startup prints the `git describe` version, the opened port's USB type, the variable count, and the target sample rate on stderr.
+- While samples are coming, one status line rewrites when its text changes. `-q` quiets stderr except errors. `-v` still prints. `-c 0`, `-c 1`, and `--one` omit the status line. `-vv` also lists the FTDI/CH340/OpenPort ports.
+- Run length: omit `-c` until Ctrl-C. On Unix, `SIGTERM` and `SIGHUP` use that same stop. On Windows, console close, logoff, and shutdown do too. `Process.Kill` does not.
+- `-c N` / `-1` stop after samples; `-c 0` is connect/ident only (no handler install).
+- After the logging baud is set, the header reads KWP `1A 81`, then `1A` for each listed option that has a field (`0x92` HWNumber, `0x94` SWNumber, `0x9B` PartNumber, `0x95` SWVersion, `0x97` EngineId, `0x91` ModelId). A listed option outside that set is not read.
+- The block is `ECU identified with following data:`. `ModelId` is the last line, and it is empty when `0x91` was not listed. A negative reply skips that option. Any other error keeps the fields already read.
+- No named text uses the `.ecu` identification and an empty `ModelId`. Logging continues.
+- CSV: relative `sec.ms` TIME by default; `-a`/`--abs-time` is clock-of-day `HH:mm:ss.SSS`.
+- `-R` writes the live transcript and each sample row to stdout. `-R` with `-o -` is an error. The CSV file is unchanged.
+- `-t`/`--time-align` waits for the next wall second; `--no-header` skips the comment block and header rows.
 - User-facing rate / channel expectations: [docs/logging-rate.md](docs/logging-rate.md).
-  Re-measure: `ME7_BENCH=1 go test ./log/logger/ -run TestBenchRate` (optional
-  `ME7_BENCH_BIN`; `ME7_BENCH_V` is 0..3, default 1, same as `-v`).
+- Re-measure: `ME7_BENCH=1 go test ./log/logger/ -run TestBenchRate` (optional `ME7_BENCH_BIN`; `ME7_BENCH_V` is 0..3, default 1, same as `-v`).
 
 Session and Connect (developer rules):
 
@@ -190,20 +192,12 @@ Session and Connect (developer rules):
 - `ecu` never writes `Connect=SLOW-0x00`. It may set `DoubleSlowCapable` when
   the slow table has KW1281 at `0x01` and KWP at prefer. Cluster need is
   vehicle-side; force via `--connect` / `.ecu` edit ([QUICKSTART.md](QUICKSTART.md)).
-- With `Session=0x86`, `me7logger` negotiates LogSpeed (56000 -> `0x10 0x86`
-  baud byte `0x63`), installs the embedded RAM handler
-  (`log/logger/handler.bin`, source in `log/logger/handler/`), and samples
-  with `0xBE`. There is no `--handler` override. `SafeOnly` or `--safe`
-  keeps stock `0x23` at 10400 ([QUICKSTART.md](QUICKSTART.md)). The
-  repository is GPLv3; see [LICENSE](LICENSE).
-- An opened session sends stop communication (`0x82`) on exit (`-c 0`,
-  `--safe`, handler). Handler restore runs first. The exit discards bytes
-  already in the UART, waits for the reply, returns the port to 10400, then
-  closes. A slow-init timeout sends `0x82` at 10400 and tries 56000 only
-  when that does not answer, then retries the init, and once more if that
-  attempt times out. The extra stop happens only when a retry had already
-  opened a session. It does not fall through into double slowinit.
-  [docs/kwp-connect.md](docs/kwp-connect.md).
+- With `Session=0x86`, `me7logger` negotiates LogSpeed (56000 -> `0x10 0x86` baud byte `0x63`), installs the embedded RAM handler (`log/logger/handler.bin`, source in `log/logger/handler/`), and samples with `0xBE`.
+- There is no `--handler` override. `SafeOnly` or `--safe` keeps stock `0x23` at 10400 ([QUICKSTART.md](QUICKSTART.md)). The repository is GPLv3; see [LICENSE](LICENSE).
+- An opened session sends stop communication (`0x82`) on exit (`-c 0`, `--safe`, handler). Handler restore runs first.
+- The exit discards bytes already in the UART, waits for the reply, returns the port to 10400, then closes.
+- A slow-init timeout sends `0x82` at 10400 and tries 56000 only when that does not answer, then retries the init, and once more if that attempt times out.
+- The extra stop happens only when a retry had already opened a session. It does not fall through into double slowinit. [docs/kwp-connect.md](docs/kwp-connect.md).
 
 ## Parity
 
@@ -215,10 +209,8 @@ Session and Connect (developer rules):
 - `make test` does not read `testdata/parity/ecu/me7info/` and does not
   require a measurement percent. The measurement test checks that every
   image uses the same stage and benchmark total.
-- Definitions live in corpus JSON. Fix them there. `provenance.origin`
-  `damos`/`a2l` is the reference (address miss = miss). `handmade` / unset is
-  oracle-only; disagreements still hit under `handmade xdf disagrees`.
-  `detected` is read and left out of both. Details: [docs/parity.md](docs/parity.md).
+- Definitions live in corpus JSON. Fix them there.
+- `provenance.origin` `damos`/`a2l` is the reference (address miss = miss). `handmade` / unset is oracle-only; disagreements still hit under `handmade xdf disagrees`. `detected` is read and left out of both. Details: [docs/parity.md](docs/parity.md).
 
 ## Documentation
 
