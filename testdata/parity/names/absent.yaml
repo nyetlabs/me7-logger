@@ -155,6 +155,7 @@ absent:
     - KFNWWL # not in CM/DH A2L; KFNWWLE/KFNWWLLE instead
     - KIFZGHG # plain name not in CM/DH A2L; KIFZGHG_0_A + KIFZGHG_1_A instead
   24G:
+    - CATR # no B_atr or dlamatr_w; DC and R ATR twins miss; DH-0002 def omits CATR
     - DLBTS # KFLBTS_0_A + TABGBTS located; lambts non-store arm
     - KFVPLGU # no DA 00 42 76 reader
     - CLAATR # not in DH/AA defs; no 1456 in FCM

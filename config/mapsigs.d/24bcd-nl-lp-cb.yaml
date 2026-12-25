@@ -1,7 +1,9 @@
 mapsigs:
 # 06A906032NL-0003 and LQ-0007. Same calls as HF-0006, with the immediates that changed.
 # F88B NL/CJ; EE8B LQ; EC8B LP. Same AB01/9F01 class bytes.
-- {name: CDLSH, pattern: FFFB64F4XX8BD7400602C2F4AB0168412D05E6F41000, at: 12, also: [{name: CDLSHV, add: 1}]}
+# BB/BC/BD: CDLSH+1 is CDLSV. The also row below names that byte CDLSHV.
+- {name: CDLSH, pattern: FFFB64F4F48BD7400602C2F4AB0168412D05E6F41000, at: 12}
+- {name: CDLSH, pattern: FFFB64F4XX8BD7400602C2F4AB0168412D05E6F41000, at: 12, also: [{name: CDLSHV, add: 1}], absent: '030000130000'}
 - {name: CDHSHE, pattern: BFFF64F4XX8BD7400602C2F49F0168412D05E6F48000, at: 12}
 - {name: KFMRES, pattern: '0D0BE6FC[14/D4]14E6FD[2E/AF]30F2FE[A0/E5]8CF2FF[A0/F1]8C', at: 4, xat: 16, yat: 12}
 - {name: KFMRESK, pattern: '9D0CE6FC[04/84]14E6FD[2E/AF]30F2FE[A0/E5]8CF2FF[A0/F1]8C', at: 4, xat: 16, yat: 12}
@@ -21,3 +23,6 @@ mapsigs:
 - {name: TVUB, pattern: E6FE5854C2FF9189DA00427B, cols: 5}
 - {name: TABGSS, pattern: D740070222F470349D01E004, at: 6}
 - {name: KFLF, pattern: 7508DB008890C2F49F8806F480018840E6FCXXXX, at: 18, frame: true, add: 30}
+# ATR enable. LP 0x19403, LQ 0x193DC, NL/CJ 0x19433, BB-0002 0x19406, BB-0003 0x19404.
+# [03/CF] is 03 and 33. [04/FD] is 04 and 06. 13 and 23 do not occur on this tail.
+- {name: CATR, pattern: ['D7400602C2F4[03/CF]1468412D026F88', 'D7400602C2F4[04/FD]1468412D026F88', D7400602C2F4DC1368412D026F88], at: 6}

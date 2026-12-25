@@ -4,7 +4,9 @@ mapsigs:
 - {name: KFZW2, pattern: 88908880E6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXXDA005678, at: 6, add: -193, rows: 16, cols: 12, xat: 14, yord: true}
 # P 9E2F / Q 8E2F.
 - {name: DPUPS, pattern: 43F8XXXXFD03XE2F0D01XE2F}
-# Same 24bh knock readers.
+# Same 24bh knock readers. S loads KRALH and KRANH; the rows below land on KRANH and KRAN2.
+- {name: KRALH, pattern: C2F4CC8BD7400602C2F56713, at: 10}
+- {name: KRANH, pattern: C2F46B13D7400602C2F56C13, at: 10}
 - {name: KRALH, pattern: C2F5XXXX2045C2F5XXXX4054CD05E138}
 - {name: KRANH, pattern: 43F8XXXX9D11F3FAXXXX49A2}
 # F084 DA00DE73 sites land on KFWDKMSN-style 16x6 headers. The F6F2 site is 16x12.
@@ -33,19 +35,22 @@ mapsigs:
 # C: FKKVS; 8-bit y then 16-bit x in front of the body (add 49).
 - {name: FKKVS, pattern: D7400602C2FFXXXXDA82AA8C06F00C00F6F4, at: 6, add: 49, rows: 16, cols: 16, xbits: 16, ybits: 8}
 # C: TABGSS / TABGSS2 (DC twin; page 0602).
-- {name: TABGSS, pattern: 0D08F2F4XXXXD740060242F4XXXXFD01, at: 12, also: [{name: TABGSS2, add: 2}]}
+- {name: TABGSS, pattern: D7400602F2F7B63C7C1720745D03, at: 6}
+- {name: TABGSS, pattern: 0D08F2F4XXXXD740060242F4XXXXFD01, at: 12, also: [{name: TABGSS2, add: 2}], absent: F4A4FF4CEA209876}
 # C: KFLF (24egks twin; C2FE82F8 / DA826483).
 - {name: KFLF, pattern: '06F480018840E6FCXXXXE6FD0602{nmot:C2FE}C2FFA5F9DA826483', at: 8, frame: true, add: 30, rows: 12, cols: 16}
 # C: TVUB; P DC1D / Q F21D.
 - {name: TVUB, pattern: E6FEXXXXC2FFXX8ADA00427B, cols: 5, xbits: 8}
-# C: CATR (2D02 trip).
-- {name: CATR, pattern: C2F4DC4368412D020F0A0D010E0A, at: 2}
 # C: CWDLSAHK (P F3F8…6981 / Q F3FA…69A1). Common F3FA-only misses P.
 - {name: CWDLSAHK, pattern: F3FXXXXX69XX2D029F140D089A1406F0F2F4XXXX8AF40290258F, at: 2}
 # C: class bits. Open sits after DB00 (DB00-as-open closes the window on itself).
 # Two chains share the window; first:true keeps the earlier site. XXBB is 8EBB/68BB.
+# S stores the 3C8D chain. The earlier 3A8D chain is CDHSH, CDLASH, and CDLATV.
+- {name: CDHSHE, pattern: 64F43C8DD7400602C2F4XXXX68412D05E6F48000, at: 10}
+- {name: CDLASH, pattern: 64F43C8DD7400602C2F4XXXX68412D05E6F44000, at: 10}
+- {name: CDLATV, pattern: 64F43C8DD7400602C2F4XXXX68412D05E6F42000, at: 10}
 - {name: CDHSHE, open: 28028400XXBBE6FC, first: true, pattern: C2F4XXXX68412D05E6F48000, at: 2}
-- {name: CDLSHV, open: 28028400XXBBE6FC, first: true, pattern: FBFF64F4XX8DD7400602C2F4XXXX68412D04E084, at: 12}
+- {name: CDLSHV, open: 28028400XXBBE6FC, first: true, pattern: FBFF64F4XX8DD7400602C2F4XXXX68412D04E084, at: 12, absent: 64F43C8DD7400602C2F4A20168412D05E6F41000}
 - {name: CDLSH, open: 28028400XXBBE6FC, first: true, pattern: FFFB64F4XX8DD7400602C2F4XXXX68412D05E6F41000, at: 12}
 - {name: CDLATV, open: 28028400XXBBE6FC, first: true, pattern: EFFF64F4XX8DD7400602C2F4XXXX68412D05E6F42000, at: 12}
 - {name: CDLASH, open: 28028400XXBBE6FC, first: true, pattern: DFFF64F4XX8DD7400602C2F4XXXX68412D05E6F44000, at: 12}

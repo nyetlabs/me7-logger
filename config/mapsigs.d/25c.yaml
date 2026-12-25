@@ -1,6 +1,8 @@
 mapsigs:
 # 4D1907558 / 4D0907559E. The 3D0F KFZW arm is a page-0702 load (absent in common).
-- {name: KFZW2, pattern: 8890888088708860E6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXXDA00242B, at: 10}
+# 25C ESKONF is the five bytes before DZUPHL. The handler table keeps walking.
+- {name: ESKONF, pattern: 8880887088602804F3F8XXXX47F855003D06F3F8XXXX47F85500, at: 10, rows: 5, cols: 1, plain: true, yord: true}
+# 4D0907559E. The 8890 KFZW2 row is the latest-angle clamp on 4D1907558.
 - {name: KFZW2, pattern: 88908880E6FCXXXXE6FDXXXXF2FECC8DF2FFD68DDA00242B, at: 6}
 - {name: KFMRESK, pattern: 9D0CE6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXXDA00CC2A, at: 4}
 - {name: KFMRES, pattern: 0D0BE6FCB20BE6FDC22BF2FEDC88F2FFD288DA00CC2A, at: 4}
@@ -86,3 +88,5 @@ mapsigs:
 - {name: KFLDRXO, pattern: F2F5A4BA8AF53700E6FC6E23E6FD0602C2FE1AF8C2FF2986DA83243F, at: 10, frame: true, add: 14, cols: 4, rows: 8}
 # 4D1907558. The word after LDMXNP is a scalar compare, not the Q0 curve.
 - {name: LDRQ0DY, pattern: E7F8FE0065F8XXXX48103D0642F9XXXXAD0342F9XXXXDD05, at: 20, cols: 1, plain: true}
+# 0004 ATR function bit-tests 0x196E7. The E108 load is CWLDRPLS.
+- {name: CATR, pattern: D7400602C2F4E71668412D026F88, at: 6}

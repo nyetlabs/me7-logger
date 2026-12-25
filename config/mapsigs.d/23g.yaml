@@ -1,6 +1,10 @@
 mapsigs:
+# K and Q load SNS04ZUSB at 0x819EAA.
+- {name: SNS04ZUSB, pattern: D7400602F3F8AA1EF7F822A7DB00, at: 6, rows: 1, cols: 4, plain: true}
+# F loads the SNS04ZUSB count at 0x811ECA. The four points start at the next byte.
+- {name: SNS04ZUSB, pattern: E6FCCA1ED2FDB88BF2FE10ADDA00C476, at: 2, add: 1, rows: 1, cols: 4, plain: true}
 # 23g. F already stores KFZW from the caller. K and Q use DA00 B878.
-- {name: KFZW, pattern: 3D0FE6FCXXXXE6FDXXXXF2FE988DF2FFXXXXDA00B878, at: 4, xat: 16, yat: 12, also: [{name: SNS04ZUSB, add: -7}]}
+- {name: KFZW, pattern: 3D0FE6FCXXXXE6FDXXXXF2FE988DF2FFXXXXDA00B878, at: 4, xat: 16, yat: 12}
 # 23g KFFLLDE. The E6 FC word and the DA80 slot differ on K and Q.
 - {name: KFFLLDE, pattern: F2F5888D8850E6FCXXXXE6FD0702E6FEXXXXE6FF0402DA80XXXX0804, at: 8, frame: true, yat: 2, also: [{name: KFFLDEO, add: -128}]}
 # 23g K and Q. The 42 F4 word after 74 F5 is 3CA3.
@@ -53,7 +57,8 @@ mapsigs:
 - {name: KRKTE, pattern: D7400702C2FC3C02, at: 6}
 # K-0001 / Q-0001. The 0D15 call is KFTARX body 0x81E684. X header 0x8100E5.
 # F-0001. The 0D15 call is KFTARX body 0x81E272. X header 0x8100F2.
-- {name: KFTARX, pattern: [0D15F2F4AA8D8840F2F5908D8850E6FCXXXX, 0D15F2F4AC8D8840F2F5908D8850E6FCXXXX], at: 16, frame: true}
+# [A8/F9] is AA on K/Q and AC on F. AB and AD do not occur on this call.
+- {name: KFTARX, pattern: '0D15F2F4[A8/F9]8D8840F2F5908D8850E6FCXXXX', at: 16, frame: true}
 # 23g K and Q. The C2 F4 word is 0652. CLAATS2 is 64 bytes past that pointer.
 # 23g K and Q. The F7 F8 word is 8DEC. CLAHSHE is 82 bytes past it.
 # 23g K and Q. The E6 FC word is 1A92. The F2 word is 8D86, 8 points.

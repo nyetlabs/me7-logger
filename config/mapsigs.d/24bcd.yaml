@@ -1,4 +1,8 @@
 mapsigs:
+# BB LDIATA is the D084 frame. The B28C curve call is AINTKAN.
+- {name: LDIATA, pattern: D0848840E6FCXXXXE6FD0602F2FEDE8C, at: 6, frame: true, cols: 8}
+# BB TDLDRA2. The B5A4 load is TDLKVDKS.
+- {name: TDLDRA2, pattern: E00DD7400602C2FEXXXXDA83EE43F7F8B8A4, at: 8}
 # 24BCD rows, each checked against every 24BCD reference XDF it hits.
 - {name: CATR, pattern: 01E00D08D7400602F3F8XXXX, at: 10}
 - {name: CATR, pattern: 8A3301200D08D7400602F3F8XXXX, at: 12}
@@ -9,6 +13,8 @@ mapsigs:
 - {name: CDLASH, pattern: ['DFFF64F4[82/AB]8BD7400602C2F4XXXX', DFFF64F4A68BD7400602C2F4XXXX], at: 12}
 - {name: CDLATV, pattern: ['EFFF64F4[82/AB]8BD7400602C2F4XXXX', EFFF64F4A68BD7400602C2F4XXXX], at: 12}
 # CDLSHV is the next byte (HN/HJ/LQ DAMOS 0x181AC). HF/HS/LP DAMOS omit the name.
+# HN-0002 and the C28B twins test CDLSHV at 0x181AC; CDLSH+1 is CDLASH.
+- {name: CDLSHV, pattern: FBFF64F4C28BD7400602C2F4XXXX68412D04E084, at: 12}
 - {name: CDLSH, pattern: ['FFFB64F4[82/AB]8BD7400602C2F4XXXX', FFFB64F4A68BD7400602C2F4XXXX], at: 12, also: [{name: CDLSHV, add: 1}]}
 - {name: CDHSV, pattern: DFFF64F4XX8BD7400602C2F4A00168412D05E6F44000, at: 12}
 - {name: CDTANKL, pattern: FDFF64F4XX8BD7400602C2F4XX0168412D04E044, at: 12}
@@ -18,7 +24,9 @@ mapsigs:
 - {name: CWDLSAHK, pattern: [C2F4XXXX66F410002D094890, 43F8XXXXFD04E12A75FA7289]}
 - {name: CWLAMFAW, pattern: B4A0D7400602C2F4XXXX, at: 8}
 - {name: CWLAMFAW, pattern: 65F8ACA0D7400602C2F4XXXX, at: 10}
-- {name: CWLAMFAW, pattern: [380BD7400602C2F5XXXX, FA9FD7400602C2F5XXXX], at: 8}
+- {name: CWLAMFAW, pattern: 380BD7400602C2F5XXXX, at: 8}
+# CB/BP/GQ bit-test 0x18F77. FA9F C2F5 is the DLAMFAW threshold load.
+- {name: CWLAMFAW, pattern: D7400602C2F4770F66F40800, at: 6}
 - {name: DLAMFAW, pattern: 1490E6FCXXXXE6FD, at: 4, frame: true}
 - {name: DLAMTANS, pattern: 8840C2F40F8A8840E6F4XXXX, at: 10, frame: true, cols: 4}
 - {name: DPUPS, pattern: '[C8/DB]8A43F8XXXXFD03', at: 4}
@@ -103,6 +111,8 @@ mapsigs:
 - {name: LAMFA, pattern: 56A68840C2F59EF88850E6F4XXXX, at: 12, frame: true, rows: 15, cols: 6, xbits: 16}
 - {name: LDHIA, pattern: 'C2FEXXXXD7400602C2FF[09/6B]19'}
 - {name: LDHIA, pattern: [C2FEXXXXD7400602C2FFD019, C2FEXXXXD7400602C2FF4E1C]}
+# HN-0002 hysteresis width is 0x1992A. LDIATA-1 is the high byte of LDRQ0S.
+- {name: LDHIA, pattern: C2FE2A19D7400602C2FF3719}
 - {name: LDIATA, pattern: E6FCXXXXE6FDXXXXF2FE968CDA82, frame: true, also: [{name: LDHIA, add: -1}]}
 - {name: LDIATA, pattern: [E6FCXXXXE6FDXXXXF2FEB28CDA82, E6FCXXXXE6FDXXXXF2FED68CDA82], frame: true}
 - {name: LDIATA, pattern: D0848840E6FCXXXXE6FDXXXXF2FEE28CDA82, at: 6, frame: true}

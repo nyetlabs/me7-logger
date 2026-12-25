@@ -131,6 +131,9 @@ func mapHits(img []byte, dpp [4]uint16, rows []MapSig, known map[string]uint32, 
 	end := FlashBase + uint32(len(img))
 	for _, row := range rows {
 		if row.Code != 0 {
+			if skipAbsent(img, end, row, embed, slot) {
+				continue
+			}
 			base, ok := have[row.Anchor]
 			if !ok {
 				continue
@@ -427,8 +430,13 @@ func skipAbsent(img []byte, end uint32, row MapSig, embed map[string]uint32, slo
 	if row.Absent == "" {
 		return false
 	}
-	absent, ok := expandSig(row.Absent, embed, slot)
-	return !ok || findPat(img, FlashBase, end, absent, false) != 0
+	for _, part := range strings.Split(row.Absent, "|") {
+		absent, ok := expandSig(part, embed, slot)
+		if !ok || findPat(img, FlashBase, end, absent, false) != 0 {
+			return true
+		}
+	}
+	return false
 }
 
 // findOne returns the file offset of the only even-aligned match.

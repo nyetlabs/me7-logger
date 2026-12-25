@@ -25,7 +25,7 @@ mapsigs:
 - {name: kfwplgta_24bh, pattern: 0E1B22282F3643508080808080808080, table: true, add: 8}
 - {name: KFWPLGTA, anchor: kfwplgta_24bh, add: 0, rows: 8, cols: 8, xtable: ap_kfwplgta_x, yord: true}
 # B4 LDRLMX. E6FE 860A is unique (AR uses E90A; wide XX hits odd bodies elsewhere).
-- {name: KFTARX, pattern: 0D12F2F4XXXX8840F2F5XXXX8850E6FCXXXXE6FD0602E6FE860AE6FF0602, at: 16, frame: true}
+- {name: KFTARX, pattern: 0D12F2F4XXXX8840F2F5XXXX8850E6FCXXXXE6FD0602E6FE860AE6FF0602, at: 16, frame: true, rows: 8, cols: 8, bits: 8, xbits: 8, ybits: 8}
 # CH-0001. The 0D15 call is KFTARX body 0x81EF42. X header 0x810109.
 - {name: KFTARX, pattern: 0D15F2F4A68C8840F2F5848C8850E6FCXXXX, at: 16, frame: true}
 # AR-0006. The 0D13 call is KFTARX body 0x81D3A4. X header 0x814355.
@@ -91,7 +91,8 @@ mapsigs:
 - {name: KFLF, pattern: '06F480018840E6FCXXXXE6FD0602{nmot:C2FE}C2FFA5F9DA826483', at: 8, frame: true, add: 30, rows: 12, cols: 16}
 - {name: TVUB, pattern: E6FEXXXXC2FFXX8ADA00427B, cols: 5, xbits: 8}
 - {name: CWDLSAHK, pattern: F3FXXXXX69XX2D02XX140D089A1406XXF2F4XXXX8AF40290258F, at: 2}
-- {name: CATR, pattern: 9A16XXXXD7400602F3F8XXXX69812D02, at: 10}
+# 0004 uses 3F13/9A13. The 9A16 CATR row hit this reader on AL and AR.
+- {name: CWDLSAHK, pattern: F3F8BC0469812D023F130D089A1306, at: 2}
 - {name: CDHSHE, open: 28028400XXBBE6FC, first: true, pattern: D7400602C2F4XXXX68412D05E6F48000, at: 6}
 - {name: CDLSHV, open: 28028400XXBBE6FC, first: true, pattern: FBFF64F4XX8DD7400602C2F4XXXX68412D04E084, at: 12}
 - {name: CDLSH, open: 28028400XXBBE6FC, first: true, pattern: FFFB64F4XX8DD7400602C2F4XXXX68412D05E6F41000, at: 12}

@@ -9,18 +9,18 @@ mapsigs:
 - {name: fcm_cla, open: '{fcmEnd:F3F8}47F81400FDXX', pattern: F4A4XXXX, count: 46F4XXXXXDXX}
 - {name: fcm_dtc, open: D740XX02F3FXXXXX49X13D09E6FX, first: true, pattern: D740XX02F3FXXXXX49X13D09E6FXXXXXE6FXXXXX, at: 14, frame: true}
 - {name: fcm_dtc, open: D7400602F3FXXXXX49X13D05E6FX, first: true, pattern: D7400602F3FXXXXX49X13D05E6FXXXXX, at: 14}
-- {name: CLAHSH, anchor: fcm_cla, index: fcm_dtc, code: '1114'}
+- {name: CLAHSH, anchor: fcm_cla, index: fcm_dtc, code: '1114', absent: F4A4FF4CEA209876}
 - {name: CLAHSH2, anchor: fcm_cla, index: fcm_dtc, code: '1140'}
-- {name: CLAHSHE, anchor: fcm_cla, index: fcm_dtc, code: '1105'}
-- {name: CLAHSHE2, anchor: fcm_cla, index: fcm_dtc, code: '1110'}
-- {name: CLALSH, anchor: fcm_cla, index: fcm_dtc, code: '0137'}
+- {name: CLAHSHE, anchor: fcm_cla, index: fcm_dtc, code: '1105', absent: F4A4FF4CEA209876}
+- {name: CLAHSHE2, anchor: fcm_cla, index: fcm_dtc, code: '1110', absent: F4A4FF4CEA209876}
+- {name: CLALSH, anchor: fcm_cla, index: fcm_dtc, code: '0137', absent: F4A4FF4CEA209876}
 - {name: CLALSH2, anchor: fcm_cla, index: fcm_dtc, code: '0156'}
 - {name: CLAATR, anchor: fcm_cla, index: fcm_dtc, code: '1456'}
 - {name: CLAATR2, anchor: fcm_cla, index: fcm_dtc, code: '1460'}
 - {name: CLAATS, anchor: fcm_cla, index: fcm_dtc, code: '1453'}
 - {name: CLAATS2, anchor: fcm_cla, index: fcm_dtc, code: '1457'}
 # No FCM 1457 (NL/LQ/CJ): DAMOS lists CLAATS2 on the CLAATS byte.
-- {name: CLAATS2, anchor: CLAATS, add: 0}
+- {name: CLAATS2, anchor: CLAATS, add: 0, absent: '030000130000'}
 # 22N fault path class table, read as [Rw + 0x073B]. 22N has one more path
 # before these than 22m, so each index is one past the 22m index. The rows
 # DAMOS often omits ESKONF; the checks are still in the image.
@@ -38,9 +38,10 @@ mapsigs:
 - {name: ESKONF, pattern: 8880887088602804F3F8780B47F855003D06F3F87A0B47F85500, at: 10, add: -8, slots: true}
 - {name: ESKONF, pattern: 8880887088602804F3F8930B47F855003D06F3F8950B47F85500, at: 10, add: -8, slots: true}
 # Single 0x55 check with 2804. The compared byte is the start.
-- {name: ESKONF, pattern: 8880887088602804F3F8XXXX47F85500, at: 10, slots: true}
-# Single 0x55 check without 2804.
-- {name: ESKONF, pattern: 888088708860F3F8XXXX47F85500, at: 8, slots: true}
+# 25C checks bytes 0 and 2, then scalars. The handler table is longer than that object.
+- {name: ESKONF, pattern: 8880887088602804F3F8XXXX47F85500, at: 10, slots: true, absent: 2804F3F81X0547F855003D06F3F81X05}
+# Single 0x55 check without 2804. 25C checks bytes 0 and 2; that object is the 25c row.
+- {name: ESKONF, pattern: 888088708860F3F8XXXX47F85500, at: 8, slots: true, absent: 2804F3F81X0547F855003D06F3F81X05}
 - {name: KLDMASRL, pattern: C2F4XXXX66F480002D034AXXXXXX0D01XXXXF3F8XXXXF7F8XXXX8AXX1C, add: 9, cols: 5}
 - {name: KLDMASRL, pattern: 060242F474359D02XXXX0D0FF2F46A9D, at: 8, cols: 5}
 - {name: MLHFM, pattern: 7C145C14D454XXXXXXXXXXXXF2XXXXXXXXXXXXXXXXXXXXXXXXXXXXFF, at: 6}
@@ -53,7 +54,7 @@ mapsigs:
 - {name: KIFZGHG, pattern: [D454XXXXB8500D09C2F4, D454XXXXCC00B8500D09C2F4]}
 - {name: KIFZGHG, pattern: 2EBDEA00F66FXXXX4B80F2F4, at: 6}
 - {name: KIFZGHG, pattern: 0800XXXX07XX9AF90500F2F4XXBC8AF40100XXXXF3F8698A}
-- {name: RLSALULL, pattern: F3F8XXXX0D0AE6FCXXXXF2FD}
+- {name: RLSALULL, pattern: F3F8XXXX0D0AE6FCXXXXF2FD, absent: '030000130000'}
 - {name: CWDNMAX, pattern: 2020B850C2F4XXXX68412D0E, at: 6}
 - {name: NWPMBBR, pattern: XXF843F8XXXX8DXXXXXXXXXXXXFAXXXXXXXXXXXXXXXXXXF4XXXXXXXXXXXXXXXXXXXXXXXXXXF4XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXF5, at: 4}
 - {name: VWPMBBR, pattern: F3FA848943FAXXXX9D04F2F4, at: 6}
@@ -66,6 +67,8 @@ mapsigs:
 - {name: VNMX, pattern: 870088D08700XXXX88008431, at: 6}
 - {name: CWMSRCAN, pattern: [C2F4XXXX66F480002D034AXXXXXX0D01XXXXF3F8XXXXF7F8, C2F4XXXX68412D026F11, 'C2F4XXXX68412D02XX[10/FE]0D01XX[10/FE]C2F4']}
 - {name: TMNSMN, pattern: 43F8XXXXED05F3FAXX8B43FAXXXXFD0D}
+# AA-4000 and T-0003 compare tmot with 0x8116BC. The data row below reads a repeated word and lands inside KFMIZUOF.
+- {name: TMNSMN, pattern: F3F8E08643F8BC16ED05F3FAD48643FABB16, at: 6}
 - {name: TMNSMN, pattern: 411141117716XXXX76167616, at: 6}
 - {name: CLRKA, pattern: [F3F8XXXX67F808003D078AXX07XXF3F8XXXX67F808003D02XXXX0D01XXXXC2F4XXXX6842EA20XXXXF78EXXXX9AXX0EXXF2F4XXXX8AF40A10, F3F8XXXX67F808003D078AXX07XXF3F8XXXX67F808003D02XXXX0D01XXXXC2F4XXXX6842EA20XXXXF78EXXXX9AXX0EXXF2F4XXXX8AF40A00, C2F4XXXX6841EA2016D0]}
 - {name: CLRHK, pattern: F3F8XXXX67F811003DXX8A}
@@ -118,7 +121,11 @@ mapsigs:
 # The 4Z7 R read of CATR, on 4D1907558. The row below hits another bit test
 # there.
 - {name: CATR, pattern: C2F4XXXX68412D026F880D016E884A884361}
-- {name: CATR, pattern: D7400602F3F8XXXX69812D02, at: 6}
+# ATR enable ends in 6F88. E108 is CWLDRPLS, and the CWDLSAHK reader uses another tail.
+# AL 0x1A195 is the same tail in the airbag function.
+- {name: CATR, pattern: D7400602F3F8XXXX69812D026F88, at: 6, absent: D7400602F3F8952169812D026F88}
+# HF DAMOS CWLDRPLS. The same load writes vpsspls_w; CATR is the ATR bit test.
+- {name: CWLDRPLS, pattern: D7400602F3F8XXXX69812D02E108, at: 6}
 # 0D08 prefix keeps one hit on X22ka A/B (bare D740 row hits three).
 - {name: CATR, pattern: 0D08D7400602F3F8XXXX69812D02, at: 8}
 - {name: FKHABMN, pattern: [43F8XXXXED05E6F45000, 43F8XXXXED0DE6F4]}
@@ -129,7 +136,7 @@ mapsigs:
 - {name: LDHIA, pattern: FD34D7400602F3F8XXXXD740, at: 8}
 - {name: UMDYLDR, pattern: D740060243F8XXXXBD016F4B, at: 6}
 - {name: EDLDRP, pattern: D740060243F8XXXXBD1DF2F4, at: 6}
-- {name: SDLDRL, pattern: D7400602C2F4XXXX5C5442F4, at: 6}
+- {name: SDLDRL, pattern: D7400602C2F4XXXX5C5442F4, at: 6, absent: '810077A70000D67E|030000130000'}
 - {name: TDLDRA, pattern: CD16F3F8XXXXD740060243F8XXXX9D040981F7F8XXXX0D11, at: 12}
 - {name: TDLDRA2, pattern: 43F8XXXX9D040981F7F8XXXX0D19E6F4400074F4XXXXD44002001AF4010FC44002000D0EF78EXXXXE6F4BFFF64F4XXXX0D07XX4C}
 # [9A/DF] is 9A on M/L and BA on H-0003 (same EXTP/43F8 tail).
@@ -168,8 +175,8 @@ mapsigs:
 # as R4 and R5 first.
 - {name: KFFWL_0_A, pattern: [F2F4XXXX8840F2F5XXXX8850C2F2XXXX5C22D4C2XXXXD4D2XXXXE6FEXXXXE6FFXXXXDA82, F2F4XXXX8840F2F5XXXX8850C2F2XXXX5C22D4C2XXXXD4D2XXXXE6FEXXXXE6FFXXXXDA80XXXX0804F7F8XXXXE6FCXXXXE6FD0602], at: 20, deref: 1, dereffar: true, rows: 12, cols: 12, xat: 2, yat: 8}
 - {name: KFFWL_1_A, pattern: [F2F4XXXX8840F2F5XXXX8850C2F2XXXX5C22D4C2XXXXD4D2XXXXE6FEXXXXE6FFXXXXDA82, F2F4XXXX8840F2F5XXXX8850C2F2XXXX5C22D4C2XXXXD4D2XXXXE6FEXXXXE6FFXXXXDA80XXXX0804F7F8XXXXE6FCXXXXE6FD0602], at: 20, deref: 1, derefat: 4, dereffar: true, rows: 12, cols: 12, xat: 2, yat: 8}
-- {name: KFLBTS_0_A, pattern: 'F2FFXXXXDA[80/FD]XXXXD740XXXXF6F4XXXXD740XXXXF2F5XXXX88508840C2F2XXXX5C22D4C2XXXXD4D2XXXXE6FEXXXXE6FFXXXXDA[80/FD]', at: 36, deref: 1, dereffar: true, rows: 12, cols: 16, ybits: 16, xat: 22, yat: 2}
-- {name: KFFWL_0_A, pattern: D7400602C2F4XXXX68412D06C0E45C14C2F5XXXX, at: 6, add: 1, rows: 12, cols: 12, xat: -124, yat: -118}
+- {name: KFLBTS_0_A, pattern: 'F2FFXXXXDA[80/FD]XXXXD740XXXXF6F4XXXXD740XXXXF2F5XXXX88508840C2F2XXXX5C22D4C2XXXXD4D2XXXXE6FEXXXXE6FFXXXXDA[80/FD]', at: 36, deref: 1, dereffar: true, rows: 12, cols: 16, ybits: 16, xat: 22, yat: 2, absent: F4A4FF4CEA209876}
+- {name: KFFWL_0_A, pattern: D7400602C2F4XXXX68412D06C0E45C14C2F5XXXX, at: 6, add: 1, rows: 12, cols: 12, xat: -124, yat: -118, absent: F4A4FF4CEA209876}
 - {name: KFDLULS, pattern: C2F4XXXXF6F496A70D0B, add: 21}
 - {name: KFNLLNST, pattern: 8850E6FCXXXXE6FDXXXXE6FE0203E6FF, at: 4, frame: true}
 - {name: KFNLLNST, pattern: C2F4XXXX66F420002D28C2F4XXXX66F4X0002DXX, add: 23, rows: 6, cols: 6, xat: -208, yat: -202}
@@ -207,7 +214,9 @@ mapsigs:
 - {name: LAMFA, pattern: '8D13D740070242F4XXXXED0E8A[4A/FE]', at: 8, add: 66, rows: 15, cols: 6, xbits: 16}
 - {name: KFFWTBR, pattern: 0D02E6F8FFFFD7400602C2F4XXXX6841, at: 12, add: 92, rows: 10, cols: 8}
 - {name: KFNWWL, anchor: KFNW, add: 118, rows: 12, cols: 8}
-- {name: KFFWL_1_A, anchor: KFFWL_0_A, add: 144, rows: 12, cols: 12}
+# 23g F. The call after KFFWL is the 6x6 warmup map, body 0x818DC7. It is not the second 12x12 bank.
+- {name: KFFWLW, pattern: F2F4A88D8840D740E100F2F55A098850E6FCC70DE6FD0602, at: 18, frame: true, rows: 6, cols: 6, xat: 2, yat: 12}
+- {name: KFFWL_1_A, anchor: KFFWL_0_A, add: 144, rows: 12, cols: 12, absent: F2F4C08D8840F2F5BA8D8850E6FC370D}
 # S/6K/8N-Q. The EDLDRP-114 anchor lands off the 8x8. The call is nmot, wped.
 - {name: KFLDRAPP, pattern: 9A011160E6FCXXXXC2FDXXXXC2FEXXXXDA00, at: 6, add: 18, rows: 8, cols: 8}
 - {name: KFLDRAPP, anchor: EDLDRP, add: -114, rows: 8, cols: 8}
@@ -280,11 +289,11 @@ mapsigs:
 # A0. That immediate is the false also-chain. CWLAMFAW stays on the pointer it decoded. ZKWLAFWL stays 166 bytes later.
 - {name: CWLAMFAW, pattern: D7400602C2F5301466F540003D07, at: 6}
 - {name: ZKWLAFWL, pattern: D7400602C2F5301466F540003D07, at: 6, add: 166}
-- {name: KFLBTS_0_A, pattern: C2F4XXXX6842EA20BED9, add: 385}
+- {name: KFLBTS_0_A, pattern: C2F4XXXX6842EA20BED9, add: 385, absent: F4A4FF4CEA209876}
 - {name: DWKRMSN, pattern: [C2F4XXXX68412D1BF2F46E97, C2F4XXXX68412D1BF2F48897], add: 1}
 # Same F3 F8 site on 22m/S, X22ka A/B, and 22N/AA.
 - {name: DWKRMSN, pattern: 3D14D7400602F3F8XXXX49813D0E, at: 8, add: 1, cols: 16}
-- {name: KRFKLN, pattern: F3F8XXXXD7400602F3FAFB1B, add: 17, also: [{name: KRANH}]}
+- {name: KRFKLN, pattern: F3F8XXXXD7400602F3FAFB1B, add: 17, also: [{name: KRANH}], absent: F4A4FF4CEA209876}
 - {name: KFLDIOPU, pattern: DD1CD7400602C2F7XXXX, at: 8, add: 1, also: [{name: KFWPLGTA, add: 65}]}
 - {name: LDIATA, pattern: F3F8XXXXD7400602F3FCB91F, add: 1, also: [{name: LDHIA}]}
 - {name: TLDIAPN, pattern: 43F8XXXX9D040981F7F806A3, add: 1}
@@ -339,7 +348,9 @@ mapsigs:
 - {name: CATR, pattern: C2F4XXXX68412D026F880D016E884A883F6X}
 - {name: UMDYLDR, pattern: 43F8XXXXBD01}
 - {name: EDLDRP, pattern: '43F8XXXXAD[06/E7]'}
-- {name: TDLDRA, pattern: 43F8XXXX9D040981F7F837A3, also: [{name: TDLDRA2, add: 1}]}
+- {name: TDLDRA, pattern: 43F8XXXX9D040981F7F837A3}
+# S/AA/Q load TULV1 at TDLDRA+1. TDLDRA2 has no xref there; R keeps the next byte.
+- {name: TDLDRA2, anchor: TDLDRA, add: 1, absent: 43F8A9219D040981F7F836A3}
 - {name: TULV1, pattern: 43F8XXXX9D040981F7F836A3}
 - {name: CLRHKA, pattern: 'C2F4XXXX68413D07D740E100F3F8[5A/FE]08'}
 - {name: TABGBTS, pattern: 42F4XXXXFD04E11875F8C586}
@@ -388,7 +399,12 @@ mapsigs:
 - {name: TABGSS, pattern: 0602F2F2XXXXF2F3268F, at: 4, add: 78, also: [{name: TABGSS2, add: 80}]}
 - {name: KFPBRK, pattern: 86140D04D740E100F3FCBD08D7400602F2FCXXXX, at: 18, add: 72, rows: 10, cols: 10, ybits: 16, xbits: 16, also: [{name: KFPBRKNW, add: 316}]}
 - {name: NDLDRAPU, pattern: 060243F8XXXXFD10F3FA93A6, at: 4, add: 4, cols: 2}
+# 23g F. The table call body is 0x818D37. The byte compare below is not the map.
+- {name: KFFWL_0_A, pattern: F2F4C08D8840F2F5BA8D8850E6FC370DE6FD0602, at: 14, frame: true, rows: 12, cols: 12, xat: 2, yat: 8}
+# 23g K and Q. The far word at the D4 C2 operand is the map pointer table.
+- {name: KFFWL_0_A, pattern: F2F4BA8D8840F2F5B48D8850C2F25DF95C22D4C2E03F, at: 20, deref: 1, dereffar: true, rows: 12, cols: 12, xat: 2, yat: 8}
 # 23g F/K/Q: no D7400602 before the C2 F4 site; same xat/yat as the D740 row.
+# The C2 F5 word is a byte compare. F, K, and Q store the map from the call above.
 - {name: KFFWL_0_A, pattern: C2F4XXXX68412D06C0E45C14C2F5XX0F, add: 1, rows: 12, cols: 12, xat: -124, yat: -118}
 # M's TABGSS call. Page 0702, the 42 F4 word. TABGSS2 is two bytes later.
 - {name: TABGSS, pattern: '0D08F2F4[00/81][94/F4]D740070242F4[04/05][03/C7]FD01', at: 12, also: [{name: TABGSS2, add: 2}]}
