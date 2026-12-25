@@ -114,6 +114,12 @@ codewords:
 # with DWKRMSN. LDHIA shares LDIATA's intake-temperature axis. 8-bit
 # KFFLLDE, only on DC and CH, is that coolant series on both axes. The
 # KFDMD gear bytes are Y on 22m and X on DQ, so both roles stay factor 1.
+# 8-bit Grad C raw*3/4-48 is not always unsigned.
+# - Unsigned range is -48..143.25 C.
+# - Signed range is -144..47.25 C.
+# - NLLM X is unsigned.
+# - PVDNKH X on 06A906032HS is signed.
+# Signedness comes from the axis bytes, not from this conversion.
 units:
 - {bits: 8, unit: "", factor: 1/100}
 - {bits: 8, unit: "%", factor: 3/4, min: 0, max: 100, precision: 2, z: [

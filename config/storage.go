@@ -105,14 +105,19 @@ type storeGroup struct {
 	Names   []string `yaml:"names"`
 }
 
-const storeHeader = `# Cell width, sign, and shape, from the DAMOS and A2L defs. Names that
-# share a cell are one row. A row with parts is the cell those part numbers
-# use instead. rows and cols are left out for a scalar. unsized is a width
-# whose shape the defs disagree on. ordinal axes are an index, not an image
-# table. xsigned is an X axis that is monotonic only when read signed. A name
-# that is mostly an 8-bit unsigned scalar has no base row. A scalar whose
-# width is the codeword rule has no base row either. CDT is 16-bit, so
-# CDTANKL, already 8-bit, is listed.
+const storeHeader = `# Cell width, sign, and shape, from the DAMOS and A2L defs.
+# Names that share a cell are one row.
+# A row with parts is the cell those part numbers use instead.
+# rows and cols are left out for a scalar.
+# unsized is a width whose shape the defs disagree on.
+# ordinal axes are an index, not an image table.
+# xsigned is an X axis that is monotonic only when read signed.
+# 8-bit Grad C raw*3/4-48 is not always unsigned.
+# - NLLM X is unsigned.
+# - PVDNKH X on 06A906032HS is signed.
+# A name that is mostly an 8-bit unsigned scalar has no base row.
+# A scalar whose width is the codeword rule has no base row either.
+# CDT is 16-bit, so CDTANKL, already 8-bit, is listed.
 `
 
 // BuildStorage reads the damos and a2l defs in dir and returns storage.yaml.
@@ -124,6 +129,7 @@ func BuildStorage(dir string) ([]byte, error) {
 	}
 	by := map[string]map[string]Cell{}
 	sign := map[string]map[string]bool{}
+	plain := map[string]map[string]bool{}
 	for _, e := range ents {
 		if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") {
 			continue
@@ -178,13 +184,21 @@ func BuildStorage(dir string) ([]byte, error) {
 				if name == "" {
 					name = strings.TrimSpace(o.ID)
 				}
-				if name == "" || o.X == nil || !xSignedOnly(img, o.Cols, o.X.Address, o.X.Data.Bits, o.X.Data.Endian, o.X.Source) {
+				if name == "" || o.X == nil {
 					continue
 				}
-				if sign[name] == nil {
-					sign[name] = map[string]bool{}
+				if o.X.Source != "image" {
+					continue
 				}
-				sign[name][part] = true
+				a, ok := parseAddr(o.X.Address)
+				if !ok {
+					continue
+				}
+				if SignedOnly(img, a, o.Cols, o.X.Data.Bits, o.X.Data.Endian) {
+					markPart(sign, name, part)
+				} else if UnsignedMono(img, a, o.Cols, o.X.Data.Bits, o.X.Data.Endian) {
+					markPart(plain, name, part)
+				}
 			}
 			continue
 		}
@@ -228,6 +242,9 @@ func BuildStorage(dir string) ([]byte, error) {
 			base = Cell{}
 		}
 		base.Bits, base.Signed = st.Bits, st.Signed
+		for p := range plain[n] {
+			delete(sign[n], p)
+		}
 		for p := range sign[n] {
 			if c, ok := cells[p]; ok {
 				c.XSigned = true
@@ -302,27 +319,28 @@ func majority(cells map[string]Cell, key func(Cell) Cell) (Cell, bool) {
 	return best, !tie
 }
 
-// xSignedOnly reports an image X axis whose points are monotonic only
-// when read signed. A big-endian word is the import's byte order, not a sign.
-func xSignedOnly(img []byte, n int, addr string, bits int, endian, source string) bool {
-	if source != "image" {
-		return false
+func markPart(dst map[string]map[string]bool, name, part string) {
+	if dst[name] == nil {
+		dst[name] = map[string]bool{}
 	}
-	a, ok := parseAddr(addr)
-	if !ok {
-		return false
-	}
-	return SignedOnly(img, a, n, bits, endian)
+	dst[name][part] = true
 }
 
-// SignedOnly reports an image axis whose points are monotonic only when
-// read signed. A big-endian word is the import's byte order, not a sign.
-// An axis whose unsigned points already rise is false.
+func axisOK(n, bits int, endian string) bool {
+	return endian != "big" && bits >= 8 && n >= 2
+}
+
+// UnsignedMono reports an image axis whose unsigned points already rise.
+// A big-endian word is the import's byte order, not a sign.
+// 8-bit Grad C raw*3/4-48 can still be signed when only the signed points rise.
+func UnsignedMono(img []byte, addr, n, bits int, endian string) bool {
+	return axisOK(n, bits, endian) && monotonic(series(img, addr, n, bits, false))
+}
+
+// SignedOnly reports an image axis whose points rise only when read signed.
+// UnsignedMono is false in that case. PVDNKH X on 06A906032HS is signed; NLLM X is unsigned.
 func SignedOnly(img []byte, addr, n, bits int, endian string) bool {
-	if endian == "big" || bits < 8 || n < 2 {
-		return false
-	}
-	return monotonic(series(img, addr, n, bits, true)) && !monotonic(series(img, addr, n, bits, false))
+	return axisOK(n, bits, endian) && monotonic(series(img, addr, n, bits, true)) && !monotonic(series(img, addr, n, bits, false))
 }
 
 func parseAddr(s string) (int, bool) {

@@ -1,11 +1,16 @@
-# Cell width, sign, and shape, from the DAMOS and A2L defs. Names that
-# share a cell are one row. A row with parts is the cell those part numbers
-# use instead. rows and cols are left out for a scalar. unsized is a width
-# whose shape the defs disagree on. ordinal axes are an index, not an image
-# table. xsigned is an X axis that is monotonic only when read signed. A name
-# that is mostly an 8-bit unsigned scalar has no base row. A scalar whose
-# width is the codeword rule has no base row either. CDT is 16-bit, so
-# CDTANKL, already 8-bit, is listed.
+# Cell width, sign, and shape, from the DAMOS and A2L defs.
+# Names that share a cell are one row.
+# A row with parts is the cell those part numbers use instead.
+# rows and cols are left out for a scalar.
+# unsized is a width whose shape the defs disagree on.
+# ordinal axes are an index, not an image table.
+# xsigned is an X axis that is monotonic only when read signed.
+# 8-bit Grad C raw*3/4-48 is not always unsigned.
+# - NLLM X is unsigned.
+# - PVDNKH X on 06A906032HS is signed.
+# A name that is mostly an 8-bit unsigned scalar has no base row.
+# A scalar whose width is the codeword rule has no base row either.
+# CDT is 16-bit, so CDTANKL, already 8-bit, is listed.
 - {bits: 8, names: [CDTABKOM, CDTANKL, CDTES, CDTESK, CDTKPV]}
 - {bits: 8, rows: 1, cols: 2, names: [
     BSLDML.0, FDKHAS, FKFPEDV, FKSU.0, FKSU.1, FNWTLM, KLFAFEO, KLFIFEO, KLTTOIEZ, KLTTUIEZ,
@@ -1386,7 +1391,6 @@
 - {bits: 8, rows: 16, cols: 12, ordinal: true, parts: [06A906032HF], names: [KFLF]}
 - {bits: 8, rows: 16, cols: 16, parts: [4B0906018CM], names: [KFDYMNT]}
 - {bits: 8, rows: 16, cols: 16, parts: [8D0907558E], names: [KFLF]}
-- {bits: 8, xsigned: true, rows: 1, cols: 6, parts: [4D1907558], names: [NLLM]}
 - {bits: 8, signed: true, parts: [07K906032AA, 07K906032BQ], names: [DNDLLRO]}
 - {bits: 8, signed: true, parts: [07K906032AA, 07K906032BQ, 4B0906018CM, 4Z7907551R], names: [
     MDSLPE]}

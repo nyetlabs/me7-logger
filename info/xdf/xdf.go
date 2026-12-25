@@ -298,8 +298,10 @@ func keptBits(a record.Axis) int {
 
 func odd(a model.Addr, d model.Data) bool { return a%2 == 1 && d.Bits >= 16 && !d.Float }
 
-// signAxes sets Signed on an image axis whose points rise only when read
-// signed. An axis whose unsigned points already rise is left unsigned.
+// signAxes sets Signed on an image axis whose points rise only when read signed.
+// UnsignedMono clears Signed.
+// 8-bit Grad C raw*3/4-48 uses both forms.
+// NLLM X is unsigned. PVDNKH X on 06A906032HS is signed.
 func signAxes(m *model.Model, image []byte) {
 	for _, o := range m.Objects {
 		signAxis(image, o.X, o.Cols)
@@ -309,6 +311,10 @@ func signAxes(m *model.Model, image []byte) {
 
 func signAxis(img []byte, a *model.Axis, n int) {
 	if a == nil || a.Source != "image" || a.Address == nil || a.Data == nil {
+		return
+	}
+	if config.UnsignedMono(img, int(*a.Address), n, a.Data.Bits, a.Data.Endian) {
+		a.Data.Signed = false
 		return
 	}
 	if config.SignedOnly(img, int(*a.Address), n, a.Data.Bits, a.Data.Endian) {
