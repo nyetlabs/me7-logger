@@ -227,6 +227,33 @@ func TestPackedKeepsStoredUnits(t *testing.T) {
 	}
 }
 
+func TestGradePackedLintOverlap(t *testing.T) {
+	img := make([]byte, 0x200)
+	copy(img[0x100:], "40/1/ME7.1/5/6005.01//22m/DstC2o/011200/")
+	same := packedModel(t, "handmade",
+		&model.Object{ID: "KFZW", Shape: "value", Address: 0x20, Cols: 1, Rows: 1, Data: model.Data{Bits: 8}},
+		&model.Object{ID: "KFZW 16", Shape: "value", Address: 0x20, Cols: 1, Rows: 1, Data: model.Data{Bits: 8}},
+	)
+	got, err := GradePacked("../../testdata/parity", []Packed{{Stem: "img", Img: img, Def: same}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got[0].ConcernGrade() != "0/2" || !strings.Contains(got[0].ConcernTitle(), "same span: KFZW, KFZW 16") {
+		t.Fatalf("same span %s %q", got[0].ConcernGrade(), got[0].ConcernTitle())
+	}
+	part := packedModel(t, "handmade",
+		&model.Object{ID: "SNS04ZUSB", Shape: "value", Address: 0x20, Cols: 1, Rows: 1, Data: model.Data{Bits: 16, Endian: "big"}},
+		&model.Object{ID: "KFZW", Shape: "value", Address: 0x21, Cols: 1, Rows: 1, Data: model.Data{Bits: 8}},
+	)
+	got, err = GradePacked("../../testdata/parity", []Packed{{Stem: "img", Img: img, Def: part}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got[0].ConcernGrade() != "2/2" || !strings.Contains(got[0].ConcernTitle(), "MP02:") {
+		t.Fatalf("partial %s %q", got[0].ConcernGrade(), got[0].ConcernTitle())
+	}
+}
+
 func TestGradePackedConcernTitleGroupsByIssue(t *testing.T) {
 	def := packedModel(t, "handmade",
 		&model.Object{ID: "KRKTE", Shape: "value", Address: 0, Data: model.Data{Bits: 8}},

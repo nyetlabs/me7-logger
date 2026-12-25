@@ -75,9 +75,12 @@ or upload. Columns: status, tier, delta, confidence.
 - Concerns: tuner maps in the published definition whose body is unreadable
   or all zeros while a peer body is not, whose stored shape disagrees with
   `config/storage.yaml`, whose x or y axis is missing, whose cell or axis
-  has no scale, or whose peer shape cannot be compared. The download page
-  prints `x/y`: maps with a problem other than shape, then every concerned
-  map. The hover lists those maps, grouped by issue, with shape last.
+  has no scale, or whose peer shape cannot be compared, plus every map named
+  by a remaining xdfkit lint finding. The download page prints `x/y`: maps
+  with a problem other than shape or a same-span alias, then every concerned
+  map. A remaining same-span pair stays in the hover and does not raise `x`. A
+  partial overlap does. The hover lists those maps, grouped by issue, with shape
+  last, then the lint lines grouped by rule.
 - Under a named row: the origin's notes (handmade `short`, `disagrees`, and
   `added`; detected `drop`, `move`, and `added`), open, block, and confidence
   (maps under 95%).

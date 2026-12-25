@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"go.nyet.org/xdfkit/canon"
+	"go.nyet.org/xdfkit/lint"
 	"go.nyet.org/xdfkit/model"
 
 	"go.nyet.org/me7-logger/config"
@@ -26,8 +27,9 @@ type Packed struct {
 // A one-cell constant counts without an axis. A second copy of the same
 // name still counts. The star uses the definition's origin.
 // Confidence reads those bodies from the image. Concerns counts tuner maps
-// in the definition that have a locator, shape, or scale problem. The
-// grade is x/y: maps with a non-shape problem, then that total. A stem
+// in the definition that have a locator, shape, or scale problem, plus
+// maps named by a remaining lint finding. The grade is x/y: maps with a
+// problem other than shape or a same-span alias, then that total. A stem
 // with no definition is left out.
 func GradePacked(dir string, packed []Packed) ([]Image, error) {
 	blocks, err := loadBlocks()
@@ -122,12 +124,65 @@ func GradePacked(dir string, packed []Packed) ([]Image, error) {
 		out[i].Confidence, byName = scoreConfidence(confTuner, publishedDims(h.maps, lists.dims), h.img, partOf(h.stem), h.maps, nil, peers, h.prov != nil && h.prov.Verified)
 		out[i].ConfByName = byName
 		out[i].concerns = listConcerns(h.model, h.img, partOf(h.stem), lists.tuner, byName, peers)
-		out[i].Concerns = len(out[i].concerns)
+		if err := out[i].AddLint(h.model, h.img); err != nil {
+			return nil, fmt.Errorf("%s: %w", h.stem, err)
+		}
 	}
 	return out, nil
 }
 
-// ConcernGrade is x/y: maps with a non-shape concern, then every concerned map.
+// AddLint adds each remaining lint finding to the maps it names.
+// A same-span pair stays in the hover and does not raise the hard count.
+// An image with no Bosch family is left unchanged.
+func (im *Image) AddLint(pack model.Model, img []byte) error {
+	if _, _, err := lint.Family(img); err != nil {
+		im.Concerns = len(im.concerns)
+		return nil
+	}
+	f, err := pack.KP(nil)
+	if err != nil {
+		return err
+	}
+	r, err := lint.Lint(f, img, lint.Options{})
+	if err != nil {
+		return err
+	}
+	at := map[string]int{}
+	for i, c := range im.concerns {
+		at[c.name] = i
+	}
+	for _, fd := range r.Findings {
+		issue := fd.Rule
+		if fd.Rule == "MP02" && strings.Contains(fd.Message, "same span") {
+			issue = "same span"
+		}
+		for _, ref := range fd.Maps {
+			name := ref.Key
+			if name == "" {
+				name = ref.ID
+			}
+			if name == "" {
+				name = ref.Name
+			}
+			if name == "" {
+				continue
+			}
+			i, ok := at[name]
+			if !ok {
+				i = len(im.concerns)
+				at[name] = i
+				im.concerns = append(im.concerns, mapConcern{name: name})
+			}
+			if !slices.Contains(im.concerns[i].issues, issue) {
+				im.concerns[i].issues = append(im.concerns[i].issues, issue)
+			}
+		}
+	}
+	im.Concerns = len(im.concerns)
+	return nil
+}
+
+// ConcernGrade is x/y: maps with a concern other than shape or a same-span alias, then every concerned map.
 func (im Image) ConcernGrade() string {
 	return fmt.Sprintf("%d/%d", hardConcerns(im.concerns), im.Concerns)
 }
@@ -136,13 +191,25 @@ func hardConcerns(cs []mapConcern) int {
 	n := 0
 	for _, c := range cs {
 		for _, issue := range c.issues {
-			if issue != "shape" {
+			if issue != "shape" && issue != "same span" {
 				n++
 				break
 			}
 		}
 	}
 	return n
+}
+
+// HasLint reports whether a remaining lint finding named a map.
+func (im Image) HasLint() bool {
+	for _, c := range im.concerns {
+		for _, issue := range c.issues {
+			if issue == "same span" || lint.Known(issue) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // ConcernTitle is the hover text: maps grouped by issue.
@@ -162,6 +229,20 @@ func (im Image) ConcernTitle() string {
 		if len(names) == 0 {
 			continue
 		}
+		sort.Strings(names)
+		lines = append(lines, issue+": "+strings.Join(names, ", "))
+		delete(byIssue, issue)
+	}
+	var rest []string
+	for issue := range byIssue {
+		rest = append(rest, issue)
+	}
+	sort.Strings(rest)
+	if i := slices.Index(rest, "same span"); i > 0 {
+		rest = append([]string{"same span"}, append(rest[:i], rest[i+1:]...)...)
+	}
+	for _, issue := range rest {
+		names := byIssue[issue]
 		sort.Strings(names)
 		lines = append(lines, issue+": "+strings.Join(names, ", "))
 	}

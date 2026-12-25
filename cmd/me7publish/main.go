@@ -29,6 +29,8 @@ func main() {
 		switch args[0] {
 		case "stage":
 			err = cmdStage(args[1:])
+		case "lint":
+			err = cmdLint(args[1:])
 		case "help":
 			usage()
 		default:
@@ -50,11 +52,15 @@ func usage() {
 
 Usage:
   me7publish stage [flags]
+  me7publish lint [NAME...]
   me7publish -v, --version
 
 stage builds one IMAGE-DATE.zip per corpus definition into --stage, and
 writes vehicles.json for the download page. Source comes from each
-definition's provenance. Stage and concerns are - outside the locate set, and for DAMOS. See publish/README.md.
+definition's provenance. Stage is - outside the locate set, and for DAMOS.
+Concerns stay - there unless a lint finding remains. lint prints each
+published definition's findings and does not fail on findings.
+See publish/README.md.
 
 `, version)
 }

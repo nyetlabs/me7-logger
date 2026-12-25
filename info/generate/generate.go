@@ -712,6 +712,9 @@ func mergeMaps(img []byte, dpp [4]uint16, maps []record.Map, hits []opcode.MapHi
 			} else {
 				maps[i].Name = h.Name
 				maps[i].Pattern = h.Pattern
+				if h.Bits != 0 {
+					maps[i].Bits = h.Bits
+				}
 			}
 			continue
 		}

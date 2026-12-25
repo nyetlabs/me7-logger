@@ -38,7 +38,7 @@ function hasConcerns(string $grade): bool {
 	return $p !== null && $p[0] > 0;
 }
 
-const concernKinds = 'an unreadable body, a zero body when a peer is not zero, a shape that disagrees with storage, a missing axis, no scale, or a peer shape that cannot be compared';
+const concernKinds = 'an unreadable body, a zero body when a peer is not zero, a shape that disagrees with storage, a missing axis, no scale, a peer shape that cannot be compared, or a remaining lint finding';
 
 // concernTitle is the hover text for one Concerns cell.
 function concernTitle(string $grade, string $tip): string {
@@ -355,9 +355,9 @@ $cols = [
 </ul>
 <h2>Concerns</h2>
 <ul>
-<li><code>x/y</code>: <code>x</code> is tuner maps in the zip with a problem other than shape, <code>y</code> is every tuner map with <?= htmlspecialchars(concernKinds) ?>. Shown for <code>detected</code>, <code>matched</code>, <code>handmade</code>, and <code>verified</code> in the locate set.</li>
-<li><code>-</code> outside that set, and for <code>DAMOS</code>.</li>
-<li><code>x</code> above 0 is marked. Hover the count for the maps, grouped by issue, with shape last. Open those maps in the zip and check them against the image before writing. The map comment names an unreadable body, a zero body when a peer is not zero, a missing axis, or a missing scale.</li>
+<li><code>x/y</code>: <code>x</code> is maps in the zip with a problem other than shape or a same-span alias, <code>y</code> is every tuner map with <?= htmlspecialchars(concernKinds) ?>, plus every map a remaining lint finding names. Shown for <code>detected</code>, <code>matched</code>, <code>handmade</code>, and <code>verified</code> in the locate set.</li>
+<li><code>-</code> outside that set, and for <code>DAMOS</code>, unless a lint finding remains.</li>
+<li><code>x</code> above 0 is marked. Hover the count for the maps, grouped by issue, with shape last, then the lint lines grouped by rule. A remaining same-span pair is listed as <code>same span</code> and does not raise <code>x</code>. Open those maps in the zip and check them against the image before writing. The map comment names an unreadable body, a zero body when a peer is not zero, a missing axis, or a missing scale.</li>
 </ul>
 <h2>Inside a zip</h2>
 <ul>

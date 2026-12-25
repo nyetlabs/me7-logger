@@ -27,8 +27,9 @@ index.php, and writes vehicles.json. DATE is YYYYMMDD from the last
 non-chore(schema) commit of the definition (and categories.json for ME7),
 else the file mtime. KP, CSV, and XDF come from xdfkit. Source is each
 definition's provenance. Stage is the published definition's tuner tier.
-Concerns is the count of tuner maps with a locator, shape, or scale problem.
-Both are - outside the locate set, and for DAMOS.
+Concerns is the count of tuner maps with a locator, shape, or scale problem,
+plus maps named by a remaining lint finding. Stage is - outside the locate
+set, and for DAMOS. Concerns stay - there unless a lint finding remains.
 `
 
 func cmdStage(args []string) error {
@@ -342,6 +343,46 @@ func zipFresh(zipPath, src, img, xdfkit, cats string, tuner bool) bool {
 	return !tuner || !newer(cats)
 }
 
+const lintHelp = `
+Prints xdfkit lint findings for every corpus definition, or for the named
+stems. A finding does not fail the command. A lint error does.
+`
+
+func cmdLint(args []string) error {
+	fs := cli.NewFlagSet("me7publish", "lint", "[NAME...]", lintHelp)
+	root, err := ecucorpus.ModuleRoot()
+	if err != nil {
+		return err
+	}
+	corpusFlag := fs.String("corpus", "", "ecu-corpus checkout `<dir>` (default CORPUS, else ../ecu-corpus, else ecu-corpus/)")
+	xdfkitFlag := fs.String("xdfkit", "", "xdfkit `<binary>` (default ../xdfkit/build/xdfkit, else PATH)")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	c, err := ecucorpus.Load(corpusDir(root, *corpusFlag))
+	if err != nil {
+		return err
+	}
+	xdfkit, err := findXdfkit(*xdfkitFlag, root)
+	if err != nil {
+		return err
+	}
+	names := c.WithDefs()
+	if fs.NArg() > 0 {
+		names = fs.Args()
+	}
+	for _, name := range names {
+		img, err := c.Path(name)
+		if err != nil {
+			return err
+		}
+		if err := runLint(xdfkit, img, c.Def(name), name); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func runLint(xdfkit, img, def, name string) error {
 	cmd := exec.Command(xdfkit, "lint", "-i", img, def)
 	out, err := cmd.CombinedOutput()
@@ -360,31 +401,45 @@ func runLint(xdfkit, img, def, name string) error {
 		return fmt.Errorf("xdfkit lint: exit %d\n%s", st, strings.TrimSuffix(string(out), "\n"))
 	}
 	if s := lintSummary(name, string(out)); s != "" {
-		fmt.Println(s)
+		fmt.Print(s)
 	}
 	return nil
 }
 
-var lintRule = regexp.MustCompile(`^([A-Z]{2}[0-9]{2})@`)
+var lintRule = regexp.MustCompile(`^(([A-Z]{2}[0-9]{2})@\S+)`)
 
 func lintSummary(name, out string) string {
 	counts := map[string]int{}
-	n := 0
+	var lines []string
 	for _, line := range strings.Split(out, "\n") {
 		m := lintRule.FindStringSubmatch(line)
 		if m == nil {
 			continue
 		}
-		counts[m[1]]++
-		n++
+		counts[m[2]]++
+		maps := line
+		if i := strings.LastIndex(line, "; "); i >= 0 {
+			maps = line[i+2:]
+		}
+		lines = append(lines, "  "+m[2]+" "+m[1]+" "+maps)
 	}
-	if n == 0 {
+	if len(lines) == 0 {
 		return ""
 	}
+	var rules []string
+	for r := range counts {
+		rules = append(rules, r)
+	}
+	sort.Strings(rules)
 	var b strings.Builder
 	fmt.Fprintf(&b, "lint %s:", name)
-	for r, c := range counts {
-		fmt.Fprintf(&b, " %s=%d", r, c)
+	for _, r := range rules {
+		fmt.Fprintf(&b, " %s=%d", r, counts[r])
+	}
+	b.WriteByte('\n')
+	for _, line := range lines {
+		b.WriteString(line)
+		b.WriteByte('\n')
 	}
 	return b.String()
 }
@@ -464,6 +519,7 @@ func pruneZips(stageDir string, keep map[string]bool) error {
 
 type grade struct {
 	stage, conf, source, tip string
+	lint                     bool
 }
 
 func loadGrades(data string, c *ecucorpus.Corpus) (map[string]grade, error) {
@@ -506,7 +562,40 @@ func loadGrades(data string, c *ecucorpus.Corpus) (map[string]grade, error) {
 			conf:   im.ConcernGrade(),
 			source: parity.SourceClass(im.Provenance),
 			tip:    im.ConcernTitle(),
+			lint:   im.HasLint(),
 		}
+	}
+	for _, stem := range c.WithDefs() {
+		if _, ok := out[stem]; ok {
+			continue
+		}
+		def, err := os.ReadFile(c.Def(stem))
+		if err != nil {
+			return nil, err
+		}
+		imgPath, err := c.Path(stem)
+		if err != nil {
+			return nil, err
+		}
+		img, err := os.ReadFile(imgPath)
+		if err != nil {
+			return nil, err
+		}
+		var pack model.Model
+		if err := canon.Unmarshal(def, &pack); err != nil {
+			return nil, fmt.Errorf("%s: %w", stem, err)
+		}
+		if err := pack.Check(); err != nil {
+			return nil, fmt.Errorf("%s: %w", stem, err)
+		}
+		var im parity.Image
+		if err := im.AddLint(pack, img); err != nil {
+			return nil, fmt.Errorf("%s: %w", stem, err)
+		}
+		if im.Concerns == 0 {
+			continue
+		}
+		out[stem] = grade{conf: im.ConcernGrade(), tip: im.ConcernTitle(), lint: im.HasLint(), source: parity.SourceClass(pack.Provenance)}
 	}
 	return out, nil
 }
@@ -522,16 +611,21 @@ func writeVehiclesJSON(path string, c *ecucorpus.Corpus, vehicles map[string]veh
 			continue
 		}
 		g, scored := grades[name]
+		if g.stage == "" {
+			g.stage = "-"
+		}
 		// Source is always the definition's provenance, including images
-		// me7info cannot score. Stage and concerns are published-definition
-		// grades. "-" outside the locate set, and for DAMOS (canonical).
+		// me7info cannot score. Stage is - outside the locate set, and for
+		// DAMOS. Concerns stay - there unless a lint finding remains.
 		if p, err := readProvenance(c.Def(name)); err == nil && p != nil {
 			g.source = parity.SourceClass(p)
 		}
 		if !scored || g.source == "DAMOS" {
 			g.stage = "-"
-			g.conf = "-"
-			g.tip = ""
+			if !g.lint {
+				g.conf = "-"
+				g.tip = ""
+			}
 		}
 		joined[name] = []string{fam, v.Engine, v.Code, v.Vehicle, v.Year, v.Gearbox, v.Market, g.stage, g.conf, g.source, g.tip}
 	}

@@ -27,12 +27,15 @@ date.
   `detected`; see [docs/parity.md](../docs/parity.md)). Includes images me7info
   cannot score.
 - Stage (parity set only): published-definition tuner tier 1, 2, 3-, 3, 3+
-  (open D is `-`). Outside that set, and for `DAMOS`, stage and concerns are `-`.
-- Concerns: `x/y`. `x` is tuner maps in the zip with a problem other than
-  shape. `y` is every tuner map with an unreadable body, a zero body when a
+  (open D is `-`). Outside that set, and for `DAMOS`, stage is `-`.
+- Concerns: `x/y`. `x` is maps with a problem other than shape or a same-span
+  alias. `y` is every tuner map with an unreadable body, a zero body when a
   peer is not zero, a shape that disagrees with storage, a missing axis, no
-  scale, or a peer shape that cannot be compared. `x` above 0 is marked.
-  Hover lists those maps, grouped by issue, with shape last.
+  scale, or a peer shape that cannot be compared, plus every map named by a
+  remaining lint finding. A remaining same-span pair stays in the hover and
+  does not raise `x`. A partial overlap does. `x` above 0 is marked. Hover lists those
+  maps, grouped by issue, then the lint lines grouped by rule. Outside the
+  locate set, and for `DAMOS`, concerns are `-` unless a lint finding remains.
 - `make stage` fails when a published image has no vehicle row.
 - KP, CSV, and XDF come from the JSON. Corrections go into the JSON, never the zip.
 - Apache serves the page instead of a directory listing. `.htaccess` rewrites a
