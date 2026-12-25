@@ -150,6 +150,26 @@ func TestScoreTunerAxisMatchesReference(t *testing.T) {
 	}
 }
 
+func TestOneCellListedCurve(t *testing.T) {
+	dims, want := map[string]int{"LDRQ0DY": 1}, []string{"LDRQ0DY"}
+	check := func(maps []record.Map, hit, axes int) {
+		t.Helper()
+		if got := scoreTuner(want, dims, maps, nil); got.Hit != hit {
+			t.Fatalf("hit %s", got)
+		}
+		_, a := tunerScore(want, dims, maps, nil)
+		if a.Hit != axes || a.Total != axes {
+			t.Fatalf("axes %s", a)
+		}
+	}
+	check([]record.Map{{Name: "LDRQ0DY", Addr: 0x10, Rows: 1, Cols: 1, Bits: 16, Unit: "%/100hPa"}}, 1, 0)
+	check([]record.Map{{Name: "LDRQ0DY", Addr: 0x10, Bits: 16, Unit: "%/100hPa"}}, 0, 0)
+	curve := []record.Map{{Name: "LDRQ0DY", Addr: 0x10, Rows: 1, Cols: 16, Bits: 16, Unit: "%/100hPa"}}
+	check(curve, 0, 0)
+	curve[0].X = &record.Axis{Addr: 0x20, Count: 16, Bits: 8, Unit: "Upm"}
+	check(curve, 1, 1)
+}
+
 func TestReferenceHitPad(t *testing.T) {
 	row := refRow{name: "LAMFA", addr: 0x2B, axes: map[string]axisSig{
 		"x": {id: "x", addr: 0x1F, count: 6, bits: 16},

@@ -429,8 +429,9 @@ func tunerMaps(want []string, dims map[string]int, maps []record.Map, rows []ref
 }
 
 // detected is a tuner hit: one address, each listed axis set, and each
-// image axis ordered. A scalar needs only the address. A turned or
-// missing axis is a miss, the same as a locator miss.
+// image axis ordered. A scalar needs only the address. A one-cell body
+// of a listed curve also needs only the address. A turned or missing
+// axis is a miss, the same as a locator miss.
 func detected(m record.Map, dims map[string]int, name string, img []byte) bool {
 	c, known := dims[name]
 	if known && c == 0 {

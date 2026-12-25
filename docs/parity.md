@@ -40,6 +40,7 @@ lists scored maps under 95% under confidence, and lists xdfkit lint findings
 
 - One address. A second address is a miss.
 - A curve or map hits only when each listed axis is set and each image axis is monotonic. On a staged definition an ordinal axis counts and an unknown one does not. A turned axis or a missing listed axis is a miss.
+- A listed curve also hits as a one-cell scalar when that is the located body. The address is enough. A curve with no X still misses.
 - On a DAMOS or A2L definition, a name that definition contains has to sit on one of its rows.
 - `config/sets.yaml` groups forms of one map. An `any` set is one name (one form located, or every form absent). A `both` set is the plain name, or every later form when the plain name is absent.
 - A tier is complete when every name hits or is listed in `names/absent.yaml`, including a `turbo` name on a block that is not turbo. A tier hit also needs a unit or an agreed conversion on the cell and each image axis. A `turbo` name listed absent still misses in the maps percent. Generate miss alone is not evidence (see that file's header). Keys under `absent:` that start with `.` are YAML anchors only; `also:` appends shared lists onto blocks.

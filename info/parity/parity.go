@@ -660,6 +660,7 @@ func run(dir string, images []string, defOf func(string) string, gen imageGen) (
 		img        []byte
 		maps       []record.Map
 		oracle     []refRow
+		dims       map[string]int
 	}
 	var held []kept
 	for _, path := range images {
@@ -699,23 +700,24 @@ func run(dir string, images []string, defOf func(string) string, gen imageGen) (
 		if len(tuner) > 0 {
 			blk := block[LayoutID(img)]
 			want := lists.forBlock(blk)
-			scored := tunerMaps(want, axes, maps, oracle, img)
+			dims := publishedDims(maps, axes)
+			scored := tunerMaps(want, dims, maps, oracle, img)
 			if kind == handmadeXDF {
 				rep.Disagree = append(rep.Disagree, disagreements(base, want, scored, xrows)...)
 			}
 			gone := absent[blk]
-			tier := nameGrade(ntier, lists.byBlock[blk], lists.any, tierHit(scored, axes, gone, img))
+			tier := nameGrade(ntier, lists.byBlock[blk], lists.any, tierHit(scored, dims, gone, img))
 			rep.Tuner = append(rep.Tuner, Image{
 				Name: base, Fraction: countScored(tuner, scored),
 				Block:      countScored(lists.byBlock[blk], scored),
 				Tier:       tier,
 				NoDef:      noDef(tier, prov),
 				Provenance: prov,
-				Axis:       scoreAxes(scored, axes),
-				Open:       openNames(tuner, ntier, scored, gone, lists.any, axes, img),
-				BlockOpen:  openNames(lists.byBlock[blk], nil, scored, gone, lists.any, axes, img),
+				Axis:       scoreAxes(scored, dims),
+				Open:       openNames(tuner, ntier, scored, gone, lists.any, dims, img),
+				BlockOpen:  openNames(lists.byBlock[blk], nil, scored, gone, lists.any, dims, img),
 			})
-			held = append(held, kept{base: base, stem: stem, img: img, maps: maps, oracle: oracle})
+			held = append(held, kept{base: base, stem: stem, img: img, maps: maps, oracle: oracle, dims: dims})
 		}
 		if kind != "" {
 			h, n := matchMaps(locatedMaps(maps), xmaps)
@@ -755,12 +757,12 @@ func run(dir string, images []string, defOf func(string) string, gen imageGen) (
 					continue
 				}
 				peers = append(peers, binBody{
-					stem: stem, part: partOf(stem), img: o.img, scored: tunerMaps(tuner, axes, o.maps, o.oracle, o.img),
+					stem: stem, part: partOf(stem), img: o.img, scored: tunerMaps(tuner, o.dims, o.maps, o.oracle, o.img),
 				})
 			}
 			var byName map[string]Conf
 			p := rep.Tuner[i].Provenance
-			rep.Tuner[i].Confidence, byName = scoreConfidence(confTuner, axes, h.img, partOf(h.stem), h.maps, h.oracle, peers, p != nil && p.Verified)
+			rep.Tuner[i].Confidence, byName = scoreConfidence(confTuner, h.dims, h.img, partOf(h.stem), h.maps, h.oracle, peers, p != nil && p.Verified)
 			rep.Tuner[i].ConfByName = byName
 		}
 	}
@@ -1670,11 +1672,13 @@ func ramAddrs(items []record.Item) map[string]map[uint32]struct{} {
 
 // tunerScore is the tuner names and, beside them, the axes of the maps that
 // scored. A name counts at one address with each listed axis. An axis count
-// of 0 is a scalar, so the address is enough. A second address is a miss.
+// of 0 is a scalar, so the address is enough. A one-cell body of a listed
+// curve also counts without an axis. A second address is a miss.
 // When the XDF names that row, the body address has to match. dims is how
 // many axes that table has: 1 is the column, 2 is the column and the row.
 // The address file is a separate score.
 func tunerScore(want []string, dims map[string]int, maps []record.Map, rows []refRow) (names, axes Fraction) {
+	dims = publishedDims(maps, dims)
 	scored := tunerMaps(want, dims, maps, rows, nil)
 	return countScored(want, scored), scoreAxes(scored, dims)
 }

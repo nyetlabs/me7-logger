@@ -61,6 +61,7 @@ func GradePacked(dir string, packed []Packed) ([]Image, error) {
 		img   []byte
 		maps  []record.Map
 		model model.Model
+		dims  map[string]int
 	}
 	var rows []held
 	for _, p := range packed {
@@ -74,7 +75,7 @@ func GradePacked(dir string, packed []Packed) ([]Image, error) {
 		// A published file may store two copies of one name. Either copy
 		// is the map the zip contains, so the grade keeps one.
 		maps = uniqueStored(maps, lists.dims)
-		rows = append(rows, held{stem: p.Stem, prov: prov, img: p.Img, maps: maps, model: pack})
+		rows = append(rows, held{stem: p.Stem, prov: prov, img: p.Img, maps: maps, model: pack, dims: publishedDims(maps, lists.dims)})
 	}
 	slices.SortFunc(rows, func(a, b held) int { return strings.Compare(a.stem, b.stem) })
 	out := make([]Image, len(rows))
@@ -82,16 +83,15 @@ func GradePacked(dir string, packed []Packed) ([]Image, error) {
 	for i, h := range rows {
 		byStem[h.stem] = h
 		blk := block[LayoutID(h.img)]
-		dims := publishedDims(h.maps, lists.dims)
-		scored := tunerMaps(lists.forBlock(blk), dims, h.maps, nil, h.img)
+		scored := tunerMaps(lists.forBlock(blk), h.dims, h.maps, nil, h.img)
 		gone := absent[blk]
-		tier := nameGrade(lists.tier, lists.byBlock[blk], lists.any, tierHit(scored, dims, gone, h.img))
+		tier := nameGrade(lists.tier, lists.byBlock[blk], lists.any, tierHit(scored, h.dims, gone, h.img))
 		out[i] = Image{
 			Name:       h.stem + ".bin",
 			Tier:       tier,
 			NoDef:      noDef(tier, h.prov),
 			Provenance: h.prov,
-			Axis:       scoreAxes(scored, lists.dims),
+			Axis:       scoreAxes(scored, h.dims),
 			Block:      countScored(lists.byBlock[blk], scored),
 		}
 	}
@@ -117,11 +117,11 @@ func GradePacked(dir string, packed []Packed) ([]Image, error) {
 				continue
 			}
 			peers = append(peers, binBody{
-				stem: stem, part: partOf(stem), img: o.img, scored: tunerMaps(lists.tuner, lists.dims, o.maps, nil, o.img),
+				stem: stem, part: partOf(stem), img: o.img, scored: tunerMaps(lists.tuner, o.dims, o.maps, nil, o.img),
 			})
 		}
 		var byName map[string]Conf
-		out[i].Confidence, byName = scoreConfidence(confTuner, publishedDims(h.maps, lists.dims), h.img, partOf(h.stem), h.maps, nil, peers, h.prov != nil && h.prov.Verified)
+		out[i].Confidence, byName = scoreConfidence(confTuner, h.dims, h.img, partOf(h.stem), h.maps, nil, peers, h.prov != nil && h.prov.Verified)
 		out[i].ConfByName = byName
 		out[i].concerns = listConcerns(h.model, h.img, partOf(h.stem), lists.tuner, byName, peers)
 		if err := out[i].AddLint(h.model, h.img); err != nil {
@@ -456,15 +456,14 @@ func uniqueStored(maps []record.Map, dims map[string]int) []record.Map {
 	return out
 }
 
-// publishedDims lets a name count when its axis is not an image address:
-// a one-cell constant, or a map with an ordinal axis.
+// publishedDims lets a listed curve count as a one-cell scalar.
 func publishedDims(maps []record.Map, dims map[string]int) map[string]int {
 	out := make(map[string]int, len(dims))
 	for k, v := range dims {
 		out[k] = v
 	}
 	for _, m := range maps {
-		if _, ok := out[m.Name]; ok && !mapAxis(m) && storedHit(m, 1) {
+		if _, ok := out[m.Name]; ok && !mapAxis(m) && m.Cols == 1 && m.Rows <= 1 {
 			out[m.Name] = 0
 		}
 	}
