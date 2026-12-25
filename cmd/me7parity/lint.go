@@ -122,9 +122,9 @@ func mapKey(f lint.Finding) string {
 }
 
 // holdLint lints the model --submit would store. A missing image is no
-// finding. DS01 and DS03 are the block. Other findings are the text. Nothing
-// in a finding is applied.
-func holdLint(c *ecucorpus.Corpus, name string, m *model.Model) (block, text string, err error) {
+// finding. DS01 and DS03 are the block. A handmade merge also holds on MP02.
+// Other findings are the text. Nothing in a finding is applied.
+func holdLint(c *ecucorpus.Corpus, name string, m *model.Model, handmade bool) (block, text string, err error) {
 	if c == nil || m == nil || len(m.Objects) == 0 {
 		return "", "", nil
 	}
@@ -140,7 +140,7 @@ func holdLint(c *ecucorpus.Corpus, name string, m *model.Model) (block, text str
 	if err != nil {
 		return "", "", fmt.Errorf("%s: %w", name, err)
 	}
-	return lintStatus(findings), lintLines(true, name, findings), nil
+	return lintHold(findings, handmade), lintLines(true, name, findings), nil
 }
 
 func lintModel(m *model.Model, img []byte) ([]lint.Finding, error) {
@@ -155,25 +155,32 @@ func lintModel(m *model.Model, img []byte) ([]lint.Finding, error) {
 	return rep.Findings, nil
 }
 
-// lintStatus is "lint DS01", "lint DS03", or "lint DS01 DS03" when those
-// rules fired. Any other rule is empty.
-func lintStatus(findings []lint.Finding) string {
-	var ds01, ds03 bool
+// lintHold is "lint DS01", "lint DS03", or both when those rules fired.
+// A handmade merge also holds on MP02. Any other rule is empty.
+func lintHold(findings []lint.Finding, handmade bool) string {
+	var ds01, ds03, mp02 bool
 	for _, f := range findings {
 		switch f.Rule {
 		case "DS01":
 			ds01 = true
 		case "DS03":
 			ds03 = true
+		case "MP02":
+			mp02 = handmade
 		}
 	}
-	switch {
-	case ds01 && ds03:
-		return "lint DS01 DS03"
-	case ds01:
-		return "lint DS01"
-	case ds03:
-		return "lint DS03"
+	var parts []string
+	if ds01 {
+		parts = append(parts, "DS01")
 	}
-	return ""
+	if ds03 {
+		parts = append(parts, "DS03")
+	}
+	if mp02 {
+		parts = append(parts, "MP02")
+	}
+	if len(parts) == 0 {
+		return ""
+	}
+	return "lint " + strings.Join(parts, " ")
 }

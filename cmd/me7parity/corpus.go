@@ -290,7 +290,7 @@ func cmdCorpus(args []string) error {
 		}
 		noteCanonDisplay(&item, prev, &delta)
 		if item.merged != nil && (item.reason == "" || item.keepOrigin) {
-			block, text, err := holdLint(c, name, item.merged)
+			block, text, err := holdLint(c, name, item.merged, item.origin == "handmade")
 			if err != nil {
 				return err
 			}
@@ -327,7 +327,7 @@ func cmdCorpus(args []string) error {
 		extra = placeholderExtra{}
 	}
 	for i := range extra.items {
-		block, text, err := holdLint(c, extra.items[i].name, extra.items[i].merged)
+		block, text, err := holdLint(c, extra.items[i].name, extra.items[i].merged, extra.items[i].origin == "handmade")
 		if err != nil {
 			return err
 		}
@@ -884,6 +884,14 @@ func applyMoves(prev, located *model.Model, notes []coverNote) *model.Model {
 			if objKey(o) != n.key {
 				continue
 			}
+			moved := *o
+			moved.Address = n.have[0]
+			if src := byKey[n.key]; src != nil {
+				moved.Shape, moved.Rows, moved.Cols, moved.Data = src.Shape, src.Rows, src.Cols, src.Data
+			}
+			if overlapsOther(out.Objects, &moved, o) {
+				continue
+			}
 			o.Address = n.have[0]
 			if src := byKey[n.key]; src != nil {
 				o.Description = src.Description
@@ -896,13 +904,52 @@ func applyMoves(prev, located *model.Model, notes []coverNote) *model.Model {
 			continue
 		}
 		src := byKey[n.key]
-		if src == nil {
+		if src == nil || overlapsOther(out.Objects, src, nil) {
 			continue
 		}
 		c := *src
 		out.Objects = append(out.Objects, &c)
 	}
 	return out
+}
+
+// overlapsOther is true when o shares a data byte with another object.
+// Spans that only touch stay separate. A same-span alias is still a share.
+func overlapsOther(objs []*model.Object, o, skip *model.Object) bool {
+	start, end, ok := dataSpan(o)
+	if !ok {
+		return false
+	}
+	for _, other := range objs {
+		if other == nil || other == skip {
+			continue
+		}
+		os, oe, ok := dataSpan(other)
+		if ok && start < oe && os < end {
+			return true
+		}
+	}
+	return false
+}
+
+func dataSpan(o *model.Object) (start, end uint64, ok bool) {
+	if o == nil {
+		return 0, 0, false
+	}
+	bits := o.Data.Bits
+	if bits == 0 {
+		bits = 8
+	}
+	rows, cols := o.Rows, o.Cols
+	if rows < 1 {
+		rows = 1
+	}
+	if cols < 1 {
+		cols = 1
+	}
+	n := rows * cols * bits / 8
+	start = uint64(o.Address)
+	return start, start + uint64(n), true
 }
 
 // verifiedAdd appends located names the verified file does not have.
@@ -1157,7 +1204,11 @@ func relayout(out, located *model.Model) *model.Model {
 		if src == nil {
 			continue
 		}
-		o.Shape, o.Rows, o.Cols, o.Data = src.Shape, src.Rows, src.Cols, src.Data
+		shaped := *o
+		shaped.Shape, shaped.Rows, shaped.Cols, shaped.Data = src.Shape, src.Rows, src.Cols, src.Data
+		if objKey(o) != "ESKONF" || !overlapsOther(out.Objects, &shaped, o) {
+			o.Shape, o.Rows, o.Cols, o.Data = src.Shape, src.Rows, src.Cols, src.Data
+		}
 		o.X = takeAxis(o.X, src.X)
 		o.Y = takeAxis(o.Y, src.Y)
 		if objKey(o) == "ESKONF" && src.Comment != "" {

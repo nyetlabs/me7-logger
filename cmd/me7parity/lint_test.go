@@ -52,14 +52,21 @@ func TestLintFinding(t *testing.T) {
 	if !strings.Contains(text, "XR01") || !strings.Contains(text, "XR01@0x100:4") {
 		t.Fatalf("%q", text)
 	}
-	if lintStatus(rep.Findings) != "" {
-		t.Fatalf("XR01 blocked: %s", lintStatus(rep.Findings))
+	if lintHold(rep.Findings, false) != "" {
+		t.Fatalf("XR01 blocked: %s", lintHold(rep.Findings, false))
 	}
 }
 
 func TestLintHold(t *testing.T) {
-	if got := lintStatus([]lint.Finding{{Rule: "DS03"}, {Rule: "DS01"}, {Rule: "XR01"}}); got != "lint DS01 DS03" {
+	if got := lintHold([]lint.Finding{{Rule: "DS03"}, {Rule: "DS01"}, {Rule: "XR01"}}, false); got != "lint DS01 DS03" {
 		t.Fatalf("%q", got)
+	}
+	overlap := []lint.Finding{{Rule: "MP02"}, {Rule: "DS01"}}
+	if got := lintHold(overlap, false); got != "lint DS01" {
+		t.Fatalf("detected %q", got)
+	}
+	if got := lintHold(overlap, true); got != "lint DS01 MP02" {
+		t.Fatalf("handmade %q", got)
 	}
 	img := make([]byte, 0x40)
 	copy(img, []byte("40/1/ME7.1/5/6005.01//22m/DstC2o/011200/"))
@@ -81,10 +88,54 @@ func TestLintHold(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := lintStatus(findings); got != "lint DS03" {
+	if got := lintHold(findings, false); got != "lint DS03" {
 		t.Fatalf("%s %#v", got, findings)
 	}
 	if !strings.Contains(lintLines(true, "stem", findings), "KFDMDARO") {
 		t.Fatalf("%q", lintLines(true, "stem", findings))
 	}
+}
+
+func TestHandmadeOverlap(t *testing.T) {
+	kept := &model.Object{Key: "KFZWOP", ID: "KFZWOP", Address: 0x100, Rows: 1, Cols: 4, Data: model.Data{Bits: 8}}
+	moved := &model.Object{Key: "KFZWOP2", ID: "KFZWOP2", Address: 0x110, Rows: 1, Cols: 4, Data: model.Data{Bits: 8}}
+	prev := &model.Model{Objects: []*model.Object{kept, moved}}
+	loc := &model.Model{Objects: []*model.Object{
+		{Key: "KFZWOP2", ID: "KFZWOP2", Address: 0x100, Rows: 1, Cols: 4, Data: model.Data{Bits: 8}},
+		{Key: "CDHSHE", ID: "CDHSHE", Address: 0x102, Rows: 1, Cols: 1, Data: model.Data{Bits: 8}},
+		{Key: "TEMIN", ID: "TEMIN", Address: 0x120, Rows: 1, Cols: 2, Data: model.Data{Bits: 8}},
+	}}
+	got := applyMoves(prev, loc, []coverNote{
+		{op: "disagrees", key: "KFZWOP2", have: []model.Addr{0x100}},
+		{op: "added", key: "CDHSHE"},
+		{op: "added", key: "TEMIN"},
+	})
+	if addrOf(got, "KFZWOP2") != 0x110 {
+		t.Fatalf("move landed on KFZWOP: %#v", got.Objects)
+	}
+	if addrOf(got, "CDHSHE") != 0 {
+		t.Fatal("added CDHSHE over KFZWOP")
+	}
+	if addrOf(got, "TEMIN") != 0x120 {
+		t.Fatal("clear add missing")
+	}
+
+	eskonf := &model.Object{Key: "ESKONF", ID: "ESKONF", Address: 0x200, Rows: 5, Cols: 1, Data: model.Data{Bits: 8}}
+	next := &model.Object{Key: "DZUPHL", ID: "DZUPHL", Address: 0x205, Rows: 1, Cols: 1, Data: model.Data{Bits: 8}}
+	out := &model.Model{Objects: []*model.Object{eskonf, next}}
+	relayout(out, &model.Model{Objects: []*model.Object{
+		{Key: "ESKONF", ID: "ESKONF", Address: 0x200, Rows: 13, Cols: 1, Data: model.Data{Bits: 8}},
+	}})
+	if eskonf.Rows != 5 {
+		t.Fatalf("ESKONF grew to %d", eskonf.Rows)
+	}
+}
+
+func addrOf(m *model.Model, key string) model.Addr {
+	for _, o := range m.Objects {
+		if objKey(o) == key {
+			return o.Address
+		}
+	}
+	return 0
 }
