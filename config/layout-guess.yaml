@@ -1,10 +1,12 @@
 # Needle-name hit sets for an image whose software number is not in layouts.yaml.
-# layouts.yaml stays the override. A hit set that matches profiles of one
-# mapsig shard set selects that set. The block is set only when one block
-# matches. A hit set that matches two shard sets, or none, loads every shard.
+# layouts.yaml stays the override.
+# A hit set that matches profiles of one mapsig shard set selects that set.
+# The block is set only when one block matches.
+# A hit set that matches two shard sets, or none, loads every shard.
 #
-# hits are names from needles.yaml. A name hits when any of its patterns
-# labels the image. Profiles come from the parity images of that block.
+# hits are names from needles.yaml.
+# A name hits when any of its patterns labels the image.
+# Profiles come from the parity images of that block.
 profiles:
   - block: 05A
     hits: [ARMD_kfdmd, ASE_rlsalun, BGMSZS_wdkugdn, LAMFAW_lamkr, LDRPID_ldiopu, LLR_nllm, LLR_nllm_b, MDBAS_kfzwop_b, MDUEB_kfmped, diag_session_86, fast_init_physical, map_interp_curve16, map_interp_curve8, map_interp_curve8_direct, map_interp_curve8_reg, map_interp_table16, map_interp_table16_page, map_interp_table8, map_interp_table8_page, map_interp_table8_twin, result_selector_0, slow_init_table]
@@ -63,7 +65,7 @@ profiles:
   - block: 25A
     hits: [ASE_rlsalun, BGMSZS_wdkugdn, FUEDK_kfvpdks, LDRPID_ldiopu, LDRPID_ldrq, LLR_kfmres, LLR_nllm, LLR_nllm_b, MDBAS_kfzwop_b, ZWGRU_ign_wl, ZWGRU_ign_zw, diag_session_86, fast_init_physical, map_interp_curve16, map_interp_curve8, map_interp_curve8_direct, map_interp_curve8_reg, map_interp_table16, map_interp_table16_page, map_interp_table8, map_interp_table8_page, map_interp_table8_twin, result_selector_0, slow_init_table]
   - block: 25C
-    hits: [BGMSZS_wdkugdn, LAMFAW_lamkr, LLR_nfsm, LLR_nllm, LLR_nllm_b, diag_session_86, diag_session_soft, fast_init_physical, map_interp_curve16, map_interp_curve16_entry, map_interp_curve8, map_interp_curve8_direct, map_interp_curve8_reg, map_interp_table16, map_interp_table16_page, map_interp_table8, map_interp_table8_b, map_interp_table8_page, map_interp_table8_twin, result_selector_0, slow_init_table]
+    hits: [BGMSZS_wdkugdn, LAMFAW_lamkr, LLR_nllm, LLR_nllm_b, diag_session_86, diag_session_soft, fast_init_physical, map_interp_curve16, map_interp_curve16_entry, map_interp_curve8, map_interp_curve8_direct, map_interp_curve8_reg, map_interp_table16, map_interp_table16_page, map_interp_table8, map_interp_table8_b, map_interp_table8_page, map_interp_table8_twin, result_selector_0, slow_init_table]
   - block: 25E
     hits: [ARMD_kfdmd, ASE_rlsalun, BGMSZS_wdkugdn, LAMFAW_lamkr, LLR_nfsm, LLR_nllm, LLR_nllm_b, MDBAS_kfzwop_b, MDUEB_kfmped, diag_session_86, map_interp_curve16, map_interp_curve16_entry, map_interp_curve8, map_interp_curve8_direct, map_interp_curve8_reg, map_interp_table16, map_interp_table16_page, map_interp_table8, map_interp_table8_b, map_interp_table8_page, map_interp_table8_twin, result_selector_0, slow_init_table]
   - block: F19x6

@@ -1,31 +1,42 @@
 mapsigs:
-# 4D1907558 / 4D0907559E. The 3D0F KFZW arm is a page-0702 load (absent in common).
-# 25C ESKONF is the five bytes before DZUPHL. The handler table keeps walking.
+# 4D1907558 / 4D0907559E.
+# The 3D0F KFZW arm is a page-0702 load (absent in common).
+# 25C ESKONF is the five bytes before DZUPHL.
+# The handler table keeps walking.
 - {name: ESKONF, pattern: 8880887088602804F3F8XXXX47F855003D06F3F8XXXX47F85500, at: 10, rows: 5, cols: 1, plain: true, yord: true}
-# 4D0907559E. The 8890 KFZW2 row is the latest-angle clamp on 4D1907558.
+# 4D0907559E.
+# The 8890 KFZW2 row is the latest-angle clamp on 4D1907558.
 - {name: KFZW2, pattern: 88908880E6FCXXXXE6FDXXXXF2FECC8DF2FFD68DDA00242B, at: 6}
 - {name: KFMRESK, pattern: 9D0CE6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXXDA00CC2A, at: 4}
-- {name: KFMRES, pattern: 0D0BE6FCB20BE6FDC22BF2FEDC88F2FFD288DA00CC2A, at: 4}
-- {name: KFMRES, pattern: 0D0BE6FCXXXXE6FDXXXXF2FEC08DF2FFBC8DDA00CC2A, at: 4}
+# 0002 / C-0001: FUN_002ACC body 0x810BB1, same axes as KFMRESK.
+- {name: KFMRES, pattern: [0D0BE6FCB20BE6FDC22BF2FEDC88F2FFD288DA00CC2A, 0D0BE6FCXXXXE6FDXXXXF2FEC08DF2FFBC8DDA00CC2A, 0D0BE6FCB10BE6FD922BF2FED888F2FFCE88DA00CC2A], at: 4}
 - {name: KFZWOP2, pattern: E6FCEE0DE6FDDA5DF2FEF088F2FF889EDA00242B, xat: 14, yat: 10}
 - {name: KFZWOP2, pattern: F6F4XXXXE6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXXDA00242B, at: 6, xat: 20, yat: 16}
 - {name: KFZWOP, pattern: F1E8E6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXXDA00242B, at: 4, xat: 16, yat: 12}
 - {name: KFMIOP, pattern: [F6F4XXXXE6FCXXXXE6FDXXXXF2FEXXXXF0F4DA82, E027F6F4XXXXE6FCXXXXE6FDXXXXF2FEXXXX], at: 6}
-# 4D1907558. DQ LDR calls; immediates vary across 0002/0004.
+# 4D1907558.
+# DQ LDR calls; immediates vary across 0002/0004.
 - {name: KFLDIMX, pattern: F2F5XXXX8850E6FCXXXXE6FD0A02E6FEXXXXE6FF0A02DA8344450804E005, at: 8, frame: true, yat: 2}
 - {name: KFLDRL, pattern: F2F5XXXX8850E6FCXXXXE6FD0A02E6FEXXXXE6FF0A02DA83E045, at: 8, frame: true, xat: 2, yat: -12}
 - {name: KFLDIOPU, pattern: F2F5XXXX8850E6FCXXXXE6FD0602E6FEXXXXE6FF0402DA835C440804C0849850, at: 8, frame: true, yat: 2}
 - {name: NLDIAPU, pattern: B980E6FCXXXXE6FD0A02D740E100C2FEXXXX, at: 4, frame: true, add: 3, cols: 2}
-# 0A02 arm only. A trailing E6FD0602 fold hits odd addresses on unknown-layout images that load every shard.
+# 0A02 arm only.
+# A trailing E6FD0602 fold hits odd addresses.
+# That happens on unknown-layout images that load every shard.
 - {name: KFFLLDE, pattern: F6F4XXXXF2F5XXXX8850F2F2XXXX8820E6FCXXXXE6FD0A02E6FEXXXXE6FF0A02DA8344450804D740E100F6F4XXXXF2F5, at: 18, frame: true, xat: 6, yat: 12}
 - {name: KFTARX, pattern: 0D15F2F408898840F2F5E8888850E6FCF411E6FD0A02, at: 16, frame: true, xat: 10, yat: 4}
-# 0002 / C-0001. The 0D15 call is KFTARX body 0x828E9E. X header 0x81010F.
+# 0002 / C-0001.
+# The 0D15 call is KFTARX body 0x828E9E.
+# X header 0x81010F.
 - {name: KFTARX, pattern: 0D15F2F404898840F2F5E4888850E6FCXXXX, at: 16, frame: true}
 - {name: KFLDRAPP, pattern: 9A0112B0E6FCXXXXE6FD0602C2FEXXXXC2FFXXXX, at: 6, frame: true, add: 18, rows: 8, cols: 8}
-# 4D1907558-0004. DH knock calls. The E6 FD word is 380B, and the F2 words are E49C and E69C.
+# 4D1907558-0004.
+# DH knock calls.
+# The E6 FD word is 380B, and the F2 words are E49C and E69C.
 - {name: KFMIZUNS, pattern: 0C10E6FCXXXXE6FD380BF2FEE49CF2FFE69C, at: 4, xat: 12, yat: 16}
 - {name: KFMIZUFIL, pattern: 0D0BE6FCXXXXE6FD380BF2FEE49CF2FFE69C, at: 4, xat: 12, yat: 16}
-# 4D1907558: E6FC600D. 4D0907559E: 10x12, twenty-four bytes of counts and axes in front.
+# 4D1907558: E6FC600D.
+# 4D0907559E: 10x12, twenty-four bytes of counts and axes in front.
 - {name: KFFWTBR, pattern: F6F4XXXXDB00889088808870E6FC600DE6FD0602, at: 14, frame: true, add: 20, cols: 8, rows: 10}
 - {name: KFFWTBR, pattern: F6F4820ADB00889088808870E6FC320AE6FD0602, at: 14, frame: true, add: 24, cols: 12, rows: 10}
 # [84/DC] is A7/84 (4D1907558 / 4D0907559E).
@@ -33,60 +44,200 @@ mapsigs:
 - {name: FBSTABGM, pattern: F6F45A0CE6FC4638E6FD0702, at: 6, frame: true, add: 10, cols: 4, xbits: 16}
 - {name: FBSTABGM, pattern: 0D06F2F4XXXXD740E100F6F4XXXXE6FCXXXXE6FD0702, at: 16, frame: true, add: 10, cols: 4, xbits: 16}
 - {name: TABGBTS, pattern: F2F4XXXXD740E100F6F4XXXXE6FCXXXXE6FD0702F0E4DA83B83DD740E100F6F4XXXXF2F5XXXX8AF50400F2F2XXXX9AF20400E118, at: 14, frame: true, add: -14}
-# 4D0907559E: same FBSTABGM call; body is 14 bytes before the frame pointer.
+# 4D0907559E: same FBSTABGM call.
+# Body is 14 bytes before the frame pointer.
 - {name: TABGBTS, pattern: 0D06F2F496A4D740E100F6F41C0BE6FC600FE6FD0702, at: 16, frame: true, add: -14}
 - {name: KRFKLN, pattern: 9A4A0DXXE6FCXXXXE6FD0602D740E100F2FEXXXXDA839643, at: 6, frame: true, xat: 18, also: [{name: KRANH, add: -17}, {name: KRALH, add: -22}]}
-# 4D0907559E: sixth curve of the B_kr caller 0x87E73C; the next call ends D740.
+# 4D0907559E: sixth curve of the B_kr caller 0x87E73C.
+# The next call ends D740.
 - {name: KRFKLN, pattern: E6FCXXXXE6FD0602D740E100F2FEXXXXDA82D05EF7F8XXXXE6FCXXXXE6FD0602D740E100F2FEXXXXDA82D05ED740, at: 2, frame: true, xat: 14, also: [{name: KRANH, add: -17}, {name: KRALH, add: -22}]}
 - {name: TMNSMN, pattern: 43F8XXXXED05F3FAXX86}
-# DLAMTANS is the 5C54 call. DWKRMSN is the page-0602 C2 F4.
-# DPUPS XX98 is 4D1907558; 5418 is 4D0907559E (tail not 98).
+# DLAMTANS is the 5C54 call.
+# DWKRMSN is the page-0602 C2 F4.
+# DPUPS XX98 is 4D1907558.
+# 5418 is 4D0907559E (tail not 98).
 - {name: DLAMTANS, pattern: 5C548840C2F4XXXX8840E6F4XXXXE6F5XXXX, at: 12, frame: true, cols: 4}
 - {name: DWKRMSN, pattern: D7400602C2F4XXXX68412D1BF2F4XXXX, at: 6, add: 1, xat: 14}
 - {name: DPUPS, pattern: [43F8XXXXFD03E11A75FAXX98, 43F85418FD03E11A75FA]}
 - {name: LDPBN, pattern: F6F4XXXXE6FCXXXXE6FD0602F2FEXXXXDA837043C088, at: 6, frame: true, xat: 14}
-# 4D1907558. Same call as 0002, through the byte that changed.
-- {name: KFLF, pattern: '06F480018840E6FCA00EE6FD0602{nmot:C2FE}C2FF6BF9DA83243FC084D7400602C2F59F0E0B45F2F40EFE98501B45F2F90CFEC2F4A686', at: 8, frame: true, add: 30, rows: 12, cols: 16}
+# 4D1907558.
+# Same call as 0002, through the byte that changed.
+# 0002 / C-0001: same call; the C2 F4 tail is A586.
+- {name: KFLF, pattern: ['06F480018840E6FCA00EE6FD0602{nmot:C2FE}C2FF6BF9DA83243FC084D7400602C2F59F0E0B45F2F40EFE98501B45F2F90CFEC2F4A686', '06F480018840E6FCA00EE6FD0602{nmot:C2FE}C2FF6BF9DA83243FC084D7400602C2F59F0E0B45F2F40EFE98501B45F2F90CFEC2F4A586'], at: 8, frame: true, add: 30, rows: 12, cols: 16}
 # Five points in front of the body.
-- {name: TVUB, pattern: 'E6FE[78/7D][43/EB]C2FF[24/A7][80/F2]', cols: 5}
-# 4D1907558 / 4D0907559E. Third F2F5/E6FC site; axes follow the body.
+# 0002 / C-0001: body 0x8147BE, ub at 0x856C, curve call 0x002D98.
+- {name: TVUB, pattern: ['E6FE[78/7D][43/EB]C2FF[24/A7][80/F2]', E6FEBE47C2FF6C85], cols: 5}
+# 4D1907558 / 4D0907559E.
+# Third F2F5/E6FC site; axes follow the body.
 - {name: KFLBTS_0_A, pattern: E6FD0702F2FEXXXXD740E100F2FFXXXXDAXXXXXXD740E100F6F4XXXXD740E100F2F5XXXX88508840E6FCXXXXE6FD0602E6FEXXXXE6FF0602, at: 42, frame: true, rows: 12, cols: 16, plain: true}
-# 4D1907558-0004. Near-pointer form; body is 68 bytes after the E6FC word.
+# 4D1907558-0004.
+# Near-pointer form; body is 68 bytes after the E6FC word.
 - {name: KFMIRL, pattern: 0D09E6FCXXXXF2FDXXXXF2FE, at: 4, add: 68, rows: 16, cols: 16, xbits: 16, ybits: 16}
-# 4D0907559E. Same add; F6 F2 precedes the E6 FC word.
+# 4D0907559E.
+# Same add; F6 F2 precedes the E6 FC word.
 - {name: KFMIRL, pattern: F6F2XXXXE6FCXXXXF2FDXXXXF2FE, at: 6, add: 68, rows: 16, cols: 16, xbits: 16, ybits: 16}
-# 4D1907558 / 4D0907559E. F7 F8 then the F2 F5 / E6 FC frame.
+# 4D1907558 / 4D0907559E.
+# F7 F8 then the F2 F5 / E6 FC frame.
 - {name: KFWPLGTA, pattern: F7F8XXXXF2F4XXXX8840D740E100F2F5XXXX8850E6FCXXXXE6FDXXXXE6FEXXXXE6FFXXXX, at: 22, frame: true, rows: 8, cols: 8}
-# 4D1907558. Curve into the I-regulator; LDHIA is the byte before the body.
+# 4D1907558.
+# Curve into the I-regulator; LDHIA is the byte before the body.
 - {name: LDIATA, pattern: D0848840E6FCXXXXE6FD0602F2FEXXXXDA83, at: 6, frame: true, xat: 14, also: [{name: LDHIA, add: -1}]}
-# 4D1907558-0004. F0 E4 between the frame and DA83.
+# 4D1907558-0004.
+# F0 E4 between the frame and DA83.
 - {name: LDRXN, pattern: 0D2BF2F4XXXXD740E100F6F4XXXXE6FCXXXXE6FD0A02, at: 16, frame: true, add: 34, cols: 16, xbits: 16}
-# 4D1907558-0002. F0 84 0D 09 lead-in; same add and axis width.
+# 4D1907558-0002.
+# F0 84 0D 09 lead-in; same add and axis width.
 - {name: LDRXN, pattern: F0840D09E6FCXXXXE6FD0A02F2FE1CF8DA83, at: 6, frame: true, add: 34, cols: 16, xbits: 16}
-# 4D1907558. C2 F4 word is the near pointer (0EAA).
+# 4D1907558.
+# C2 F4 word is the near pointer (0EAA).
 - {name: MDIMX, pattern: C2F4XXXX5C7440849D03, at: 2}
-# 4D1907558. ldra map takes nmot and wdkba. Header is 24 bytes before the body.
+# 4D1907558.
+# ldra map takes nmot and wdkba.
+# Header is 24 bytes before the body.
 - {name: KFVPDKLD, pattern: 'E6FCXXXXE6FD0A02{nmot:C2FE}{wdkba:C2FF}', at: 2, frame: true, add: 24, cols: 12, rows: 10}
-# Same function. Curve compared with nmot. The earlier E6FD0A02 curve is a different body.
+# Same function.
+# Curve compared with nmot.
+# The earlier E6FD0A02 curve is a different body.
 - {name: NDLDRAPU, pattern: 1600E6FCXXXXE6FD0A02D740E100C2FEA008, at: 4, frame: true, add: 3, cols: 2}
-# ARMD. First table is KFDMDAROS, second KFDMDADP. X count is odd on 0004.
-# Both calls are map_interp_table8_page. On 0002 and C-0001 the bodies start on an odd address.
+# ARMD.
+# First table is KFDMDAROS, second KFDMDADP.
+# X count is odd on 0004.
+# Both calls are map_interp_table8_page.
+# On 0002 and C-0001 the bodies start on an odd address.
 - {name: ap_kfdmd_x, pattern: 08000102030405060706, table: true}
 - {name: ap_kfdmd_x, pattern: C8C8C8C8C8080001020304050607, table: true, add: 5}
 - {name: ap_kfdmd_y, pattern: B806182C406890B1, table: true, add: 1}
-# Caller ytable is SGA06MDUB. On this layout that name is the gear axis the ARMD call uses.
+# Caller ytable is SGA06MDUB.
+# On this layout that name is the gear axis the ARMD call uses.
 - {name: SGA06MDUB, pattern: B806182C406890B1, table: true, add: 1}
 - {name: KFDMDAROS, pattern: E6FCXXXXE6FD0602E6FEXXXXE6FF0602DA835C440804F7F8XX9CD740, at: 2, frame: true, rows: 6, cols: 8, xbits: 16, xtable: ap_kfdmd_x, ytable: ap_kfdmd_y, bits: 8}
 - {name: KFDMDADP, pattern: [E6FCXXXXE6FD0602E6FE0A1DE6FF0602DA835C440804F7F8XX9CE6FC, E6FCXXXXE6FD0602E6FE0D1DE6FF0602DA835C440804F7F8XX9CE6FC], at: 2, frame: true, rows: 6, cols: 8, xbits: 16, xtable: ap_kfdmd_x, ytable: ap_kfdmd_y, bits: 8}
-# FUEDK. First table16 call is KFVPDKSD, second KFVPDKSE. Near pointer, DPP.
+# FUEDK.
+# First table16 call is KFVPDKSD, second KFVPDKSE.
+# Near pointer, DPP.
 - {name: KFVPDKSD, pattern: E6FCXXXXE6FDXX2CF2FEXX88F2FFXX89DA82XX5FF084, rows: 12, cols: 12, xbits: 16, ybits: 16, xat: 10, yat: 14}
 - {name: KFVPDKSE, pattern: E6FCXXXXE6FDXX2CF2FEXX88F2FFXX89DA82XX5FE6F2, rows: 12, cols: 12, xbits: 16, ybits: 16, xat: 10, yat: 14}
-# 4D0907559E. First ARMD table stores out_KFDMDARO_w. The next body is empty flash.
+# 4D0907559E.
+# First ARMD table stores out_KFDMDARO_w.
+# The next body is empty flash.
 - {name: ap_kfdmd_x_25e, pattern: 0800E1FAB8FE480133031F05CD0C0A37, table: true}
 - {name: KFDMDARO, pattern: E6FCXXXXE6FD0702E6FEXXXXE6FF0702DA82XXXX08047C14F6F4AEA8, at: 2, frame: true, rows: 6, cols: 8, xbits: 16, xtable: ap_kfdmd_x_25e, ytable: SGA06MDUB}
-# 0004. FUN_833f24 header 0x81A36E, nmot and tans. Body 0x81A37C.
+# 0004.
+# FUN_833f24 header 0x81A36E, nmot and tans.
+# Body 0x81A37C.
 - {name: KFLDRXO, pattern: F2F5A4BA8AF53700E6FC6E23E6FD0602C2FE1AF8C2FF2986DA83243F, at: 10, frame: true, add: 14, cols: 4, rows: 8}
-# 4D1907558. The word after LDMXNP is a scalar compare, not the Q0 curve.
+# 4D1907558.
+# The word after LDMXNP is a scalar compare, not the Q0 curve.
 - {name: LDRQ0DY, pattern: E7F8FE0065F8XXXX48103D0642F9XXXXAD0342F9XXXXDD05, at: 20, cols: 1, plain: true}
-# 0004 ATR function bit-tests 0x196E7. The E108 load is CWLDRPLS.
+# 0004 ATR function bit-tests 0x196E7.
+# The E108 load is CWLDRPLS.
 - {name: CATR, pattern: D7400602C2F4E71668412D026F88, at: 6}
+# 4D1907558.
+# First of two identical CWDLSAHK bit-4 readers.
+# Body 0x8189FB.
+- {name: CWDLSAHK, pattern: F2F562BA8AF504007C156851F0650D01E00648603A8820XXD7400602C2F4FB09, at: 30}
+# 4D1907558.
+# Shared LDRQ axes: X count 4 at 0x81006F, nmot Y count 16 at 0x8100AD.
+- {name: ap_ldrq_x, pattern: 040A142346, table: true}
+- {name: ap_rpm16, pattern: 10191F262C32383F454B5864717D8A96, table: true}
+# ldrpid.
+# Curve 0x828BD8 / 0x828F2E is LDRQ1ST.
+# Static arm scalar LDRQ0S.
+- {name: LDRQ1ST, pattern: [E6FCD80BE6FD0A02F2FEE688DA83F843, E6FC2E0FE6FD0A02F2FEEA88DA83F843], at: 2, frame: true, cols: 16, xtable: ap_rpm16}
+- {name: KFLDRQ2, pattern: [E6FCFC0AE6FD0A02E6FE6F00E6FF0402, E6FC520EE6FD0A02E6FE6F00E6FF0402], at: 2, frame: true, rows: 16, cols: 4, xtable: ap_ldrq_x, ytable: ap_rpm16}
+- {name: LDRQ0S, pattern: [D7400A02F2F7D60B, D7400A02F2F72C0F], at: 6}
+# Delay passed to 0x834DE8.
+# TDLDRA2 is the next byte.
+- {name: TDLDRA, pattern: [C2FEA021DA83E84D, C2FE8324DA83E84D], at: 2, also: [{name: TDLDRA2, add: 1}]}
+# mlhfmm_w minus this word.
+- {name: MLOFS, pattern: [F2FD4CF922FDCE37, F2FD4CF922FD0C38], at: 6}
+# 0002 / C-0001.
+# Common TABGSS mask wants offset bytes 04/05 and 03/C7.
+# This call compares 0x81E082.
+- {name: TABGSS, pattern: 0D08F2F41295D740070242F48220FD01, at: 12, also: [{name: TABGSS2, add: 2}]}
+# O2-cat-cleaning codeword.
+# Bit 0 gates the LRHK curves.
+# 25a has the 0004 call.
+# 25C does not load 25a.
+- {name: CLRKA, pattern: [C2F4DD156841EA20F805E6FC9B26E6FD0602C2FEBFA9, C2F4DE156841EA203213E6FC7E29E6FD0602C2FEBFA9], at: 2}
+# Bank byte times 4 indexes a far pointer table.
+# Header +0x32 is the 16x16 body.
+- {name: FKKVS_0_A, pattern: E6F5XXXXC2F2DFF95C22005298A5A8B506FA3200, at: 2, deref: 1, dereffar: true, add: 50, rows: 16, cols: 16, xbits: 16}
+- {name: FKKVS_1_A, pattern: E6F5XXXXC2F2DFF95C22005298A5A8B506FA3200, at: 2, deref: 1, derefat: 4, dereffar: true, add: 50, rows: 16, cols: 16, xbits: 16}
+# In-gear idle curve.
+# 0x834370 interpolates the body with the tmot index in RAM.
+# The 6-point axis is ap_kfdmd_y.
+# B_fs selects this body over the not-in-gear curve.
+- {name: NFSM, pattern: [E6FC491CE6FD0602D740E100F2FE0A0ADA837043, E6FC4C1CE6FD0602D740E100F2FE160ADA837043], at: 2, frame: true, cols: 6, xtable: ap_kfdmd_y}
+# nmot through header 0x184F9 writes the packed index.
+# Count is odd; prefix the prior axis tail.
+- {name: ap_rlsalu_x, pattern: 9D081925384B647D90A3, table: true, add: 2}
+# Idle arm interpolates 0x18520.
+# Not-idle arm interpolates 0x18528.
+# Both use that nmot index.
+- {name: KLRLSALULL, pattern: E6FC2005E6FD0602D740E100F2FEXXXXDA837043, at: 2, frame: true, cols: 8, xtable: ap_rlsalu_x}
+- {name: RLSALUN, pattern: E6FC2805E6FD0602D740E100F2FEXXXXDA837043, at: 2, frame: true, cols: 8, xtable: ap_rlsalu_x}
+# tnst/100 through header 0x18318.
+# The table call keeps X header 0x182E3 and leaves Y blank.
+- {name: ap_kfnllnst_y, pattern: 0600326496C8FA07, table: true, add: 1}
+- {name: KFNLLNST, pattern: E6FCXXXXE6FD0602E6FEE302E6FF0602DA835C44, at: 2, frame: true, rows: 6, cols: 6, xtable: ap_kfdmd_y, ytable: ap_kfnllnst_y}
+# Bank byte times 2 indexes a word pointer table.
+# Header +0x26 is the 12x12 body.
+# X is tmst.
+# Y is the start timer.
+# Cells are 16-bit; 0x1000 is 1.0.
+- {name: KFFWL_0_A, pattern: E6F5XXXXC2F2DEF95C120052A82506F22600, at: 2, deref: 1, add: 38, rows: 12, cols: 12, ybits: 16, bits: 16}
+- {name: KFFWL_1_A, pattern: E6F5XXXXC2F2DEF95C120052A82506F22600, at: 2, deref: 1, derefat: 2, add: 38, rows: 12, cols: 12, ybits: 16, bits: 16}
+# Fault-path class bytes.
+# The table rows repeat common so the anchors resolve in this file.
+- {name: fcm_cla, open: '{fcmEnd:F3F8}47F81400FDXX', pattern: D7X0XX02F4A4XXXX, at: 6, count: 46F4XXXXXDXX}
+- {name: fcm_cla, open: '{fcmEnd:F3F8}47F81400FDXX', pattern: F4A4XXXX, count: 46F4XXXXXDXX}
+- {name: fcm_dtc, open: D740XX02F3FXXXXX49X13D09E6FX, first: true, pattern: D740XX02F3FXXXXX49X13D09E6FXXXXXE6FXXXXX, at: 14, frame: true}
+- {name: fcm_dtc, open: D7400602F3FXXXXX49X13D05E6FX, first: true, pattern: D7400602F3FXXXXX49X13D05E6FXXXXX, at: 14}
+- {name: CLALDP, anchor: fcm_cla, index: fcm_dtc, code: '1475'}
+- {name: CLALDPE, anchor: fcm_cla, index: fcm_dtc, code: '1471'}
+- {name: CLASLPE, anchor: fcm_cla, index: fcm_dtc, code: '1434'}
+- {name: CLASLS, anchor: fcm_cla, index: fcm_dtc, code: '1423'}
+- {name: CLASLV, anchor: fcm_cla, index: fcm_dtc, code: '1424'}
+- {name: CLASLVE, anchor: fcm_cla, index: fcm_dtc, code: '1422'}
+- {name: CLATANKL, anchor: fcm_cla, index: fcm_dtc, code: '1250'}
+- {name: CLATES, anchor: fcm_cla, index: fcm_dtc, code: '0441'}
+- {name: CLATEVE, anchor: fcm_cla, index: fcm_dtc, code: '1410'}
+# FUN_821B1E:
+# CDHSV bit 0 sets status bit 0x40.
+# CDTANKL bit 0 sets status bit 0x04.
+- {name: CDHSV, pattern: D7400602C2F49E0168412D05E6F44000, at: 6}
+- {name: CDTANKL, pattern: D7400602C2F4B00168412D04E044, at: 6}
+# nmot_w and limited wdkba.
+# Header +48 is the 16x6 body.
+# Result adds to msndko_w.
+- {name: KFMSNWDK, pattern: E6FCXXXXF2FDXXXXF2FE1CF8DA008C26F094F2F4, at: 2, add: 48, rows: 16, cols: 6, xbits: 16, ybits: 16}
+# ldrpid compares lde with LDEIAP.
+# Same BD07 tail as 8E0909518AA.
+- {name: LDEIAP, pattern: D740060243F8XXXXBD07A9802D05, at: 6}
+# lde minus UMDYLDR.
+# Same D2 FF skeleton as 8E0909518AA.
+- {name: UMDYLDR, pattern: E01ED7400602D2FFXXXXDA83XXXX49802D04E118, at: 8}
+# rl_w against SDLDRL times 32.
+# The second load of that byte is the same name.
+- {name: SDLDRL, pattern: 9A5710A0D7400602C2F4XXXX5C5442F470F9, at: 10}
+# lde above this byte sets the positive LDR diagnosis bit.
+# Seven bytes before SDLDRL.
+- {name: EDLDRP, pattern: F3F8XXXXD740060243F8XXXXAD026F88, at: 10}
+# ldrpid curve8 after the I-adaption debounce.
+# Same 834370 call as 24egks TLDIAPN.
+- {name: TLDIAPN, pattern: E6FCXXXXE6FD0602F2FEXXXXDA837043E4800200E6FC, at: 2, frame: true, xat: 10}
+# FUN_87940E interpolates mass flow and nmot_w.
+# Header +48 is the 16x6 throttle-angle body.
+- {name: KFWDKMSN, pattern: E6FCXXXXE6FD0702F2FEXXXXF2FF1CF8DA831040F094F6F9, at: 2, frame: true, add: 48, rows: 16, cols: 6, xbits: 16, ybits: 16}
+# FUN_8753D6 indexes MLHFM with uhfm_w.
+# Family search starts at 0x820000 and misses this call.
+- {name: MLHFM, pattern: F2FCBA8A7C1C46FC00029D05F04C5C14D454XXXX, at: 18, cols: 512, plain: true}
+# Same 9850 call as KFPRG.
+# Header +44 is the 10x10 KFPBRK body.
+# KFPBRKNW is 244 bytes on.
+- {name: KFPBRK, pattern: E6FCXXXXE6FD0702F2FEXXF8F2FFXXF9DA83104098501B45F2F80CFE, frame: true, add: 44, rows: 10, cols: 10, xbits: 16, ybits: 16}
+- {name: KFPBRKNW, anchor: KFPBRK, add: 244, rows: 10, cols: 10, ybits: 16, xbits: 16}
+# FUN_879012 divides ml_w by this word.
+# Common MLMAX load is page 0602.
+- {name: MLMAX, pattern: D7400702F2F4XXXXE005F2F26CF9, at: 6}

@@ -1,30 +1,38 @@
-# Names a code layout block (layouts.yaml) does not have. A DAMOS export
-# that omits the name is evidence. Without one, the comment says why the name
-# is listed, and the entry stays until a DAMOS export settles it. An image in
-# that block counts the name as hit for the tier grade. It still misses in the
-# tuner count. A name under turbo is met the same way on a block that is not
-# turbo. A name in an any family counts as absent only for that form.
+# Names a code layout block (layouts.yaml) does not have.
+# A DAMOS export that omits the name is evidence.
+# Without one, the comment says why the name is listed.
+# The entry stays until a DAMOS export settles it.
+# An image in that block counts the name as hit for the tier grade.
+# It still misses in the tuner count.
+# A name under turbo is met the same way on a block that is not turbo.
+# A name in an any family counts as absent only for that form.
 # The family is met when one form is located, or when every form is listed.
 #
-# Every entry needs a same-line rationale: located equivalent (_0_A / sibling
-# name) or why the map is missing (NA, no reader, not in that DAMOS). Do not
-# absent a name a sibling DAMOS in this block still lists.
+# Every entry needs a same-line rationale.
+# That is a located equivalent (_0_A / sibling name), or why the map is missing.
+# Missing means NA, no reader, or not in that DAMOS.
+# Do not absent a name a sibling DAMOS in this block still lists.
 #
-# Generate miss alone is never evidence. Trusted defs are origin damos, a2l,
-# or verified handmade (not detected). Prefer omit from every trusted def in
-# the block. With no trusted defs, EVAP/SAI absents need CWGC not located on
-# every stem in the block (Getriebe-Codierung CAN = AT coding). Airbag CSAIR
-# is not SAI. Do not split layout blocks for manual vs AT in this pass.
-# Keys under absent that start with '.' are YAML anchors only. also: appends
-# a shared list onto a block after its absent: entries.
+# Generate miss alone is never evidence.
+# Trusted defs are origin damos, a2l, or verified handmade.
+# Detected is not trusted.
+# Prefer omit from every trusted def in the block.
+# With no trusted defs, EVAP/SAI absents need CWGC not located.
+# That check is on every stem in the block.
+# CWGC is Getriebe-Codierung CAN, which is AT coding.
+# Airbag CSAIR is not SAI.
+# Do not split layout blocks for manual vs AT in this pass.
+# Keys under absent that start with '.' are YAML anchors only.
+# also: appends a shared list onto a block after its absent: entries.
 turbo: [KFLDIMX, LDIATA, LDHIA, NLDIAPU, MDIMX, KFWPLGTA, KFFLLDE, KFLDHBN,
   KFLDIOPU, KFLDRAPP, KFLDRL, LDPBN, LDRXN, KFVPLGU, DSLOFS, EDLDRP, LDEIAP,
   LDRQ0S, SDLDRL, TDLDRA, UMDYLDR, LDRQ0DY, LDRQ1DY, LDRQ1ST, NDLDRAPU,
   TLDIAPN, WDKUGDN, KFLDRQ1, KFLDRQ2, KFMSNWDK, KFVPDKSD, KFVPDKSE, KFWDKMSN,
   TDLDRA2, LDORXN, LDRXNZK, KFLDRXO, KFVPDKLD]
 absent:
-  # Shared EVAP/SAI (CWGC miss, no trusted defs). CDLDP/CDTES extras sit on
-  # the block's own list; also: appends this anchor.
+  # Shared EVAP/SAI (CWGC miss, no trusted defs).
+  # CDLDP/CDTES extras sit on the block's own list.
+  # also: appends this anchor.
   .sai_cwgc: &sai_cwgc
     - CDHSV # CWGC not located; no trusted defs
     - CDTANKL # CWGC not located; no trusted defs
@@ -48,16 +56,22 @@ absent:
     - NLLM_2_A # NLLM located
     - NLLM_3_A # NLLM located
     - CDSLVE # not in G DAMOS or M handmade
-  # No DAMOS export yet. No map_interp_table8_b call with M's arguments on T,
-  # and the 8D0907551H manual XDF does not have it.
+  # No DAMOS export yet.
+  # No map_interp_table8_b call with M's arguments on T.
+  # The 8D0907551H manual XDF does not have it.
   22N:
     - KFLDRQ1 # LDRQ1DY + LDRQ1ST located; Q1 integrator is not the map
     - KFVPLGU # no DA 00 42 76 reader
-  # Not in the 4B0906018CM DAMOS export. 4B0907551 S/T and 8D N are in 22m.
-  # CDLSHV / NLLM*: not absent — generate hits them on CM; CM DAMOS omits the
-  # plain NLLM names but lists no excuse to paper the generate hits.
-  # SNM16OPUW: not absent. CM DAMOS lists it; a generate miss is a miss.
-  # 512K APU. No CM/CH DAMOS for these stems; readers/cal blobs below are absent.
+  # Not in the 4B0906018CM DAMOS export.
+  # 4B0907551 S/T and 8D N are in 22m.
+  # CDLSHV / NLLM*: not absent.
+  # generate hits them on CM.
+  # CM DAMOS omits the plain NLLM names but lists no excuse to paper the generate hits.
+  # SNM16OPUW: not absent.
+  # CM DAMOS lists it; a generate miss is a miss.
+  # 512K APU.
+  # No CM/CH DAMOS for these stems.
+  # readers/cal blobs below are absent.
   24b0:
     - CDLDP # CWGC not located; no trusted defs
     - CLAHSHE2 # CLAHSH + CLAHSHE located; *2 DTC code not in FCM table
@@ -102,8 +116,9 @@ absent:
     - RLSALUN # RLSALUNG_0_A/_1_A located; RLSALUN byte not in CM DAMOS
     - TABGSS2 # TABGSS located; TABGSS2 not in CM DAMOS
     - CDSLVE # not in CM A2L
-  # Not in every 06A/8N DAMOS in this block. CDLSHV, CLAATS2, RLSALULL are
-  # not absent: HN/HJ/LQ/AL DAMOS list them and generate hits them.
+  # Not in every 06A/8N DAMOS in this block.
+  # CDLSHV, CLAATS2, RLSALULL are not absent.
+  # HN/HJ/LQ/AL DAMOS list them and generate hits them.
   24BCD:
     - CLAHSHE2 # CLAHSH + CLAHSHE located; *2 code not in HF/HN FCM / DAMOS
     - CLALSH2 # CLALSH located; *2 code not in HF/HN FCM / DAMOS
@@ -125,9 +140,12 @@ absent:
     - KFNWWL # not in HF/HS/LP/BB DAMOS; KFNWWLE/KFNWWLLE instead
     - KIFZGHG # KIFZGHG_0_A..3_A in HF/HS/LP/BB DAMOS; plain name not
     - MLMAX # not in LP/BB DAMOS or BB A2L; HF/HS locate it
-  # 4Z7907551R full DAMOS: KFDLBTS/ZDLBTS/TABGBTS, no DLBTS; KFTABGSS /
-  # KFTABGSS2, no TABGSS scalars; KLRLSALULL, no RLSALULL on R (AA/S have
-  # RLSALULL — not block-absent). No KFMIZU map (KFWEE/KFWEEK at that call).
+  # 4Z7907551R full DAMOS:
+  # KFDLBTS/ZDLBTS/TABGBTS, no DLBTS.
+  # KFTABGSS / KFTABGSS2, no TABGSS scalars.
+  # KLRLSALULL, no RLSALULL on R.
+  # AA/S have RLSALULL, so it is not block-absent.
+  # No KFMIZU map (KFWEE/KFWEEK at that call).
   25A:
     - DLBTS # KFDLBTS + ZDLBTS + TABGBTS located; lambts non-store arm
     - KFMIZUFIL # not in R/AA/S/T DAMOS; KFWEE/KFWEEK at that call site
@@ -137,8 +155,9 @@ absent:
     - TABGSS # KFTABGSS located; scalar TABGSS not in R DAMOS
     - TABGSS2 # KFTABGSS2 located; scalar TABGSS2 not in R DAMOS
     - CDSLVE # not in R DAMOS
-  # Shared 24E/24G/24KS (ex-24EGKS). NMAXF / SNM16OPUW differ by DAMOS —
-  # do not re-merge. CLRH* / RLSALU* omitted from these exports.
+  # Shared 24E/24G/24KS (ex-24EGKS).
+  # NMAXF / SNM16OPUW differ by DAMOS, so do not re-merge.
+  # CLRH* / RLSALU* omitted from these exports.
   24E:
     - DLBTS # KFLBTS_0_A + TABGBTS located; lambts non-store arm
     - KFVPLGU # no DA 00 42 76 reader
@@ -175,7 +194,8 @@ absent:
     - RLSALULL # KLRLSALULL located; byte form not in DH DAMOS
     - RLSALUN # not in DH DAMOS; no ASE_rlsalun path
     - NMAXF # NMAX + VMAXNB + SNM16OPUW located; not in DH/AA DAMOS
-    # DH-0002 A2L (same 24G block). Keep A2L-present B/A names open.
+    # DH-0002 A2L (same 24G block).
+    # Keep A2L-present B/A names open.
     - LDRQ0DY # LDRQ0S + KFLDRQ2 located; DY form not in DH A2L
     - LDRQ1DY # LDRQ1ST + KFLDRQ2 located; DY form not in DH A2L
     - KFNW # not in DH A2L; A2L has KFNWEGM/KFNWADE/KFNWSE/… instead
@@ -201,8 +221,9 @@ absent:
     - CLAHSHE2 # CLAHSHE located; no 1110 in FCM table
     - CLALSH2 # CLALSH located; no 0156 in FCM table
     - CATR # unconfirmed: no B_atr, dlamatr_w, tats_w, or taats_w; ATR twins miss. TODO: 24KS DAMOS
-  # 1037371702 naturally aspirated V8. No plsol/rlmx_w/ldtvm — LDR finders
-  # do not open. Def lists NMAXF only.
+  # 1037371702 naturally aspirated V8.
+  # No plsol/rlmx_w/ldtvm, so LDR finders do not open.
+  # Def lists NMAXF only.
   05A:
     - CDLDP # CWGC not located; no trusted defs
     - CDTES # CWGC not located; no trusted defs
@@ -213,7 +234,8 @@ absent:
     - VMAXNB # NMAXF located; def has NMAXF only
     - VMAXNB_0_A # NMAXF located; def has NMAXF only
     - VMAXNB_1_A # NMAXF located; def has NMAXF only
-  # Not in the 8D0907551F DAMOS export. FKKVS: K/Q have it — not absent.
+  # Not in the 8D0907551F DAMOS export.
+  # FKKVS: K/Q have it, so it is not absent.
   23g:
     - DLBTS # KFDLBTS + ZDLBTS + TABGBTS located; lambts non-store arm
     - KFLBTS_0_A # not in F/K DAMOS (no KFLBTS form either)
@@ -222,14 +244,18 @@ absent:
     - KFVPLGU # no DA 00 42 76 reader
     - KIFZGHG # KIFZGHG_0_A..2_A located; plain name not in F DAMOS
     - CDSLVE # not in F DAMOS
-  # 06A906032S DAMOS: no KFVPLGU / VMAXNB*; NMAX+NMAXF present. Q shares the block.
-  # LDRLMX_ldhbn is short (two DA00AE6C calls) — KFLDHBN/LDPBN/LDRXN need mapsigs, not maps.yaml ats.
+  # 06A906032S DAMOS: no KFVPLGU / VMAXNB*.
+  # NMAX+NMAXF present.
+  # Q shares the block.
+  # LDRLMX_ldhbn is short (two DA00AE6C calls).
+  # KFLDHBN/LDPBN/LDRXN need mapsigs, not maps.yaml ats.
   X22:
     - KFVPLGU # not in S DAMOS; DA004276 site is a curve, not the boost-ratio map
     - VMAXNB # NMAX + NMAXF located; not in S DAMOS
     - VMAXNB_0_A # NMAX + NMAXF located; not in S DAMOS
     - VMAXNB_1_A # NMAX + NMAXF located; not in S DAMOS
-    # CLAHSH/CLAHSHE/CLAHSHE2/CLALSH located via fcm_dtc table needle; these codes are not in that table.
+    # CLAHSH/CLAHSHE/CLAHSHE2/CLALSH located via fcm_dtc table needle.
+    # These codes are not in that table.
     - CLAATR # no 1456 in FCM table
     - CLAATR2 # no 1460 in FCM table
     - CLAATS # no 1453 in FCM table
@@ -247,17 +273,27 @@ absent:
     - KFLDRQ1 # LDRQ1DY + LDRQ1ST located; Q1 integrator is not the map
     - NASNOTKL # no twin of the G nasnottm store; 0x870008 is the DMDNSM call
     - CLRHKA # 0x87F4D4 compares tkatm with TKATMLRH; no CLRHKA select as G 0x88AB4E
-  # 4D1/Spyker defs list NMAXF only. Lambts takes the KFDLBTS arm.
+  # 4D1/Spyker defs list NMAXF only.
+  # Lambts takes the KFDLBTS arm.
   25C:
     - DLBTS # KFDLBTS + TABGBTS located; lambts KFDLBTS arm
+    - FKKVS # FKKVS_0_A/_1_A located; handmade omits FKKVS
+    - RLSALULL # KLRLSALULL located; idle misfire arm interpolates that curve
     - KFVPLGU # no DA 00 42 76 reader
     - NMAX # NMAXF located; def has NMAXF only
     - SNM16OPUW # NMAXF located; no SNM16 reader
     - VMAXNB # NMAXF located; def has NMAXF only
     - VMAXNB_0_A # NMAXF located; def has NMAXF only
     - VMAXNB_1_A # NMAXF located; def has NMAXF only
-  # 4D0907559E S6, not turbo (memory.yaml): no E6FD0A02 and no plsol. Shares
-  # 25C NMAXF-only / lambts absents.
+    - CDSLVE # handmade omits; CLASLVE located; 07K CDSLVE/TDSLVE table absent
+    - LDRQ1DY # handmade omits; LDRQ1ST is the ldrpid integrator gain
+    - KFDMDARO # handmade omits; ARMD interpolates KFDMDAROS then KFDMDADP
+    - KFNW # handmade omits; cam setpoint interpolates 16-bit curves, not 8-bit KFNW
+    - KFNWWL # handmade omits; cam setpoint interpolates 16-bit curves, not 8-bit KFNWWL
+    - KIFZGHG # handmade omits; vehicle-model gain is gear tables, not a plain scalar
+  # 4D0907559E S6, not turbo (memory.yaml).
+  # No E6FD0A02 and no plsol.
+  # Shares 25C NMAXF-only / lambts absents.
   25E:
     - DLBTS # KFDLBTS + TABGBTS located; lambts KFDLBTS arm
     - NMAX # NMAXF located; def has NMAXF only
@@ -265,11 +301,14 @@ absent:
     - VMAXNB # NMAXF located; def has NMAXF only
     - VMAXNB_0_A # NMAXF located; def has NMAXF only
     - VMAXNB_1_A # NMAXF located; def has NMAXF only
-  # 8L0906018M ME7.5 512K. No trusted defs; CWGC miss (also: sai_cwgc).
+  # 8L0906018M ME7.5 512K.
+  # No trusted defs; CWGC miss (also: sai_cwgc).
   F19x6:
     - CDLDP # CWGC not located; no trusted defs
-  # 07K906032 AA/BQ DAMOS (S11038). Same omit list for full-flash B (24M).
-  # ESKONF stays; it is in those defs. CSAIR (airbag) only on 24M via also:.
+  # 07K906032 AA/BQ DAMOS (S11038).
+  # Same omit list for full-flash B (24M).
+  # ESKONF stays; it is in those defs.
+  # CSAIR (airbag) only on 24M via also:.
   S11038: &07k-damos-absent
     - CATR # not in AA/BQ DAMOS
     - CDATR # not in AA/BQ DAMOS

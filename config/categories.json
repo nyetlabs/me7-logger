@@ -224,6 +224,8 @@
       "ETALAM",
       "FBSTABGM",
       "FKKVS",
+      "FKKVS_0_A",
+      "FKKVS_1_A",
       "KFLAFWL",
       "KFLAMKR",
       "KFLAMKRL",
@@ -262,6 +264,7 @@
       "MLOFS"
     ],
     "Misfire recognition": [
+      "KLRLSALULL",
       "RLSALULL",
       "RLSALUN"
     ],

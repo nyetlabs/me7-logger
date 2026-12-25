@@ -179,6 +179,10 @@ func fitRecord(m *model.Model, image []byte, pat map[string]string, fromCall map
 		if !ok || sameShape(o, rec) {
 			continue
 		}
+		// A plain ordinal table has no count in front. A count word there is the previous object's tail.
+		if cell, known := config.Storage(o.ID, ""); known && cell.Ordinal && cell.Cols == o.Cols && rec.X.Addr == 0 && rec.Y.Addr == 0 && o.Cols != rec.Cols {
+			continue
+		}
 		if fromCall[o.ID] && recordInOther(m, o, rec.Start) {
 			continue
 		}
@@ -299,9 +303,7 @@ func keptBits(a record.Axis) int {
 func odd(a model.Addr, d model.Data) bool { return a%2 == 1 && d.Bits >= 16 && !d.Float }
 
 // signAxes sets Signed on an image axis whose points rise only when read signed.
-// UnsignedMono clears Signed.
-// 8-bit Grad C raw*3/4-48 uses both forms.
-// NLLM X is unsigned. PVDNKH X on 06A906032HS is signed.
+// UnsignedMono clears Signed. 8-bit Grad C raw*3/4-48 uses both forms: NLLM X is unsigned, PVDNKH X on 06A906032HS is signed.
 func signAxes(m *model.Model, image []byte) {
 	for _, o := range m.Objects {
 		signAxis(image, o.X, o.Cols)
