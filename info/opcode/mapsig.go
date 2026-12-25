@@ -107,6 +107,7 @@ func mapHits(img []byte, dpp [4]uint16, rows []MapSig, known map[string]uint32, 
 	tabs := TableAddrs(img, rows)
 	won := map[string]MapSig{}
 	paths := map[string]int{}
+	site := map[string]codeHit{}
 	var out []MapHit
 	add := func(name string, addr, header uint32, row MapSig, xram, yram uint16) bool {
 		if _, ok := have[name]; ok {
@@ -157,11 +158,10 @@ func mapHits(img []byte, dpp [4]uint16, rows []MapSig, known map[string]uint32, 
 		if skipAbsent(img, end, row, embed, slot) {
 			continue
 		}
-		var ptr, lo, hi uint32
+		var ptr, lo, hi, hit uint32
 		var off int
 		if mapScoped(row) {
-			var hit uint32
-			hit, lo, hi = scopedHit(img, end, row, embed, slot)
+			hit, lo, hi = scopedHit(img, end, row, embed, slot, site)
 			if hit == 0 {
 				continue
 			}
@@ -177,7 +177,8 @@ func mapHits(img []byte, dpp [4]uint16, rows []MapSig, known map[string]uint32, 
 				continue
 			}
 			off = at
-			ptr = PtrAt(img, ptrOff(FlashBase+uint32(at), row.At), dpp)
+			hit = FlashBase + uint32(at)
+			ptr = PtrAt(img, ptrOff(hit, row.At), dpp)
 		}
 		addr, header := shift(img, ptr, row.Add)
 		if addr == 0 || row.Hdr && !countHdr(img, addr, row.Cols) {
@@ -186,7 +187,13 @@ func mapHits(img []byte, dpp [4]uint16, rows []MapSig, known map[string]uint32, 
 		if row.Also {
 			header = 0
 		}
-		if add(row.Name, addr, header, row, f2Word(img, off, row.XAt), f2Word(img, off, row.YAt)) && row.Count != "" {
+		stored := add(row.Name, addr, header, row, f2Word(img, off, row.XAt), f2Word(img, off, row.YAt))
+		if stored {
+			if _, ok := site[row.Name]; !ok {
+				site[row.Name] = codeHit{at: hit, n: uint32(patLen(row.Pattern))}
+			}
+		}
+		if stored && row.Count != "" {
 			if h := findPat(img, lo, hi, row.Count, false); h != 0 {
 				paths[row.Name] = int(binary.LittleEndian.Uint16(img[h-FlashBase+2:])) + 1
 			}
@@ -254,16 +261,25 @@ func pathOf(img []byte, tab uint32, n int, code uint16) (int, bool) {
 	return 0, false
 }
 
-// mapScoped is a row the family finders express: a DB00 window, a segmented
-// pointer, a second read, a spliced name, or a search floor.
+// codeHit is the pattern address and length that stored a map. An after row
+// starts at that hit plus the length.
+type codeHit struct {
+	at uint32
+	n  uint32
+}
+
+// mapScoped is a row the family finders express: a DB00 window, a search
+// after an earlier map, a segmented pointer, a second read, a spliced name,
+// or a search floor.
 func mapScoped(row MapSig) bool {
-	return row.Open != "" || row.Frame || row.Far || row.Deref > 0 || row.From != 0 || strings.Contains(row.Pattern, "{")
+	return row.Open != "" || row.After != "" || row.Frame || row.Far || row.Deref > 0 || row.From != 0 || strings.Contains(row.Pattern, "{")
 }
 
 // scopedHit is the CPU address of the pattern and the window searched. An
 // opener limits it to that DB00 window and keeps the first copy, unless
-// single is set. With no opener the pattern has to occur once.
-func scopedHit(img []byte, end uint32, row MapSig, have map[string]uint32, slot func(string) (string, bool)) (hit, lo, hi uint32) {
+// single is set. After starts past the named map's pattern hit and stops at
+// the next DB00. With neither window the pattern has to occur once.
+func scopedHit(img []byte, end uint32, row MapSig, have map[string]uint32, slot func(string) (string, bool), site map[string]codeHit) (hit, lo, hi uint32) {
 	floor := row.From
 	if floor == 0 {
 		floor = FlashBase
@@ -272,7 +288,18 @@ func scopedHit(img []byte, end uint32, row MapSig, have map[string]uint32, slot 
 		}
 	}
 	lo, hi = floor, end
-	if row.Open != "" {
+	switch {
+	case row.After != "":
+		prev, ok := site[row.After]
+		if !ok {
+			return 0, 0, 0
+		}
+		lo = prev.at + prev.n
+		hi = findPat(img, lo, end, "DB00", false)
+		if hi == 0 {
+			return 0, 0, 0
+		}
+	case row.Open != "":
 		open, ok := expandSig(row.Open, have, slot)
 		if !ok {
 			return 0, 0, 0
@@ -307,7 +334,7 @@ func scopedHit(img []byte, end uint32, row MapSig, have map[string]uint32, slot 
 	if (row.Frame || row.Far) && row.At >= 0 && row.At >= n {
 		return 0, 0, 0
 	}
-	return findPat(img, lo, hi, pat, row.Single || row.Open == ""), lo, hi
+	return findPat(img, lo, hi, pat, row.Single || (row.Open == "" && row.After == "")), lo, hi
 }
 
 // decodeMapPtr reads the map pointer at addr. frame is the 6-byte form and

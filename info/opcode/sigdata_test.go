@@ -519,12 +519,51 @@ mapsigs:
 	}
 }
 
+func TestMapSigAfterWindow(t *testing.T) {
+	// NEXT matches twice. After BASE, the search starts past that hit and
+	// keeps the later copy, stopping at DB00.
+	body := []byte(`
+mapsigs:
+- name: BASE
+  pattern: "D74000020000XXXX"
+  at: 6
+- name: NEXT
+  after: BASE
+  pattern: "C2F4XXXX"
+  at: 2
+`)
+	doc, err := ParseSigs(body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	img := make([]byte, 0x40)
+	copy(img, []byte{
+		0xC2, 0xF4, 0x01, 0x00,
+		0xD7, 0x40, 0x00, 0x02, 0x00, 0x00, 0x10, 0x00,
+		0xD7, 0x40, 0x00, 0x02,
+		0xC2, 0xF4, 0x20, 0x00,
+		0xDB, 0x00,
+		0xC2, 0xF4, 0x30, 0x00,
+	})
+	got := MapAddrs(img, StandardDPP, doc.Maps)
+	have := map[string]uint32{}
+	for _, h := range got {
+		have[h.Name] = h.Addr
+	}
+	if have["BASE"] != 0x800010 || have["NEXT"] != 0x800020 {
+		t.Fatalf("%+v", got)
+	}
+}
+
 func TestMapSigRejects(t *testing.T) {
 	if _, err := ParseSigs([]byte("mapsigs:\n- name: A\n  anchor: B\n")); err == nil {
 		t.Fatal("accepted an anchor with no add")
 	}
 	if _, err := ParseSigs([]byte("mapsigs:\n- name: A\n  pattern: AA\n  anchor: B\n  add: 1\n")); err == nil {
 		t.Fatal("accepted a pattern and an anchor")
+	}
+	if _, err := ParseSigs([]byte("mapsigs:\n- name: A\n  pattern: AA\n  after: B\n  open: CC\n")); err == nil {
+		t.Fatal("accepted after and open")
 	}
 }
 

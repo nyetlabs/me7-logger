@@ -77,10 +77,13 @@ type MapSig struct {
 	Plain bool
 	// Open limits the search to the DB00 window around that pattern.
 	// First keeps the first copy of Open when several exist.
+	// After starts the search at the previous map's pattern hit plus that
+	// pattern's length, and stops at the next DB00. It is not combined with Open.
 	// From is the lowest address for that search. Zero starts an open
 	// search at 0x820000 and any other search at the start of flash.
 	Open   string
 	First  bool
+	After  string
 	From   uint32
 	Single bool
 	// Absent skips the row when this pattern occurs in the image.
@@ -158,6 +161,7 @@ type mapSigDraft struct {
 	Plain    bool    `yaml:"plain"`
 	Open     string  `yaml:"open"`
 	First    bool    `yaml:"first"`
+	After    string  `yaml:"after"`
 	From     string  `yaml:"from"`
 	Single   bool    `yaml:"single"`
 	Absent   string  `yaml:"absent"`
@@ -345,6 +349,9 @@ func parseSigDoc(b []byte) (SigDoc, error) {
 		if d.Count != "" && d.Open == "" {
 			return SigDoc{}, fmt.Errorf("mapsig %s: count is searched in the open window", d.Name)
 		}
+		if d.After != "" && d.Open != "" {
+			return SigDoc{}, fmt.Errorf("mapsig %s: after and open are different windows", d.Name)
+		}
 		if d.Table && (d.Pattern == "" || d.Anchor != "" || d.XTable != "" || d.YTable != "") {
 			return SigDoc{}, fmt.Errorf("mapsig %s: an axis-point table is a pattern, not a map", d.Name)
 		}
@@ -397,7 +404,7 @@ func parseSigDoc(b []byte) (SigDoc, error) {
 			Name: d.Name, Pattern: d.Pattern, At: at, Anchor: d.Anchor,
 			Rows: d.Rows, Cols: d.Cols, XBits: xbits, YBits: ybits,
 			XAt: d.XAt, YAt: d.YAt, YOrd: d.YOrd, Bits: d.Bits, Table: d.Table, XTable: d.XTable, YTable: d.YTable,
-			Open: d.Open, First: d.First, Single: d.Single, Absent: d.Absent, Hdr: d.Hdr, Plain: d.Plain,
+			Open: d.Open, First: d.First, After: d.After, Single: d.Single, Absent: d.Absent, Hdr: d.Hdr, Plain: d.Plain,
 			Frame: d.Frame, Far: d.Far, Deref: d.Deref, DerefAt: d.DerefAt, DerefFar: d.DerefFar,
 			Index: d.Index, Count: d.Count, Slots: d.Slots,
 		}

@@ -4,7 +4,6 @@ mapsigs:
 # BB/BC/BD: CDLSH+1 is CDLSV. The also row below names that byte CDLSHV.
 - {name: CDLSH, pattern: FFFB64F4F48BD7400602C2F4AB0168412D05E6F41000, at: 12}
 - {name: CDLSH, pattern: FFFB64F4XX8BD7400602C2F4AB0168412D05E6F41000, at: 12, also: [{name: CDLSHV, add: 1}], absent: '030000130000'}
-- {name: CDHSHE, pattern: BFFF64F4XX8BD7400602C2F49F0168412D05E6F48000, at: 12}
 - {name: KFMRES, pattern: '0D0BE6FC[14/D4]14E6FD[2E/AF]30F2FE[A0/E5]8CF2FF[A0/F1]8C', at: 4, xat: 16, yat: 12}
 - {name: KFMRESK, pattern: '9D0CE6FC[04/84]14E6FD[2E/AF]30F2FE[A0/E5]8CF2FF[A0/F1]8C', at: 4, xat: 16, yat: 12}
 - {name: NFSM, pattern: '4262E6FC[08/2E][18/F8]E6FD0602D740E100F2FE[82/FB]09', at: 4, frame: true, xat: 16}

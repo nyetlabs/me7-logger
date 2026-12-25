@@ -93,14 +93,14 @@ mapsigs:
 - {name: CWDLSAHK, pattern: F3FXXXXX69XX2D02XX140D089A1406XXF2F4XXXX8AF40290258F, at: 2}
 # 0004 uses 3F13/9A13. The 9A16 CATR row hit this reader on AL and AR.
 - {name: CWDLSAHK, pattern: F3F8BC0469812D023F130D089A1306, at: 2}
-- {name: CDHSHE, open: 28028400XXBBE6FC, first: true, pattern: D7400602C2F4XXXX68412D05E6F48000, at: 6}
+- {name: CDHSHE, after: CDHSH, pattern: D7400602C2F4XXXX68412D05E6F48000, at: 6}
 - {name: CDLSHV, open: 28028400XXBBE6FC, first: true, pattern: FBFF64F4XX8DD7400602C2F4XXXX68412D04E084, at: 12}
 - {name: CDLSH, open: 28028400XXBBE6FC, first: true, pattern: FFFB64F4XX8DD7400602C2F4XXXX68412D05E6F41000, at: 12}
 - {name: CDLATV, open: 28028400XXBBE6FC, first: true, pattern: EFFF64F4XX8DD7400602C2F4XXXX68412D05E6F42000, at: 12}
 - {name: CDLASH, open: 28028400XXBBE6FC, first: true, pattern: DFFF64F4XX8DD7400602C2F4XXXX68412D05E6F44000, at: 12}
 - {name: ap_nllm, pattern: 06182C405B83AB06, table: true}
 - {name: ap_nllm, pattern: 182C405B83AB06, table: true, add: -1}
-- {name: NLLM, pattern: E6FC9117E6FD0602F2FEXX8EDA82, at: 2, frame: true, cols: 6, xtable: ap_nllm}
+- {name: NLLM, pattern: E6FCAF17E6FD0602F2FEXX8EDA82, at: 2, frame: true, cols: 6, xtable: ap_nllm}
 - {name: fcm_cla, open: '{fcmEnd:F3F8}47F81400FDXX', pattern: F4A4XX4CEA20, count: 46F4XXXXXDXX}
 - {name: fcm_dtc, pattern: 17151715171517151411141114111411, table: true}
 # CH and R. Page 0602, nmot and tsel. Header is 08 08. The KFTARX-64 anchor misses it.

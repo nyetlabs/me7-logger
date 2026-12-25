@@ -1386,6 +1386,7 @@
 - {bits: 8, rows: 16, cols: 12, ordinal: true, parts: [06A906032HF], names: [KFLF]}
 - {bits: 8, rows: 16, cols: 16, parts: [4B0906018CM], names: [KFDYMNT]}
 - {bits: 8, rows: 16, cols: 16, parts: [8D0907558E], names: [KFLF]}
+- {bits: 8, xsigned: true, rows: 1, cols: 6, parts: [4D1907558], names: [NLLM]}
 - {bits: 8, signed: true, parts: [07K906032AA, 07K906032BQ], names: [DNDLLRO]}
 - {bits: 8, signed: true, parts: [07K906032AA, 07K906032BQ, 4B0906018CM, 4Z7907551R], names: [
     MDSLPE]}

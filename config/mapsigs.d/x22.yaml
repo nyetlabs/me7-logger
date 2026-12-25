@@ -49,15 +49,15 @@ mapsigs:
 - {name: CDHSHE, pattern: 64F43C8DD7400602C2F4XXXX68412D05E6F48000, at: 10}
 - {name: CDLASH, pattern: 64F43C8DD7400602C2F4XXXX68412D05E6F44000, at: 10}
 - {name: CDLATV, pattern: 64F43C8DD7400602C2F4XXXX68412D05E6F42000, at: 10}
-- {name: CDHSHE, open: 28028400XXBBE6FC, first: true, pattern: C2F4XXXX68412D05E6F48000, at: 2}
+- {name: CDHSHE, after: CDHSH, pattern: C2F4XXXX68412D05E6F48000, at: 2}
 - {name: CDLSHV, open: 28028400XXBBE6FC, first: true, pattern: FBFF64F4XX8DD7400602C2F4XXXX68412D04E084, at: 12, absent: 64F43C8DD7400602C2F4A20168412D05E6F41000}
 - {name: CDLSH, open: 28028400XXBBE6FC, first: true, pattern: FFFB64F4XX8DD7400602C2F4XXXX68412D05E6F41000, at: 12}
 - {name: CDLATV, open: 28028400XXBBE6FC, first: true, pattern: EFFF64F4XX8DD7400602C2F4XXXX68412D05E6F42000, at: 12}
 - {name: CDLASH, open: 28028400XXBBE6FC, first: true, pattern: DFFF64F4XX8DD7400602C2F4XXXX68412D05E6F44000, at: 12}
-# C: NLLM; same body as NFSM. P count is even (0618…); Q count is odd (18… + add -1).
+# C: NLLM. P count is even (0618…); Q count is odd (18… + add -1).
 - {name: ap_nllm, pattern: 06182C405B83AB06, table: true}
 - {name: ap_nllm, pattern: 182C405B83AB06, table: true, add: -1}
-- {name: NLLM, pattern: [E6FC4718E6FD0602F2FE888EDA82, E6FCA317E6FD0602F2FE828EDA82], at: 2, frame: true, cols: 6, xtable: ap_nllm}
+- {name: NLLM, pattern: [E6FC6518E6FD0602F2FE888EDA82, E6FCC117E6FD0602F2FE828EDA82], at: 2, frame: true, cols: 6, xtable: ap_nllm}
 # C: fcm_cla; P 534C / Q 414C / S FF4C.
 - {name: fcm_cla, open: '{fcmEnd:F3F8}47F81400FDXX', pattern: F4A4XX4CEA20, count: 46F4XXXXXDXX}
 # C: fcm_dtc body. Common D740…3D05E6FX / 3D09E6FX miss; the path0/path1 marker is unique on Q/S.

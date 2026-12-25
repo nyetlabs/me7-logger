@@ -264,7 +264,7 @@ maps:
   interp: map_interp_curve8
 - name: NLLM
   caller: LLR_nfsm
-  at: '0x70'
+  at: ['0x6A', '0x70']
   interp: map_interp_curve8
 - name: NLLM
   caller: LLR_nllm
