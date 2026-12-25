@@ -752,6 +752,23 @@ func mode(counts map[float64]int) float64 {
 	return ps[0].f
 }
 
+// quarterPrec sets precision 2 on factor ±3/4. An integer cell times 3/4
+// lands on a quarter, so two decimals show the step. A table row stores
+// factor 0 and takes the factor from the unit row.
+func quarterPrec(rows []scaleRow) {
+	for i := range rows {
+		f := rows[i].Factor
+		if rows[i].Table {
+			if tab, ok := unitScale(rows[i].Bits, rows[i].Units); ok {
+				f = tab.Conversion.Factor
+			}
+		}
+		if closeF(math.Abs(f), 0.75) {
+			rows[i].Precision = 2
+		}
+	}
+}
+
 // closeF treats a factor rounded to 6 decimal places as the same value
 // (0.039063 and 0.0390625, 0.000111 and 1/9000).
 func closeF(a, b float64) bool {
@@ -1024,6 +1041,7 @@ func formatUnits(rows []scaleRow) ([]byte, error) {
 	// A name the cluster did not store stays. A name the cluster stores is
 	// left to that cluster.
 	rows = append(rows, heldMaps(hands, rows)...)
+	quarterPrec(rows)
 	applyRadix(hands, rows)
 	var keep []handUnit
 	for _, h := range hands {

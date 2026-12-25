@@ -116,17 +116,17 @@ codewords:
 # KFDMD gear bytes are Y on 22m and X on DQ, so both roles stay factor 1.
 units:
 - {bits: 8, unit: "", factor: 1/100}
-- {bits: 8, unit: "%", factor: 3/4, min: 0, max: 100, precision: 3, z: [
+- {bits: 8, unit: "%", factor: 3/4, min: 0, max: 100, precision: 2, z: [
     KFLDRXO, KRALH, LDORXN, RLSALULL, RLSALUN, SDLDRL], x: [
     FZWWLRLN, KFFWLW, KFKHFM, KFLAFWL, KFLAMKR, KFLAMKRL, KFLF, KFNW, KFNWWL, KFTSRL, KFZW,
     KFZW2], y: [
     KFFWTBR, KFLBTS_0_A, KFMI_UM]}
 - {bits: 8, unit: "rpm", factor: 40, min: 0, max: 10200}
 - {bits: 8, unit: "°C", factor: 3/4, offset: 48, min: -48, max: 143.25}
-- {bits: 8, unit: "°KW", factor: 3/4, signed: true, precision: 3, y: [KFPRG, KFURL]}
+- {bits: 8, unit: "°KW", factor: 3/4, signed: true, precision: 2, y: [KFPRG, KFURL]}
 - {bits: 8, unit: "-", factor: 1/128, precision: 4, z: [
     DLAMFAW, DLAMTANS, DLBTS, FWFTBRTA, FZWWLRLN, KFFWL_0_A, KFFWL_1_A, KFFWTBR, KFKHFM,
-    KFLAFWL, KFLAMKR, KFLAMKRL, KFLBTS_0_A, KFLF, KFNW, KFNWWL, KFVPLGU, KFWPLGTA, LAMFA]}
+    KFLAFWL, KFLAMKR, KFLAMKRL, KFLBTS_0_A, KFNW, KFNWWL, KFVPLGU, KFWPLGTA]}
 - {bits: 8, unit: "% PED", factor: 100/255, min: 0, max: 100, precision: 3, x: [
     KFLDRAPP], y: [
     KFMIZUFIL, KFMIZUNS]}
@@ -137,7 +137,7 @@ units:
     NFSM, NLL2M, NLL2M_0_A, NLL2M_1_A, NLL2M_2_A, NLL2M_3_A, NLLM, NLLM_0_A, NLLM_1_A, NLLM_2_A,
     NLLM_3_A], y: [
     KFFLLDE, KFFWL_0_A, KFFWL_1_A, KFLAFWL, KFTARX, KFTARXZK, KFWPLGTA]}
-- {bits: 8, unit: "Grad KW", factor: 3/4, precision: 3, z: [KRDWA]}
+- {bits: 8, unit: "Grad KW", factor: 3/4, precision: 2, z: [KRDWA]}
 - {bits: 8, unit: "Upm", factor: 40, min: 0, max: 10200, precision: 1, z: [
     KRANH, LDHIA, NASNOTKL, NDLDRAPU, NLDIAPU, NWPMBBR], x: [
     DWKRMSN, FKKVS, KFFWTBR, KFLBTS_0_A, KFMDZOF_UM, KFMIZUFIL, KFMIZUNS, KFMIZUOF, KFMI_UM,
@@ -174,7 +174,9 @@ units:
 - {bits: 8, name: retard, unit: "°KW", factor: -3/4}
 - {bits: 16, name: torque, unit: "", factor: 100/0x10000}
 - {bits: 16, name: twice, unit: "", factor: 200/0x10000}
-- {bits: 8, unit: "%", factor: 0.0976470588235294, precision: 3, maps: true, z: [KFMRES, KFMRESK]}
+- {bits: 8, unit: "", factor: 1/256, precision: 4, maps: true, z: [FKHABMN]}
+- {bits: 8, unit: "", factor: 1/128, precision: 6, maps: true, z: [KFLF, LAMFA]}
+- {bits: 8, unit: "%", factor: 0.0976470588235294, precision: 2, maps: true, z: [KFMRES, KFMRESK]}
 - {bits: 8, unit: "%", factor: 50/128, precision: 3, maps: true, z: [
     DMDNSM, KFLDRAPP, KFMDZOF_UM, KFMIZUFIL, KFMIZUNS, KFMIZUOF, KFMI_UM, KFMPED_UM, KLDMASRL,
     MDIMX, WDKUGDN], y: [
@@ -182,19 +184,22 @@ units:
 - {bits: 8, unit: "%", factor: 64/100, precision: 3, maps: true, z: [KFLDIOPU, LDIATA]}
 - {bits: 8, unit: "% DK", factor: 100/255, precision: 3, maps: true, x: [KFVPDKLD]}
 - {bits: 8, unit: "(kg/h)/(1/min)(%)", factor: 0.0000078125, precision: 9, maps: true, z: [KUMSRL]}
-- {bits: 8, unit: "-", factor: 1/256, precision: 4, maps: true, z: [FKHABMN, KFFWLW]}
+- {bits: 8, unit: "-", factor: 1/256, precision: 4, maps: true, z: [KFFWLW]}
 - {bits: 8, unit: "-", factor: 2/128, precision: 4, maps: true, z: [KFLDHBN, KFVPDKLD]}
 - {bits: 8, unit: "-", factor: 1/16, precision: 4, maps: true, z: [FKVA]}
-- {bits: 8, unit: "-", factor: 1, maps: true, x: [KFDMDADP, KFDMDARO], y: [KFDMDADP, KFDMDARO]}
+- {bits: 8, unit: "-", factor: 1, precision: 2, maps: true, x: [
+    KFDMDADP, KFDMDARO], y: [
+    KFDMDADP, KFDMDARO]}
 - {bits: 8, unit: "-", factor: 1, radix: 2, maps: true, z: [ESKONF]}
+- {bits: 8, unit: "1/min", factor: 10, maps: true, z: [NLL2M]}
 - {bits: 8, unit: "1/min", factor: 40, precision: 1, maps: true, x: [LAMFA]}
 - {bits: 8, unit: "U/min", factor: 10, precision: 1, maps: true, z: [
-    KFNLLNST, NFS2M, NFS2M_0_A, NFS2M_1_A, NFSM, NLL2M, NLL2M_0_A, NLL2M_1_A, NLL2M_2_A,
-    NLL2M_3_A, NLLM, NLLM_0_A, NLLM_1_A, NLLM_2_A, NLLM_3_A]}
+    KFNLLNST, NFS2M, NFS2M_0_A, NFS2M_1_A, NFSM, NLL2M_0_A, NLL2M_1_A, NLL2M_2_A, NLL2M_3_A,
+    NLLM, NLLM_0_A, NLLM_1_A, NLLM_2_A, NLLM_3_A]}
 - {bits: 8, unit: "V", factor: 5/256, precision: 4, maps: true, y: [KFMPED_UM]}
 - {bits: 8, unit: "V", factor: 22/312.5, precision: 4, maps: true, x: [TVUB]}
 - {bits: 8, unit: "cm^3/min", factor: 390/128, precision: 2, maps: true, z: [KVB]}
-- {bits: 8, unit: "grad KW", factor: -3/4, precision: 4, maps: true, z: [
+- {bits: 8, unit: "grad KW", factor: -3/4, precision: 2, maps: true, z: [
     DWKRMSN, KRFKLN], y: [
     KFLAMKRL]}
 - {bits: 8, unit: "hPa", factor: 5, precision: 2, maps: true, z: [
@@ -203,12 +208,13 @@ units:
 - {bits: 8, unit: "kg/h", factor: 8, maps: true, z: [KFMLDMX]}
 - {bits: 8, unit: "km/h", factor: 5/4, precision: 2, maps: true, z: [VNMX, VWPMBBR]}
 - {bits: 8, unit: "ms", factor: 0.010667, precision: 3, maps: true, z: [TVUB]}
-- {bits: 8, unit: "ms", factor: 10/100, precision: 3, maps: true, z: [KFTSRL]}
+- {bits: 8, unit: "ms", factor: 10/100, precision: 2, maps: true, z: [KFTSRL]}
 - {bits: 8, unit: "ms/%", clock: krkte, precision: 3, maps: true, z: [KRKTE]}
 - {bits: 8, unit: "s", factor: 5/100, precision: 4, maps: true, z: [
     TDLDRA, TDLDRA2, TLDIAPN, TULV1]}
 - {bits: 8, unit: "s", factor: 1, precision: 2, maps: true, y: [KFNLLNST]}
 - {bits: 8, unit: "s", factor: 2560/100, reciprocal: true, precision: 3, maps: true, z: [ZKWLAFWL]}
+- {bits: 16, unit: "", factor: 2/0x10000, precision: 6, maps: true, z: [FKKVS]}
 - {bits: 16, unit: "", factor: 16/0x10000, precision: 5, maps: true, z: [DLAMFAW]}
 - {bits: 16, unit: "", factor: 0.001, precision: 5, maps: true, z: [AIMVM]}
 - {bits: 16, unit: "%", factor: 200/0x10000, precision: 4, maps: true, z: [
@@ -227,12 +233,11 @@ units:
 - {bits: 16, unit: "%/100hPa", factor: 5/100, precision: 4, maps: true, z: [
     KFLDRQ1, KFLDRQ2, LDRQ0DY, LDRQ0S, LDRQ1DY, LDRQ1ST]}
 - {bits: 16, unit: "%/hPa", factor: 0.00000457763671875, precision: 7, maps: true, z: [KFURL]}
-- {bits: 16, unit: "-", factor: 1/0x10000, precision: 6, maps: true, z: [KISRM]}
+- {bits: 16, unit: "-", factor: 0.00003, precision: 6, maps: true, z: [KISRM]}
 - {bits: 16, unit: "-", factor: 2/0x10000, precision: 6, maps: true, z: [
-    FBSTABGM, FKKVS, KFFLLDE, KFPBRK, KFPBRKNW, KFTARX, KFTARXZK, KFVPDKSD, KFVPDKSE]}
-- {bits: 16, unit: "-", factor: 4/0x10000, precision: 6, maps: true, z: [
-    FHOKH], x: [
-    KFVPDKSD, KFVPDKSE]}
+    FBSTABGM, KFFLLDE, KFPBRK, KFPBRKNW, KFTARX, KFTARXZK, KFVPDKSD, KFVPDKSE]}
+- {bits: 16, unit: "-", factor: 4/0x10000, precision: 6, maps: true, x: [KFVPDKSD, KFVPDKSE]}
+- {bits: 16, unit: "-", factor: 0.000122, precision: 6, maps: true, z: [FHOKH]}
 - {bits: 16, unit: "-", factor: 19/256, precision: 4, maps: true, z: [KIFZGHG]}
 - {bits: 16, unit: "1/min", factor: 1/4, precision: 3, maps: true, x: [WDKUGDN]}
 - {bits: 16, unit: "Grad C", factor: 5/256, offset: 50, precision: 2, maps: true, z: [
@@ -250,7 +255,7 @@ units:
     VMAXNB, VMAXNB_0_A, VMAXNB_1_A]}
 - {bits: 16, unit: "ms", clock: injection, precision: 4, maps: true, z: [TEMIN, TEMINVA, TVUB]}
 - {bits: 16, unit: "ms", factor: 1/375, precision: 4, maps: true, x: [FKKVS], y: [FKKVS]}
-- {bits: 16, unit: "ms/%", clock: krkte, precision: 5, maps: true, z: [KRKTE]}
+- {bits: 16, unit: "ms/%", clock: krkte, precision: 6, maps: true, z: [KRKTE]}
 - {bits: 16, unit: "s", factor: 1/100, precision: 4, maps: true, z: [ITNMXH, TNMXH]}
 - {bits: 16, unit: "s", factor: 655360/100, reciprocal: true, precision: 7, maps: true, z: [
     ZKLAMFAW]}

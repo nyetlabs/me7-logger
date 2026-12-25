@@ -111,8 +111,21 @@ func TestScales(t *testing.T) {
 	if v, ok := Conversion("MLHFM", "x", 16, 0); !ok || v.Units != "V" || v.Conversion.Factor != 640.0/0x10000 {
 		t.Fatalf("MLHFM x %+v %v", v, ok)
 	}
-	if v, ok := Conversion("KRALH", "z", 8, 0); !ok || v.Units != "%" || v.Conversion.Factor != 0.75 || v.Min == nil || *v.Min != 0 || v.Max == nil || *v.Max != 100 {
+	if v, ok := Conversion("KRALH", "z", 8, 0); !ok || v.Units != "%" || v.Conversion.Factor != 0.75 || v.Precision != 2 || v.Min == nil || *v.Min != 0 || v.Max == nil || *v.Max != 100 {
 		t.Fatalf("KRALH %+v %v", v, ok)
+	}
+	for _, c := range []struct {
+		name, role string
+		factor     float64
+	}{
+		{"KRDWA", "z", 0.75},
+		{"DWKRMSN", "z", -0.75},
+		{"KFLAMKRL", "y", -0.75},
+		{"KFZW", "z", 0.75},
+	} {
+		if v, ok := Conversion(c.name, c.role, 8, 0); !ok || v.Conversion.Factor != c.factor || v.Precision != 2 {
+			t.Fatalf("%s %s %+v %v", c.name, c.role, v, ok)
+		}
 	}
 	zw, _ := Conversion("KFZW", "z", 8, 0)
 	if v, ok := Conversion("KFZW2", "z", 8, 0); !ok || v.Units != zw.Units || v.Conversion.Factor != zw.Conversion.Factor {
@@ -226,10 +239,10 @@ func TestStorage(t *testing.T) {
 		{"KFLDRL", "", Cell{16, true, 16, 10, false, false}, true},
 		{"LDRXN", "", Cell{16, false, 1, 16, false, false}, true},
 		{"MLHFM", "", Cell{16, false, 1, 512, true, false}, true},
-		{"KFTARX", "", Cell{16, false, 12, 10, false, false}, true},
-		{"KRKTE", "06A906032S", Cell{8, false, 1, 1, false, false}, true},
+		{"KFTARX", "", Cell{16, false, 10, 12, false, false}, true},
+		{"KRKTE", "06A906032S", Cell{16, false, 1, 1, false, false}, true},
 		{"KRKTE", "8D0907551M", Cell{16, false, 1, 1, false, false}, true},
-		{"KFDMDADP", "8D0907551L", Cell{16, false, 6, 8, false, true}, true}, // x axis monotonic only when signed
+		{"KFDMDADP", "8D0907551L", Cell{16, false, 0, 0, false, true}, true}, // x axis monotonic only when signed
 		{"KFDMDADP", "06A906032HF", Cell{16, false, 8, 6, false, false}, true},
 		{"KFMIZUFIL", "", Cell{8, false, 8, 8, false, false}, true},
 		{"NOSUCHNAME", "", Cell{}, false},
@@ -237,7 +250,7 @@ func TestStorage(t *testing.T) {
 		{"CDTAATUN", "", Cell{16, false, 1, 1, false, false}, true},
 		{"CDTANKL", "", Cell{8, false, 1, 1, false, false}, true},
 		{"CDKCAIR", "", Cell{16, false, 1, 4, true, false}, true},
-		{"CDKCAIR", "06A906032S", Cell{16, false, 1, 1, false, false}, true},
+		{"CDKCAIR", "06A906032S", Cell{16, false, 1, 4, true, false}, true},
 	} {
 		got, ok := Storage(c.name, c.part)
 		if got != c.want || ok != c.ok {

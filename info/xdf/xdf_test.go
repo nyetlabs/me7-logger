@@ -150,8 +150,8 @@ func TestModelAxisPoints(t *testing.T) {
 // count with no address is ordinal.
 func TestModelTableDims(t *testing.T) {
 	m, _ := Model([]record.Map{{
-		Name: "KFZW", Addr: 0x811C72, Cols: 12,
-		X: &record.Axis{Addr: 0x8100FF, Count: 12, Bits: 8},
+		Name: "KFZW", Addr: 0x811C72, Cols: 16,
+		X: &record.Axis{Addr: 0x8100FF, Count: 16, Bits: 8},
 	}, {
 		Name: "KLAF", Addr: 0x812000, Rows: 1, Cols: 6,
 		X: &record.Axis{Addr: 0x811FFA, Count: 6, Bits: 8},
@@ -160,8 +160,8 @@ func TestModelTableDims(t *testing.T) {
 	}, {
 		Name: "KFZW2", Addr: 0x814000, Cols: 7,
 	}, {
-		Name: "KFMIOP", Addr: 0x815000, Cols: 16,
-		X: &record.Axis{Addr: 0x814F00, Count: 16, Bits: 16},
+		Name: "KFMIOP", Addr: 0x815000, Cols: 11,
+		X: &record.Axis{Addr: 0x814F00, Count: 11, Bits: 16},
 	}, {
 		Name: "WFRL", Addr: 0x816000, Cols: 26,
 	}, {
@@ -171,7 +171,7 @@ func TestModelTableDims(t *testing.T) {
 		Name: "KFFWL_0_A", Addr: 0x818000, Bits: 16, Rows: 8, Cols: 6,
 		X: &record.Axis{Addr: 0x817F00, Count: 6, Bits: 16}, Y: &record.Axis{Count: 8},
 	}}, nil, "t", 0)
-	if o := m.Objects[0]; o.Shape != "2d" || o.Rows != 16 || o.Cols != 12 || *o.X.Address != 0x100FF || o.Y.Source != "unknown" {
+	if o := m.Objects[0]; o.Shape != "2d" || o.Rows != 12 || o.Cols != 16 || *o.X.Address != 0x100FF || o.Y.Source != "unknown" {
 		t.Fatalf("%+v", o)
 	}
 	if o := m.Objects[1]; o.Shape != "1d" || o.Cols != 6 || o.X == nil || *o.X.Address != 0x11FFA {

@@ -143,15 +143,15 @@
 - name: AHKATMN
   description: Schwellwert Katalysator gut,  AHKAT < AHKATMN
 - name: AHKATMN_0_A
-  description: Schwellwert Katalysator gut,  AHKAT < AHKATMN
+  description: Schwellwert Katalysator gut, AHKAT < AHKATMN
 - name: AHKATMN_1_A
-  description: Schwellwert Katalysator gut,  AHKAT < AHKATMN
+  description: Schwellwert Katalysator gut, AHKAT < AHKATMN
 - name: AHKATMX
   description: Schwellwert Katalysator defekt,  AHKAT > AHKATMX
 - name: AHKATMX_0_A
-  description: Schwellwert Katalysator defekt,  AHKAT > AHKATMX
+  description: Schwellwert Katalysator defekt, AHKAT > AHKATMX
 - name: AHKATMX_1_A
-  description: Schwellwert Katalysator defekt,  AHKAT > AHKATMX
+  description: Schwellwert Katalysator defekt, AHKAT > AHKATMX
 - name: AHKATS
   description: Schwellwert für Summe AHKAT,AHKAT2 (Stereo )
 - name: AHKATSB
@@ -291,7 +291,7 @@
 - name: ANZRIWZGH
   description: Anzahl der Ri-Berechnungen Wert zu groß hinter Hauptkat
 - name: ANZRMSL
-  description: Anzahl der MSL-Messungen für Auswertung des gleitenden Mittelwertes
+  description: Anzahl der MSL-Messungen für Auswertng des gleitenden Mittelwertes
 - name: ANZTIBMX
   description: Begrenzung ti-Einspritzzähler "anztib_w"
 - name: ANZTP
@@ -1265,7 +1265,7 @@
 - name: CDKLASH
   description: 'Codewort Kunde: Lambda-Sondenalterung hinter Kat.'
 - name: CDKLASH2
-  description: 'Codewort Kunde: Lambda-Sondenalterung hinter Kat. (Bank 2)'
+  description: 'Codewort Kunde: Lambda-Sondenalterung hinter Kat. Bank 2'
 - name: CDKLATP
   description: 'Codewort Kunde: Lambda-Sondenalterung TP'
 - name: CDKLATP2
@@ -1999,9 +1999,9 @@
 - name: CDWKOB
   description: 'Codewort : Auswahl zur Gangerkennung für KO-Auschalten ( gangi oder nmot/vfzw)'
 - name: CDWKOB_0_A
-  description: 'Codewort : Auswahl zur Gangerkennung für KO-Auschalten ( gangi oder nmot/vfzw)'
+  description: 'Codewort: Auswahl zur Gangerkennung für KO-Ausschalten (gangi oder nmot/vfzw)'
 - name: CDWKOB_1_A
-  description: 'Codewort : Auswahl zur Gangerkennung für KO-Auschalten ( gangi oder nmot/vfzw)'
+  description: 'Codewort: Auswahl zur Gangerkennung für KO-Ausschalten (gangi oder nmot/vfzw)'
 - name: CDWVERAD
   description: 'Codeword: blocking of adaptation requirements dmvadll for AG'
 - name: CFRA
@@ -2991,7 +2991,7 @@
 - name: CWDLSU
   description: Codewort für DLSU
 - name: CWDMDE
-  description: Codewort für EOBD-Appl. DMDMIL (Heilung ohne Fensterabd.)
+  description: Codewort für EOBD-Appl. DMDMIL
 - name: CWDMDZAG
   description: Codewort DMDZAG Konfiguration
 - name: CWDMFAB
@@ -4449,7 +4449,7 @@
 - name: DBACCMX_UM
   description: Fehlerschwelle Botschaftszähler in ACC-Botschaft
 - name: DBACC_T_UM
-  description: 'Fehlerentprellung:  Fehler in Botschaftszähler der ACC-Botschaft'
+  description: 'Fehlerentprellung: Fehler in Botschaftszähler der ACC-Botschaft'
 - name: DBGRAMX_UM
   description: Fehlerschwelle Botschaftszähler in GRA-Botschaft
 - name: DBGRA_T_UM
@@ -5261,7 +5261,7 @@
 - name: DNBURN1_1_A
   description: Minimaler Drehzahlanstieg für erkannte Verbrennung im Bereich 1
 - name: DNBURN2
-  description: Minimaler Drehzahlanstieg für erkannte Verbrennung
+  description: Minimaler Drehzahlanstieg für erkannte Verbrennung im Bereich 2
 - name: DNBURN2_0_A
   description: Minimaler Drehzahlanstieg für erkannte Verbrennung im Bereich 2
 - name: DNBURN2_1_A
@@ -5935,7 +5935,7 @@
 - name: DTMHLL
   description: Delta Motortemperatur für Abbruch erhöhte Solldrehzahl im Heiß-Leerlauf
 - name: DTMIBG
-  description: Delta Temperatur für Hysterese Breite Motortemperatur
+  description: Delta temperatur für Hysterese Breite
 - name: DTMIMLDTHM
   description: Delta-Motortemperatur für Abbruch Thermostatdiagnose
 - name: DTMKI
@@ -6091,7 +6091,7 @@
 - name: DUSRIF
   description: Delta Sondenspg. zwischen Neu-und Altwert für Ri-Messung hinter Front-Kat
 - name: DUSRIH
-  description: Delta Sondenspannung h. Kat zwischen Neu-und Altwert im Raster für Ri-Messung
+  description: Delta Sondenspannung hinter Kat zwischen Neu-und Altwert für Ri-Messung
 - name: DUSRIV
   description: Delta Sondenspannung vor Kat zwischen Neu-und Altwert im Raster für Ri-Messung
 - name: DUSSPF
@@ -6945,7 +6945,7 @@
 - name: FFTHSH2
   description: Tabelle Umweltbedingungen Heizung Lambdasonde hinter Kat Bank2
 - name: FFTHSHE
-  description: Tabelle Umweltbedingungen Endstufe Heizung Lambdasonde hinter Kat
+  description: 'Freeze Frame Tabelle: Endstufe Heizung Lambdasonde hinter Kat'
 - name: FFTHSHE2
   description: 'Freeze Frame Tabelle: Endstufe Heizung Sonde hinter Kat. Bank 2'
 - name: FFTHSV
@@ -7405,7 +7405,7 @@
 - name: FKTDFEV
   description: Faktor Fetteintrag für Referenzmessung bei Fettgasverlängerung der Katalysatordi
 - name: FKTDGTV
-  description: 'Katdiagnose: Faktor für Temperaturgradientenabhängige Verzugszeit'
+  description: 'Katdiagnose: Faktor für temperaturgradientenabhängige Verzugszeit'
 - name: FKTLL
   description: Offset für Gewichtungsfaktor des PD-LLR-Anteil auf Luftpfad.
 - name: FKTLNL
@@ -10619,9 +10619,9 @@
 - name: KFTATM2
   description: Kennfeld Abgastemperatur f(nmot,rl) Bank2
 - name: KFTATM_0_A
-  description: Kennfeld Abgastemperatur   f(nmot,rl)
+  description: Kennfeld Abgastemperatur f(nmot,rl)
 - name: KFTATM_1_A
-  description: Kennfeld Abgastemperatur   f(nmot,rl)
+  description: Kennfeld Abgastemperatur f(nmot,rl)
 - name: KFTATX
   description: Kennfeld für maximales Tastverhältnis
 - name: KFTDDNWMNE
@@ -13661,7 +13661,7 @@
 - name: NFSSBC
   description: Leerlaufsolldrehzahl bei Standabkopplung
 - name: NFSSL
-  description: SollDrehzahl bei Servolenkungsschalter aktiv und B_fs=1
+  description: Soll-Drehzahl bei Servolenkungsschalter aktiv und B_fs=1
 - name: NFSTMUB.0
   description: Solldrehzahl bei Fahrstufe ein und niedriger Batteriespannung bzw. Kochschutz
 - name: NFSTMUB.1
@@ -14315,7 +14315,7 @@
 - name: NSNLDG
   description: Soll-Drehzahlerhöhung bei Drehzahlgeber-Notlauf
 - name: NSNOT
-  description: Solldrehzahlanhebung bei B_nnot=1
+  description: Solldrehzahlanhebung bei Drosselklappenfehler
 - name: NSNWLL
   description: Solldrehzahlanhebung bei Nockenwellenfehler (B_fs = false)
 - name: NSOF_T_UM
@@ -14983,7 +14983,7 @@
 - name: PVLDNEZKH
   description: P-Anteil der LLR auf dem Luftpfad bei Katheizen
 - name: PVLDNEZV
-  description: 'LLR: P-Verstärkung bei rollendem Fahrzeug (Luftanteil)'
+  description: 'LLR: P-Verstärkung bei stehendem Fahrzeug (Luftanteil)'
 - name: PVLDNEZV_0_A
   description: 'LLR: P-Verstärkung bei stehendem Fahrzeug (Luftanteil)'
 - name: PVLDNEZV_1_A
@@ -16853,9 +16853,9 @@
 - name: TATMWMK
   description: Temperaturoffset  für Wärmemengenberechnung
 - name: TATMWMK_0_A
-  description: Temperaturoffset  für Wärmemengenberechnung
+  description: Temperaturoffset für Wärmemengenberechnung
 - name: TATMWMK_1_A
-  description: Temperaturoffset  für Wärmemengenberechnung
+  description: Temperaturoffset für Wärmemengenberechnung
 - name: TATMZML
   description: Abgastemperaturaenderung bei Zuendwinkel und Lambdaverstellung ml-abhaengig
 - name: TATNVMN
@@ -18003,9 +18003,9 @@
 - name: TKATMLRHX
   description: Obere Schwelle Kat-Modelltemperatur für Lambdaregelung hinter Kat
 - name: TKATMLRH_0_A
-  description: Einschaltschwelle Kat-Modelltemperatur  für Lambdaregelung hinter Kat
+  description: Einschaltschwelle Kat-Modelltemperatur für Lambdaregelung hinter Kat
 - name: TKATMLRH_1_A
-  description: Einschaltschwelle Kat-Modelltemperatur  für Lambdaregelung hinter Kat
+  description: Einschaltschwelle Kat-Modelltemperatur für Lambdaregelung hinter Kat
 - name: TKATMN
   description: Katalysatortemperaturregelschwelle für Kat warmhalten
 - name: TKATMOE
@@ -20157,7 +20157,7 @@
 - name: TTEGA
   description: Tank ventilation time for basic adaption
 - name: TTEGAI
-  description: Zeitdauer der ersten  Gemischadaptionsphase
+  description: Zeitdauer der ersten Gemischadaptionsphase
 - name: TTEGAIH
   description: Zeitdauer der ersten Gemischadaptionsphase bei Heißstart
 - name: TTEGAZO
@@ -21805,7 +21805,7 @@
 - name: UDSUMX
   description: max. Spannungswert für Diagnose Drucksensor
 - name: UEFKTGETU
-  description: untere Schwelle  fktget für Aktivierung von KFTARXB
+  description: untere Schwelle fktget für Aktivierung von KFTARXB
 - name: UEVERG
   description: Übersetzungsverhältnis abh. vom eingelegten Gang
 - name: UEVERG_0_A
