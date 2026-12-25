@@ -56,14 +56,13 @@ function concernTitle(string $grade, string $tip): string {
 	return $maps.' a check: '.concernKinds;
 }
 
-// concernTipHtml is the hover box: one issue per line, shape last and quiet.
+// concernTipHtml is the hover box: one issue per line, shape and same span quiet.
 function concernTipHtml(string $tip): string {
 	$lines = explode("\n", $tip);
-	$last = count($lines) - 1;
 	foreach ($lines as $i => $line) {
 		$esc = htmlspecialchars($line);
-		$lines[$i] = $i === $last && str_starts_with($line, 'shape:')
-			? '<span class="shape">'.$esc.'</span>'
+		$lines[$i] = str_starts_with($line, 'shape:') || str_starts_with($line, 'same span:')
+			? '<span class="quiet">'.$esc.'</span>'
 			: $esc;
 	}
 	return implode("\n", $lines);
@@ -147,7 +146,7 @@ tr.group:first-child th { border-top: 0; padding-top: 0.6rem; }
 .low { font-weight: 600; }
 td.tip { position: relative; cursor: help; }
 td.tip .tipbox { display: none; position: absolute; right: 0; z-index: 2; margin-top: 0.2rem; padding: 0.4rem 0.6rem; background: #fff; border: 1px solid #ccc; text-align: left; font-weight: 400; white-space: pre-wrap; width: max-content; max-width: min(28rem, 90vw); max-height: 16rem; overflow: auto; }
-td.tip .tipbox .shape { font-size: 0.85em; font-style: italic; color: #666; }
+td.tip .tipbox .quiet { font-size: 0.85em; font-style: italic; color: #666; }
 td.tip:hover .tipbox, td.tip:focus .tipbox { display: block; }
 </style>
 <p><a href="../">Parent directory</a></p>

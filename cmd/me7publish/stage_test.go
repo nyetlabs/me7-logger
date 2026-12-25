@@ -25,7 +25,7 @@ func TestExpandCommon(t *testing.T) {
 		"ODD-0001",
 	}, vehicles)
 	got := vehicles["8D0907551M-0001"]
-	if got.Code != "APB" || got.Gearbox != "manual" || got.Year != "" {
+	if got.Code != "APB" || got.Gearbox != "manual" || got.Year != "2001.5" {
 		t.Fatalf("M-0001 %+v", got)
 	}
 	if vehicles["8D0907551M-0002"].Year != "2001.5" {
@@ -67,7 +67,7 @@ func TestExpandCanonicalFile(t *testing.T) {
 	if vehicles["8D0907551M-0002"].Year != "2001.5" {
 		t.Fatalf("M-0002 year %q", vehicles["8D0907551M-0002"].Year)
 	}
-	if vehicles["8D0907551M-0001"].Year != "" {
+	if vehicles["8D0907551M-0001"].Year != "2001.5" {
 		t.Fatalf("M-0001 year %q", vehicles["8D0907551M-0001"].Year)
 	}
 	for _, name := range []string{

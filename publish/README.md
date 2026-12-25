@@ -19,10 +19,10 @@ name links to `IMAGE.zip`. The date links to `IMAGE-DATE.zip`. A GET of
 `IMAGE.zip` 302s to the current dated zip, so the saved file always has the
 date.
 
-- ECU column: corpus family. Engine, code, vehicle, gearbox, and market
+- ECU column: corpus family. Engine, code, vehicle, year, gearbox, and market
   come from ecu-shape `vehicles.yaml` through `vehicles.json`. A `-0xxx`
   row covers the other `-0xxx` versions of that part when their engine and
-  code agree. The copied row leaves year blank.
+  code agree.
 - Source: definition provenance (`verified`, `DAMOS`, `matched`, `handmade`,
   `detected`; see [docs/parity.md](../docs/parity.md)). Includes images me7info
   cannot score.

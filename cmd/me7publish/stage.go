@@ -192,8 +192,7 @@ func corpusNames(c *ecucorpus.Corpus) []string {
 }
 
 // expandCommon copies one agreed -0xxx row onto other -0xxx names of that
-// part. Agreement is engine and code. A blank pair is not a row. Year is
-// left blank.
+// part. Agreement is engine and code. A blank pair is not a row.
 func expandCommon(names []string, vehicles map[string]vehicle) {
 	grouped := map[string][]string{}
 	for name, v := range vehicles {
@@ -224,7 +223,6 @@ func expandCommon(names []string, vehicles map[string]vehicle) {
 			continue
 		}
 		if v, ok := agreed[base]; ok {
-			v.Year = ""
 			vehicles[name] = v
 		}
 	}
