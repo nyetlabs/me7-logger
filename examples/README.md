@@ -7,7 +7,8 @@ which of those channels to log. Do not comment lines out of the `.ecu`.
 Names are Bosch names from the `.ecu` `[Measurements]` section. A line that
 starts with `@` is a group from `config/groups.yaml`. `@Fuel` logs the wideband
 lambda and the narrowband voltage, and does not include boost. A fueling plot
-is `@Fuel` and `@Boost`. A missing name is skipped. `-v` names a required one.
+is `@Fuel` and `@Boost`. `@Idle` logs target rpm, trims, battery, and filtered
+Kl. DFM. A missing name is skipped. `-v` names a required one.
 
 | File | What it logs |
 | --- | --- |

@@ -49,6 +49,7 @@ aliases:
   fzabg_w_7: CountMisfireCyl7
   fzabgs_w: CountMisfireTotal
   gangi: Gear  # was SelectedGear
+  kldfpwm: AlternatorLoad
   ksta0: ColdStartEnrichmentRange0
   ksta1: ColdStartEnrichmentRange1
   ksta2: ColdStartEnrichmentRange2

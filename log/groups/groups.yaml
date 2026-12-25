@@ -20,127 +20,75 @@
 # ARMD is the anti-jerk flags, dmar, and the KFDMDAR thresholds.
 # Limp is the plate against the pedal, predicted overshoot, and the latched
 # boost and ASR flags. Turbo-only names are optional.
-# A running log ends with pedal, gear, and filtered CPU load. Trim groups do not.
+# Idle is target rpm, the idle flag, trims, battery, and filtered Kl. DFM.
+# kldfpwm is optional. A missing name is skipped.
+# A running log ends with pedal, gear, and filtered CPU load.
+# Trim groups do not.
 groups:
   MAF: [nmot_w, mshfm_w, rl_w, wped_w, gangi, perffilt_w]
-  Fuel: [nmot_w, mshfm_w, te_w, lamsbg_w, lamsbg2_w, lamsoni_w, lamsoni2_w, usvk, usvk2,
-    fr_w, frm_w, te2_w, fr2_w, frm2_w, ti_b1, ti_b2, lamfa_w, rl_w, wped_w, gangi, perffilt_w]
+  Fuel: [nmot_w, mshfm_w,
+    te_w, lamsbg_w, lamsbg2_w, lamsoni_w, lamsoni2_w, usvk, usvk2,
+    fr_w, frm_w, te2_w, fr2_w, frm2_w,
+    ti_b1, ti_b2, lamfa_w, rl_w,
+    wped_w, gangi, perffilt_w]
   IAT: [tans, tmot, wped_w, gangi, perffilt_w]
-  Boost: [nmot_w, plsol_w, pvdks_w, pu_w, rlsol_w, rlmax_w, rlmx_w,
-    ldrlts_w, ldrlms_w, ldimx_w, ldrdtv, wped_w, gangi, perffilt_w]
-  SimBoost: [nmot_w, plsol_w, pvdks_w, pu_w, tans, tmot, rlsol_w, rlmax_w, rlmx_w, ps_w, wped_w, gangi, perffilt_w]
-  Timing: [nmot_w, zwout, wkr_0, wkr_1, wkr_2, wkr_3, wkr_4, wkr_5, wkr_6, wkr_7, rl_w, zwist, wped_w, gangi, perffilt_w]
-  Torque: [nmot_w, mifa_w, misolv_w, mimax_w, mibas_w, miszul_w, mizsolv_w, wped_w, gangi, perffilt_w]
+  Idle: [nmot_w, nsol, B_ll,
+    rl_w, wdkba, tmot, mshfm_w,
+    fr_w, fra_w, fr2_w, fra2_w, lamsoni_w, usvk, ti_b1,
+    ub, wub, kldfpwm,
+    wped_w, gangi, perffilt_w]
+  Boost: [nmot_w, plsol_w, pvdks_w, pu_w,
+    rlsol_w, rlmax_w, rlmx_w,
+    ldrlts_w, ldrlms_w, ldimx_w, ldrdtv,
+    wped_w, gangi, perffilt_w]
+  SimBoost: [nmot_w, plsol_w, pvdks_w, pu_w,
+    tans, tmot,
+    rlsol_w, rlmax_w, rlmx_w, ps_w,
+    wped_w, gangi, perffilt_w]
+  Timing: [nmot_w, zwout,
+    wkr_0, wkr_1, wkr_2, wkr_3, wkr_4, wkr_5, wkr_6, wkr_7,
+    rl_w, zwist,
+    wped_w, gangi, perffilt_w]
+  Torque: [nmot_w, mifa_w, misolv_w, mimax_w, mibas_w, miszul_w, mizsolv_w,
+    wped_w, gangi, perffilt_w]
   ARMD: [nmot_w, B_ar, B_argf, B_iniar, B_iniar1, B_iniarv, B_last_argf,
-    B_bit2_CWARMD, B_bit3_CWARMD, B_tvarss, dmar_w, fdar, fdars,
+    B_bit2_CWARMD, B_bit3_CWARMD, B_tvarss,
+    dmar_w, fdar, fdars,
     out_DMARMX_w, out_KFDMDADP_w, out_KFDMDARO_w, out_KFDMDAROS_w,
     wped_w, gangi, perffilt_w]
-  Limp: [wped_w, wdkba, rlmax_w, pdpld, E_ldo, E_ldra, B_ldob, B_ldra,
+  Limp: [wped_w, wdkba, rlmax_w, pdpld,
+    E_ldo, E_ldra, B_ldob, B_ldra,
     B_asr_can, B_msr_can, B_airbag, gangi, perffilt_w]
   LTTrims: [nmot_w, rl_w, lamsoni_w, fra_w, frau_w, frao_w, rkat_w, rkaz_w,
     fra2_w, frau2_w, frao2_w, rkat2_w, rkaz2_w]
   LTFT: [nmot_w, rl_w, lamsoni_w, fra_w, fra2_w]
   STTrims: [nmot_w, rl_w, lamsoni_w, fr_w, frm_w, fr2_w, frm2_w]
   STFT: [nmot_w, rl_w, lamsoni_w, fr_w, fr2_w]
-  Typical:
-    - nmot_w
-    - rl_w
-    - rl
-    - wped_w
-    - wdkba
-    - gangi
-    - mshfm_w
-    - msdk_w
-    - uhfm_w
-    - tanslin
-    - tmotlin
-    - te_w
-    - te2_w
-    - ti_b1
-    - ti_b2
-    - lamsbg_w
-    - lamsoni_w
-    - lamsoni2_w
-    - lamfa_w
-    - lamfaw_w
-    - lambts_w
-    - fr_w
-    - frm_w
-    - fr2_w
-    - frm2_w
-    - frxt
-    - frxta_w
-    - plsol_w
-    - pvdkds_w
-    - ps_w
-    - pu_w
-    - rlsol_w
-    - rlmax_w
-    - rlmx_w
-    - rlroh_w
-    - ldtvm
-    - ldtvr_w
-    - lditv_w
-    - ldptv
-    - ldrdtv
-    - ldimx_w
-    - ldimn_w
-    - ldimxak_w
-    - ldimxr_w
-    - ldrlts_w
-    - fldrrx_w
-    - B_ldsua
-    - zwout
-    - zwist
-    - zwsol
-    - zwopt
-    - zwbas
-    - zwgru
-    - wkrdy
-    - wkrm
-    - dwkrz_0
-    - dwkrz_1
-    - dwkrz_2
-    - dwkrz_3
-    - dwkrz_4
-    - dwkrz_5
-    - dzwb
-    - dzws
-    - zaldy
-    - etazwbm
-    - etazws
-    - mifa_w
-    - mdverl_w
-    - miasrl_w
-    - mibas_w
-    - milsol_w
-    - mimax_w
-    - misol_w
-    - misolv_w
-    - misopl1_w
-    - miszul_w
-    - mizsolv_w
-    - dmaufr_w
-    - dmar_w
-    - dmzms_w
-    - miistoar_w
-    - nmod_w
-    - psmx_w
-    - perffilt_w
-    - tabgm_w
-    - tats_w
-    - tats2_w
-    - usvk
-    - usvk2
-    - B_ar
+  Typical: [nmot_w, rl_w, rl, wped_w, wdkba, gangi,
+    mshfm_w, msdk_w, uhfm_w, tanslin, tmotlin,
+    te_w, te2_w, ti_b1, ti_b2, lamsbg_w, lamsoni_w, lamsoni2_w,
+    lamfa_w, lamfaw_w, lambts_w,
+    fr_w, frm_w, fr2_w, frm2_w, frxt, frxta_w,
+    plsol_w, pvdkds_w, ps_w, pu_w, rlsol_w, rlmax_w, rlmx_w, rlroh_w,
+    ldtvm, ldtvr_w, lditv_w, ldptv, ldrdtv, ldimx_w, ldimn_w,
+    ldimxak_w, ldimxr_w, ldrlts_w, fldrrx_w, B_ldsua,
+    zwout, zwist, zwsol, zwopt, zwbas, zwgru,
+    wkrdy, wkrm, dwkrz_0, dwkrz_1, dwkrz_2, dwkrz_3, dwkrz_4, dwkrz_5,
+    dzwb, dzws, zaldy, etazwbm, etazws,
+    mifa_w, mdverl_w, miasrl_w, mibas_w, milsol_w, mimax_w, misol_w,
+    misolv_w, misopl1_w, miszul_w, mizsolv_w,
+    dmaufr_w, dmar_w, dmzms_w, miistoar_w, nmod_w, psmx_w, perffilt_w,
+    tabgm_w, tats_w, tats2_w, usvk, usvk2, B_ar]
   All: ["*"]
-optional: [te2_w, fr2_w, frm2_w, wkr_4, wkr_5, wkr_6, wkr_7,
+optional: [te2_w, fr2_w, frm2_w,
+  wkr_4, wkr_5, wkr_6, wkr_7,
   fra2_w, frau2_w, frao2_w, rkat2_w, rkaz2_w,
   lamsbg2_w, lamsoni_w, lamsoni2_w, usvk, usvk2,
   misolv_w, mimax_w, mibas_w, miszul_w, mizsolv_w,
   ti_b2, ldrlts_w, ldrlms_w, ldimx_w, ldrdtv, rlmax_w,
   fdar, fdars, out_DMARMX_w, out_KFDMDAROS_w,
-  pdpld, E_ldo, E_ldra, B_ldra, B_ldob, B_asr_can, B_msr_can, B_airbag]
+  pdpld, E_ldo, E_ldra, B_ldra, B_ldob, B_asr_can, B_msr_can, B_airbag,
+  kldfpwm]
 quiet: [Typical]
 watch:
   perffilt_w: {warn: 90, slow: 95}
