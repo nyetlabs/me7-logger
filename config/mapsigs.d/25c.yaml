@@ -241,3 +241,31 @@ mapsigs:
 # FUN_879012 divides ml_w by this word.
 # Common MLMAX load is page 0602.
 - {name: MLMAX, pattern: D7400702F2F4XXXXE005F2F26CF9, at: 6}
+# FUN_83F54E indexes 16-bit CARB rows from CDCAAA.
+# CDCAATUN is the next 8-byte row. 25E misses this call.
+- {name: CDCAATUN, pattern: 5C24C0E500455C14D7500702D454XXXX, at: 14, add: 8}
+# FUN_85752C tests CWDNMAX bit 0. Common 2D16 tail misses 25C.
+# 0004 already stores CWDNMAX from the common 2D16 row.
+- {name: CWDNMAX, pattern: 2020B850C2F4XXXX68412D10, at: 6}
+# FUN_867F74 compares nmot to NWPMBBR. Family tail is 8D0A F3FA.
+- {name: NWPMBBR, pattern: F3F8XXXX43F8XXXX8D0C, at: 6}
+# FUN_8A7472 passes TULV1 to 0x834DE8. The wildcard call hits a later delay too.
+# 0002 is A921. 0004 is 8C24. 25E misses this call.
+- {name: TULV1, pattern: [C2FEA921DA83E84D, C2FE8C24DA83E84D], at: 2}
+# FUN_8A6934 knock arm. 0002 jnb 0xfdce.0x9. 0004 is the same skeleton.
+# Body is the frame pointer. 25E misses this call.
+- {name: KFTARXZK, pattern: 9A67XX90F2F4XXXX8840F2F5XXXX8850E6FCXXXXE6FD0A02, at: 18, frame: true, xat: 10, yat: 4, rows: 12, cols: 8, bits: 16, xbits: 8, ybits: 16}
+# FUN_8A7472 ldra. nmot 0xF81A, plsol 0x85DE. Header +18 is the 8x8 body.
+- {name: KFDLULS, pattern: E6FCXXXXE6FD0A02C2FE1AF8C2FFDE85, at: 2, frame: true, add: 18, rows: 8, cols: 8}
+# Same 0xfdce.0x9 arm as LDRXN. Header +34 is the 16-point curve.
+- {name: LDRXNZK, pattern: 9A67XX90E6FCXXXXE6FD0A02F2FE1CF8DA83B83D, at: 6, frame: true, add: 34, cols: 16, xbits: 16}
+# LDORXN sits 8 bytes after LDPBN. 0002 F2 FE is DA88. 0004 is DE88.
+- {name: LDORXN, pattern: B890E6FCXXXXE6FD0602F2FEXX88DA837043, at: 4, frame: true, cols: 8, xat: 12}
+# Pedal axes are separate 16-bit tables. Count word, then points.
+- {name: ap_kfped_x, pattern: 0C00D007280A800CA00F88137017581B401F1027B0365046C05D, table: true}
+- {name: ap_kfped_y, pattern: 10000000AF07EC11B91E152E713DCD4C295C856B0080, table: true}
+# FUN_8A3942 interpolates KFPED. r12 is the DPP map word, r13 the X header.
+# 25E misses this call.
+- {name: KFPED, pattern: F19A7C85F084E6FCXXXXE6FDXXXXF2FEB09FF2FFAE9FDA82, at: 8, rows: 16, cols: 12, bits: 16, xbits: 16, ybits: 16, xtable: ap_kfped_x, ytable: ap_kfped_y}
+# Same function, gangi 7. Body is KFPEDR.
+- {name: KFPEDR, pattern: F3F8758549873D0DE6FCXXXXE6FDXXXXF2FEB09FF2FFAE9FDA82, at: 10, rows: 16, cols: 12, bits: 16, xbits: 16, ybits: 16, xtable: ap_kfped_x, ytable: ap_kfped_y}

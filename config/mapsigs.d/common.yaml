@@ -230,8 +230,9 @@ mapsigs:
 # 4B0906018-0004. The residual-gas calls pass the body. KFURL is the first map, KFPRG the second.
 - {name: KFURL, pattern: E6F4AE32E6F5060288508840E6F49A32E6F5060288508840D7400602C2FC8E32E6FD9032E6FE0602D7400602C2FF8F32DA82AC87, at: 2, frame: true, rows: 10, cols: 10, xbits: 16, ybits: 8}
 - {name: KFPRG, pattern: E6F4C631E6F5060288508840E6F4B231E6F5060288508840D7400602C2FCA631E6FDA831E6FE0602D7400602C2FFA731DA82AC87, at: 2, frame: true, rows: 10, cols: 10, xbits: 16, ybits: 8}
-- {name: FKKVS, pattern: C2FFXXXXDA80XXXX06F00C00F6F4XXXXF2F4, add: 49, rows: 16, cols: 16, xbits: 16}
-- {name: FKKVS, anchor: KFWDKMSN, add: 408, rows: 16, cols: 16, xbits: 16}
+# 25C uses the bank FKKVS_0_A/_1_A call. KFWDKMSN+408 is not that map.
+- {name: FKKVS, pattern: C2FFXXXXDA80XXXX06F00C00F6F4XXXXF2F4, add: 49, rows: 16, cols: 16, xbits: 16, absent: E6F5XXXXC2F2DFF95C22005298A5A8B506FA3200}
+- {name: FKKVS, anchor: KFWDKMSN, add: 408, rows: 16, cols: 16, xbits: 16, absent: E6F5XXXXC2F2DFF95C22005298A5A8B506FA3200}
 - {name: KFVPLGU, pattern: DB00F2F4XXXX8840F2F5XXXX8850E6FCXXXXE6FDXXXXE6FEXXXXE6FFXXXXDA82XXXX08048840F2F4, at: 16, frame: true, rows: 16, cols: 8, ybits: 16, xat: 4, yat: 10}
 - {name: KFVPLGU, pattern: C2FFXXXXDA823C6806F00C00D740E100F6F4BC0C, add: 63}
 # 4Z7 T calls these through a segment 0 entry that is not in the flash
@@ -313,7 +314,7 @@ mapsigs:
 - {name: KFPBRK, pattern: F2FCXXXXF0D2F2FE, add: 46, rows: 10, cols: 10, xbits: 16, ybits: 16, also: [{name: KFPBRKNW, add: 290}]}
 - {name: KFWDKMSN, pattern: F2FCXXXXE6FD3827, add: 66, rows: 16, cols: 6, ybits: 16, xbits: 16}
 # 4Z7907551Q stores 789E. The 7C9E pattern misses, and the KFWDKMSN anchor lands 6 bytes early.
-- {name: FKKVS, pattern: [C2FFXXXXDA82EA6706F00C00F6F47C9E, C2FFXXXXDA80184F06F00C00F6F4F49E, C2FFXXXXDA82EA6706F00C00F6F4789E], add: 49, rows: 16, cols: 16, xbits: 16}
+- {name: FKKVS, pattern: [C2FFXXXXDA82EA6706F00C00F6F47C9E, C2FFXXXXDA80184F06F00C00F6F4F49E, C2FFXXXXDA82EA6706F00C00F6F4789E], add: 49, rows: 16, cols: 16, xbits: 16, absent: E6F5XXXXC2F2DFF95C22005298A5A8B506FA3200}
 - {name: DLAMTANS, pattern: C2FCXXXXE6FD2B2D, add: 5, cols: 4}
 - {name: LAMFA, pattern: C2FFXXXXDA824A6706F00C00C0845C54, add: 29, rows: 15, cols: 6, xbits: 16}
 - {name: KFLDIMX, pattern: F2FFXXXXDA825A6606F00C00E005, add: 32}
