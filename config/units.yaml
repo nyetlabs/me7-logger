@@ -70,8 +70,11 @@ clock:
   injection:
     - DTEPRU
     - DTIABS
+    - FKKVS
     - te2_w
     - te_w
+    - tevfa_w
+    - tevfakge_w
     - TEMIN
     - TEMINVA
     - ti_avg
@@ -285,8 +288,10 @@ units:
     KFWDKMSN]}
 - {bits: 16, unit: "km/h", factor: 1/128, precision: 4, maps: true, z: [
     VMAXNB, VMAXNB_0_A, VMAXNB_1_A]}
-- {bits: 16, unit: "ms", clock: injection, precision: 4, maps: true, z: [TEMIN, TEMINVA, TVUB]}
-- {bits: 16, unit: "ms", factor: 1/375, precision: 4, maps: true, x: [FKKVS], y: [FKKVS]}
+- {bits: 16, unit: "ms", clock: injection, precision: 4, maps: true, z: [
+    DTEPRU, DTIABS, TEMIN, TEMINVA, TVTSPEP, TVTSPEV, TVUB], x: [
+    FKKVS], y: [
+    FKKVS]}
 - {bits: 16, unit: "ms/%", clock: krkte, precision: 6, maps: true, z: [KRKTE]}
 - {bits: 16, unit: "s", factor: 1/100, precision: 4, maps: true, z: [ITNMXH, TNMXH]}
 - {bits: 16, unit: "s", factor: 655360/100, reciprocal: true, precision: 7, maps: true, z: [

@@ -188,6 +188,18 @@ func TestScales(t *testing.T) {
 	if v, ok := Conversion("TEMIN", "z", 16, 0); !ok || v.Units != "ms" || v.Conversion.Factor == 0 {
 		t.Fatalf("TEMIN %+v %v", v, ok)
 	}
+	for _, name := range []string{"TEMIN", "TVUB", "TVTSPEV", "DTEPRU", "DTIABS", "TVTSPEP"} {
+		v, ok := Conversion(name, "z", 16, 32)
+		if !ok || v.Units != "ms" || math.Abs(v.Conversion.Factor-1.0/250) > 1e-18 {
+			t.Fatalf("%s 32 MHz %+v %v", name, v, ok)
+		}
+	}
+	if v, ok := Conversion("FKKVS", "x", 16, 32); !ok || v.Units != "ms" || math.Abs(v.Conversion.Factor-1.0/250) > 1e-18 {
+		t.Fatalf("FKKVS x 32 MHz %+v %v", v, ok)
+	}
+	if v, ok := Conversion("FKKVS", "x", 16, 24); !ok || v.Units != "ms" || math.Abs(v.Conversion.Factor-1.0/375) > 1e-18 {
+		t.Fatalf("FKKVS x 24 MHz %+v %v", v, ok)
+	}
 	// s4wiki Tuning: KRKTE ms/% is the injection tick / 24.
 	word := map[int]float64{24: 1.0 / 375 / 24, 32: 1.0 / 250 / 24, 40: 1.0 / 312.5 / 24}
 	for mhz, want := range word {

@@ -554,8 +554,8 @@ variables:
 - {rt: '0x0000', name: wkrmsu_w, scale: kw_word, comment: Summenwert aus dynamischem und statischem Mittelwert der KR Verstellwinkel}
 - {rt: '0x0000', name: wdkbadmn_w, size: 2, unit: '% DK', signed: true, factor: 1600/0x10000, comment: Winkel-DK für Adressierung von KFMLDMN}
 - {rt: '0x0000', name: wdkbadmx_w, size: 2, unit: '% DK', signed: true, factor: 1600/0x10000, comment: Winkel-DK für Adressierung von KFMLDMX}
-- {rt: '0x0000', name: tevfa_w, size: 2, unit: ms, factor: 1/375, comment: effektive Einspritzzeit vor Feinabgleich (word)}
-- {rt: '0x0000', name: tevfakge_w, size: 2, unit: ms, factor: 1/375, comment: Adressierung Kennfeld FKKVS mit effektiver Einspritzzeit vor Feinabgleich}
+- {rt: '0x0000', name: tevfa_w, size: 2, scale: injection, comment: effektive Einspritzzeit vor Feinabgleich (word)}
+- {rt: '0x0000', name: tevfakge_w, size: 2, scale: injection, comment: Adressierung Kennfeld FKKVS mit effektiver Einspritzzeit vor Feinabgleich}
 - {rt: '0x0000', name: tmotrvmx, size: 1, unit: °C, comment: Resultierende Motortemperatur für Berechnung Maximalgeschwindigkeit}
 - {rt: '0x0000', name: tmotrvmx_b2w, size: 2, unit: °C, factor: 3/4, offset: 48, comment: DUMMY axis ariable (byte -> word)}
 - {rt: '0x0000', name: tnst, size: 1, unit: s, comment: Zeit nach Startende}
