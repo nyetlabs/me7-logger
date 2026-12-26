@@ -30,7 +30,7 @@ flowchart LR
   ecufile --> log["me7logger"]
   cfg --> log
   cable[K-line cable] --- log
-  log --> csv["logs/session_….csv"]
+  log --> csv["logs/session_....csv"]
   csv --> plot["ECUxPlot or<br/>any CSV viewer"]
 ```
 
@@ -78,7 +78,7 @@ flowchart TD
 - `me7info json` writes `image.json`, the full located model. `me7info kp` writes that model as `image.kp`, a WinOLS map pack.
 - `me7info probe image.bin` reports what was found without writing files. With `--maps`, it also prints how many maps each XDF would hold, and any axis constant it couldn't turn into an axis-point curve.
 - `--5120 auto` reads located PUMN, PUMX, and PUE. The stock conversion is the mbar scale for that cell.
-- When the doubled value is inside 400–1200 mbar and the stock value is outside it, every mbar factor is doubled. `on` doubles them. `off` leaves them.
+- When the doubled value is inside 400-1200 mbar and the stock value is outside it, every mbar factor is doubled. `on` doubles them. `off` leaves them.
 
 ## How `me7logger` reads RAM
 

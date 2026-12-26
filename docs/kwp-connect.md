@@ -9,8 +9,8 @@ K-line. Day-to-day steps: [QUICKSTART.md](../QUICKSTART.md). Rates:
 | Field | Meaning |
 | --- | --- |
 | `Connect` | `SLOW-0x11` or `SLOW-0x01` from the image table, or from the layout when that table is absent |
-| `Session = 0x86` | Development session arm present → handler / LogSpeed path |
-| `SafeOnly = yes` | No `0x86` arm → stock `0x23` at 10400 only |
+| `Session = 0x86` | Development session arm present -> handler / LogSpeed path |
+| `SafeOnly = yes` | No `0x86` arm -> stock `0x23` at 10400 only |
 | `SoftContinue` + `SecurityAdd` | Session may NRC; logger unlocks level 3 then retries `0x86` |
 | `DoubleSlowCapable` | Firmware can do cluster double-slowinit; **not** auto-`SLOW-0x00` |
 | `Fast` (comment / field) | Hint for `FAST-0xNN`; runtime FAST only if you set `Connect=FAST-*` |
@@ -39,7 +39,7 @@ the ECU compares all 8 bits.
 ## Fast init
 
 Standard 25 ms wake-up is widely accepted. The ECU still filters the
-**physical target** in the StartCommunication frame: wrong target → silent
+**physical target** in the StartCommunication frame: wrong target -> silent
 timeout (no reply). The fast hint is usually `0x10` or `0x01` by
 family; if prefer slow fails, try the listed `FAST-0xNN` (often `FAST-0x10`).
 
@@ -51,7 +51,7 @@ retries `0x86`.
 
 - Key is **seed + `SecurityAdd`** (from the flash). `ecu` fills `SecurityAdd`
   when it can; the usual corpus value is **`0xA05B`**.
-- Wrong key → NRC **`0x37`** delay. Clear with a flasher **bootmode** path;
+- Wrong key -> NRC **`0x37`** delay. Clear with a flasher **bootmode** path;
   power cycle alone often does not.
 - Unlock can reach `0x86` while stock **`0x23` / `0x3D` still SNS**. Stay on
   the handler (`0xBE`) path, or use a flash that implements stock memory
@@ -59,7 +59,7 @@ retries `0x86`.
 
 Corpus note: almost every SoftContinue image carries `SecurityAdd=0xA05B`. A
 rare SoftContinue hit without a usable addend has been seen on one **4B0** DA
-flash — regenerate and check the `.ecu`; unlock may need a manual
+flash - regenerate and check the `.ecu`; unlock may need a manual
 `SecurityAdd` if you hit that case.
 
 ## Cluster / double slowinit

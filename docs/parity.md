@@ -91,7 +91,7 @@ A finding is not applied.
 - `--grades`: name, stage, concerns, and source for the download page (no submit).
   Peer cell diffs stay on the named report.
 - `--staged`: read each zip's definition instead of the corpus definition.
-- Stage: D→1, C→2, B→3-, A→3, S→3+; open D is `-`.
+- Stage: D->1, C->2, B->3-, A->3, S->3+; open D is `-`.
 - Source (xdfkit `docs/model.md`): `verified` (`provenance.verified`); `DAMOS`
   (origin `damos`/`a2l`); `handmade`; `matched` (detected whose `reference`
   agrees outside `except`); `detected` otherwise.

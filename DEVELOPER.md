@@ -57,7 +57,7 @@ The measurement mark is every stage name and every benchmark name in `testdata/p
 `me7info`, `me7parity`, and `me7logger` share one Go module. `me7parity` reads `testdata/parity` and is not in the release. me7-logger imports xdfkit; xdfkit never imports me7-logger.
 
 - **Locate.** The `me7info` image commands find RAM items (`record.Item`) and flash maps (`record.Map`).
-- **`.ecu`.** The writer turns the items into Connect, Session or SafeOnly, LogSpeed, and measurements. `--5120` and the clock apply here.
+- **`.ecu`.** The writer turns the items into Connect, Session or SafeOnly, LogSpeed, and measurements. `--5120` and the clock apply here. Files are written as UTF-8. Readers accept UTF-8 when the bytes are valid, otherwise Latin-1.
 - **Log.** `me7logger` reads only the `.ecu`, never a bin. It applies the `my_` overlay, then expands `@` groups from `config/groups.yaml`. Groups are not stored in the `.ecu`.
 - **Model.** `xdf.Model` turns the maps into an xdfkit model (file offsets, origin `auto`). xdfkit files it with `Tuner` or `Categorize` and writes the XDF.
 - **Scale.** A cell or axis takes the DAMOS/A2L conversion for its name, role (cells, X, Y), and width when those defs agree (`config/units.yaml`); otherwise factor 1. `_1_A` with no sample borrows `_0_A`. Clock names use the image clock: `--clock`, else the mode 0xF `E7 FE` immediate, else `default_mhz`.

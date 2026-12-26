@@ -7,7 +7,7 @@ Preferred source for the embedded blob
 | File | Role |
 | --- | --- |
 | `fastlogging_ramhandler.a66` | Upstream Keil A166 / µVision form |
-| `fastlogging_ramhandler.asm` | Alfred Arnold AS (`asl`) dialect — same opcodes |
+| `fastlogging_ramhandler.asm` | Alfred Arnold AS (`asl`) dialect - same opcodes |
 | `LICENSE` | GPLv3 (same as the repository) |
 
 License: GNU General Public License, version 3 or any later version.

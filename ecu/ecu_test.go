@@ -146,6 +146,29 @@ func TestParseOracleShape(t *testing.T) {
 	if f.Items[0].Comment != "\u00fc" {
 		t.Fatalf("comment %q", f.Items[0].Comment)
 	}
+}
+
+func TestUTF8RoundTrip(t *testing.T) {
+	f := &File{Items: []record.Item{{
+		Name: "rl", Unit: "\u00b0C", Addr: 0x380010, Size: 1, A: 1,
+		Comment: "relative Luftf\u00fcllung",
+	}}}
+	raw := f.Bytes()
+	if !strings.Contains(string(raw), "Luftf\u00fcllung") || strings.Contains(string(raw), string([]byte{0xfc})) {
+		t.Fatalf("utf-8 write %q", raw)
+	}
+	got, err := ParseBytes(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Items[0].Comment != "relative Luftf\u00fcllung" || got.Items[0].Unit != "\u00b0C" {
+		t.Fatalf("%+v", got.Items[0])
+	}
+	bom := append([]byte{0xef, 0xbb, 0xbf}, raw...)
+	got, err = ParseBytes(bom)
+	if err != nil || got.Items[0].Comment != "relative Luftf\u00fcllung" {
+		t.Fatalf("bom %v %+v", err, got)
+	}
 	nl := "Connect = SLOW-0x11 ; Possible values: SLOW-0x11, FAST-0x10\n"
 	f, err = ParseBytes([]byte(nl))
 	if err != nil {
@@ -154,6 +177,42 @@ func TestParseOracleShape(t *testing.T) {
 	if f.Connect != "SLOW-0x11" || f.Fast != 0x10 {
 		t.Fatalf("nl connect %s fast %02X", f.Connect, f.Fast)
 	}
+}
+
+func TestFormatMeasAlignsConversion(t *testing.T) {
+	lines := []string{
+		formatMeas(record.Item{Name: "frkte_w", A: 1.0 / 9000}),
+		formatMeas(record.Item{Name: "te_w", A: 0.0026666667}),
+		formatMeas(record.Item{Name: "fr_w", A: 2.0 / 0x10000}),
+	}
+	want := commaAt(lines[0], 8)
+	for _, line := range lines[1:] {
+		if got := commaAt(line, 8); got != want {
+			t.Fatalf("A column %d vs %d\n%s\n%s", want, got, lines[0], line)
+		}
+	}
+}
+
+func commaAt(line string, n int) int {
+	seen, depth := 0, 0
+	for i, r := range line {
+		switch r {
+		case '{':
+			depth++
+		case '}':
+			if depth > 0 {
+				depth--
+			}
+		case ',':
+			if depth == 0 {
+				if seen == n {
+					return i
+				}
+				seen++
+			}
+		}
+	}
+	return -1
 }
 
 func TestBytesOmitsGroups(t *testing.T) {

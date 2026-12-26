@@ -2,11 +2,13 @@
 package ecu
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"go.nyet.org/me7-logger/ident"
 	"go.nyet.org/me7-logger/record"
@@ -36,7 +38,7 @@ type File struct {
 	MapName     string
 }
 
-// Parse reads an .ecu file. The on-disk encoding is Latin-1.
+// Parse reads an .ecu file. UTF-8 when valid, otherwise Latin-1.
 func Parse(path string) (*File, error) {
 	b, err := os.ReadFile(path)
 	if err != nil {
@@ -47,7 +49,7 @@ func Parse(path string) (*File, error) {
 
 // ParseBytes parses an .ecu document.
 func ParseBytes(b []byte) (*File, error) {
-	text := latin1(b)
+	text := decodeText(b)
 	f := &File{Version: "1.20", LogSpeed: 56000, MapName: "catalog.yaml"}
 	section := ""
 	for _, line := range strings.Split(text, "\n") {
@@ -210,7 +212,7 @@ func parseHex(s string) (int64, error) {
 	return strconv.ParseInt(s, 16, 64)
 }
 
-// Bytes encodes the file as Latin-1 with LF line endings.
+// Bytes encodes the file as UTF-8 with LF line endings.
 func (f *File) Bytes() []byte {
 	var b strings.Builder
 	img := f.ImageName
@@ -268,12 +270,12 @@ func (f *File) Bytes() []byte {
 	b.WriteString(";   B -> offset\n")
 	b.WriteString("; Normal conversion:  phys = A * internal - B\n")
 	b.WriteString("; Inverse conversion: phys = A / (internal - B)\n\n")
-	b.WriteString(";Name           , {Alias}                           , Address, Size, Bitmask, {Unit},    S, I,            A,      B, Comment\n")
+	b.WriteString(";Name           , {Alias}                           , Address, Size, Bitmask, {Unit},    S, I,             A,      B, Comment\n")
 	for _, it := range f.Items {
 		b.WriteString(formatMeas(it))
 		b.WriteByte('\n')
 	}
-	return latin1Bytes(b.String())
+	return []byte(b.String())
 }
 
 func connectLines(connect string, fast byte) (string, string) {
@@ -312,7 +314,7 @@ func formatMeas(it record.Item) string {
 	if it.Inverse {
 		inv = 1
 	}
-	return fmt.Sprintf("%-16s, {%-32s}, 0x%06X, %2d,  0x%04X, {%-8s}, %d, %d, %12s, %6s, {%s}",
+	return fmt.Sprintf("%-16s, {%-32s}, 0x%06X, %2d,  0x%04X, {%-8s}, %d, %d, %13s, %6s, {%s}",
 		it.Name, it.Alias, it.Addr, it.Size, it.Bitmask, it.Unit, s, inv,
 		formatNum(it.A), formatNum(it.B), comment)
 }
@@ -389,22 +391,18 @@ func unwrap(s string) string {
 	return s
 }
 
+func decodeText(b []byte) string {
+	b = bytes.TrimPrefix(b, []byte{0xef, 0xbb, 0xbf})
+	if utf8.Valid(b) {
+		return string(b)
+	}
+	return latin1(b)
+}
+
 func latin1(b []byte) string {
 	r := make([]rune, len(b))
 	for i, c := range b {
 		r[i] = rune(c)
 	}
 	return string(r)
-}
-
-func latin1Bytes(s string) []byte {
-	b := make([]byte, 0, len(s))
-	for _, r := range s {
-		if r > 255 {
-			b = append(b, '?')
-			continue
-		}
-		b = append(b, byte(r))
-	}
-	return b
 }

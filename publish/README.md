@@ -45,7 +45,7 @@ date.
 
 - `DATE` is `YYYYMMDD`: later of the JSON's last commit and, for ME7, of
   `categories.json`. Messages starting `chore(schema):` do not count. No commit
-  → file mtime.
+  -> file mtime.
 - `make upload`: `rsync -a --delete` to `UPLOAD_DEST` (gitignored `local.mk`;
   `RSYNC_FLAGS=-n` is dry-run). A new date removes the previous zip. First upload
   of this tree also drops old loose files and `full/`.

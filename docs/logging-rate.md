@@ -8,7 +8,7 @@ your achieved rate depends on how many bytes you pull and how scattered they are
 
 | Path | When | Baud | Typical sustained rate |
 | --- | --- | --- | --- |
-| Stock `0x23` | `SafeOnly`, `--safe`, or Session 0x86 refused | 10400 | about **2–5 samples/s** for a few variables |
+| Stock `0x23` | `SafeOnly`, `--safe`, or Session 0x86 refused | 10400 | about **2-5 samples/s** for a few variables |
 | RAM handler (`0xBE`) | `.ecu` has `Session = 0x86` (default) | LogSpeed, usually **56000** | about **20 samples/s** easily for a modest set |
 
 `SamplesPerSecond` in the cfg (or `-s`) is a scheduler target from 1 to 50.
@@ -27,13 +27,13 @@ there, down to 1 sample per second. The rate does not climb back.
 `--no-throttle` skips the cut. The 90% warning prints unless `-q`. The CSV header
 keeps the rate you asked for. ECUxPlot times rows from the TIME column.
 
-Stock at 10400: two nearby words can reach ~4–5 sps; three typical words on
+Stock at 10400: two nearby words can reach ~4-5 sps; three typical words on
 the boxes we measured sat near ~2.8 sps. Neither holds a target of 10 sps.
 Prefer the handler path when the image supports Session 0x86.
 
 ## How many variables
 
-There is no fixed “max N names” in the CLI. The limit is **bytes per sample**
+There is no fixed "max N names" in the CLI. The limit is **bytes per sample**
 and **how many K-line round trips** those bytes need.
 
 - Neighboring or overlapping RAM is merged into one block (up to **254 bytes**
@@ -43,7 +43,7 @@ and **how many K-line round trips** those bytes need.
 - On the handler path, scattered words stay in that one request until the
   data bytes pass 254. `me7logger` then warns on stderr: a second request
   will not hold about 20 samples/s. Stock `0x23` uses one exchange per block.
-- Those address lists are stored at `0x387C00`–`0x387FFF` (1024 bytes). Each
+- Those address lists are stored at `0x387C00`-`0x387FFF` (1024 bytes). Each
   scattered channel costs 4 bytes there. A list that does not fit is refused
   before the handler is installed; the error says what percent of the list
   fits. Neighboring channels share one entry, so a tight cluster is much
@@ -54,8 +54,8 @@ Rough guide for planning a cfg:
 
 | Goal | Prefer |
 | --- | --- |
-| Street / high SPS (10–20+) | Handler path; keep the list small or clustered |
-| Stock / SafeOnly only | Few variables; expect ~2–5 sps |
+| Street / high SPS (10-20+) | Handler path; keep the list small or clustered |
+| Stock / SafeOnly only | Few variables; expect ~2-5 sps |
 | `--all` / `@All` | Some images fit. A long measurement list does not: the handler refuses an address table above 1024 bytes. `--safe` still uses stock `0x23` |
 
 Wideband on a second serial port (if added later) does not use K-line bandwidth.
@@ -81,7 +81,7 @@ same on a short list; sample-to-sample jitter differs more. OpenPort detail:
   set the timer.
 - CH340 usually has no latency-timer knob; out of the box it can look as tight
   as an FTDI already set to 2 ms. Some CH340 adapters need `--no-echo`.
-- No cable is preferred. FTDI’s larger RX FIFO is not used for bigger
+- No cable is preferred. FTDI's larger RX FIFO is not used for bigger
   writes: host write chunks stay capped so the echo fits (same idea as
   ME7Logger). OpenPort does not echo TX.
 

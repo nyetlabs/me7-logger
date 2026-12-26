@@ -6,7 +6,8 @@
 **File > Set Logger Folder**, or the first command-line argument. It
 runs `me7logger.exe` in that folder or in `build\`, and still accepts
 `bin\ME7Logger.exe`. The cfg path is the last argument. A channel row
-`name;alias; comment` is read.
+`name;alias; comment` is read. The GUI reads `.ecu`, `.cfg`, and CSV as
+UTF-8 when the bytes are valid, otherwise Latin-1.
 
 A fresh session, with the default connection and realtime display on,
 sends:

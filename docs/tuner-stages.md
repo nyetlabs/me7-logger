@@ -1,6 +1,6 @@
 # Tuner stages
 
-Guidance for `testdata/parity/names/tuner.yaml` (parity scoring only; not a user sample pack — see [testdata/README.md](../testdata/README.md)).
+Guidance for `testdata/parity/names/tuner.yaml` (parity scoring only; not a user sample pack - see [testdata/README.md](../testdata/README.md)).
 
 Names are filed under the section of <https://s4wiki.com/wiki/Tuning> that tunes them. When a name appears in several sections, it goes to the lowest stage that needs it.
 

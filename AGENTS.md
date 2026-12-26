@@ -1,4 +1,4 @@
-# AGENTS.md — for coding agents (commit guide for developers too)
+# AGENTS.md - for coding agents (commit guide for developers too)
 
 Coding agents must follow this file. Humans use it as the commit and style guide. Canonical product behavior is the code plus [DEVELOPER.md](DEVELOPER.md).
 
