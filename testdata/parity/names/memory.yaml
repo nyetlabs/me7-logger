@@ -4,7 +4,7 @@
 # A name that hardware does not have is met. narrow skips the wideband names.
 # The score counts stages and the benchmark.
 geometry:
-  - {blocks: [22m, 23g, 25A, X22ka], cyl: 6, banks: 2, turbo: true}
+  - {blocks: [22m, 23g, 25A, X22ka, X22kb], cyl: 6, banks: 2, turbo: true}
   - {blocks: [22N], cyl: 6, banks: 2, turbo: true, narrow: true}
   - {blocks: [24BCD, 24bH, 24b0, 24E, 24G, 24KS, X22, F19x6], cyl: 4, banks: 1, turbo: true}
   - {blocks: [25C], cyl: 8, banks: 2, turbo: true}

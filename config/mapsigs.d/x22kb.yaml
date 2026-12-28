@@ -1,0 +1,19 @@
+mapsigs:
+# 4B0907551G. SNM16OPUW is the KFMIOP rpm axis; X22ka lands on the LDR axis.
+- {name: SNM16OPUW, pattern: 4276F6F4XXXXE6FC9X00F2FDXXF8, at: 8, add: 2, cols: 16, xbits: 16}
+# CDHSHE bit 0x80. Same 988D site as X22ka CDLASH, mask 8000.
+- {name: CDHSHE, pattern: 64F4988DD7400602C2F4XXXX68412D05E6F48000, at: 10}
+- {name: TULV1, pattern: 43F8XXXX9D040981F7F8XXXX0D0BA8400AF40101B840A8501AF5010FB8500D02F78EXXXXE6FCXXXXE6FD0602C2FE}
+# SAI/EVAP class bytes. Same fcm tables as common / X22ka.
+- {name: fcm_cla, open: '{fcmEnd:F3F8}47F81400FDXX', pattern: D7X0XX02F4A4XXXX, at: 6, count: 46F4XXXXXDXX}
+- {name: fcm_cla, open: '{fcmEnd:F3F8}47F81400FDXX', pattern: F4A4XXXX, count: 46F4XXXXXDXX}
+- {name: fcm_dtc, pattern: 02140114401400140204010401040104, table: true, add: -8}
+- {name: CLALDP, anchor: fcm_cla, index: fcm_dtc, code: '1475'}
+- {name: CLALDPE, anchor: fcm_cla, index: fcm_dtc, code: '1471'}
+- {name: CLASLPE, anchor: fcm_cla, index: fcm_dtc, code: '1434'}
+- {name: CLASLS, anchor: fcm_cla, index: fcm_dtc, code: '1423'}
+- {name: CLASLV, anchor: fcm_cla, index: fcm_dtc, code: '1424'}
+- {name: CLASLVE, anchor: fcm_cla, index: fcm_dtc, code: '1422'}
+- {name: CLATANKL, anchor: fcm_cla, index: fcm_dtc, code: '1250'}
+- {name: CLATES, anchor: fcm_cla, index: fcm_dtc, code: '0441'}
+- {name: CLATEVE, anchor: fcm_cla, index: fcm_dtc, code: '1410'}

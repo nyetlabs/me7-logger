@@ -51,9 +51,10 @@ can sit in more than one block.
 | 25C | 4.2T (BCY) | 4D1907558 |
 | 25E | 4.2T (BCY) | 4D0907559E - no E6FD0A02/plsol; LDR finders do not open |
 | X22ka | 2.7T (AZB) | 8D0907551 (A, B) - `result_selector_sub`; N is in 22m |
+| X22kb | 2.7T | 4B0907551G - `result_selector_0`; X22ka mapsig skeleton |
 | F19x6 | 1.8T | 8L0906018M - `result_selector_sub`; EPK F19x6; not X22/X22ka mapsig |
 | X22i7 | 2.8 V6 NA | 3B0907551Q - `result_selector_sub`; EPK X22i7; LDR finders do not open |
-| X22 | 1.8T (APH) | 06A906032 (S=APH), 4B0906018 (P, Q), 6K0906032AA, 8N0906018Q - `result_selector_sub` |
+| X22 | 1.8T (APH) | 06A906032 (S=APH), 4B0906018 (P, Q), 6K0906032 (AA, AQ), 8N0906018Q - `result_selector_sub` |
 | 24M | 2.5 NA (BPS) | 07K906032B - full-flash; shard `24m` (emissions CD/CLA, CWMSRCAN, CAN tester codewords) |
 | S11038 | 2.5 NA (BPR) | 07K906032 (AA, BQ) - external EPROM; shard `s11038` |
 

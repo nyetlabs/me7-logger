@@ -13,6 +13,7 @@ shards:
   22m: [family, 22m]
   22N: [family, 22n]
   X22ka: [family, x22ka]
+  X22kb: [family, x22kb, x22ka]
   F19x6: [family]
   X22i7: [family]
   X22: [family, x22]
