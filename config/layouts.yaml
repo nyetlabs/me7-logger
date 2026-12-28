@@ -118,6 +118,9 @@ X22ka:
 # X22/X22ka, but the map needles and mapsig skeleton do not match either.
 F19x6:
   - "1037354094" # 8L0906018M
+# 3B0907551Q is ME7.1 2.8 V6 NA. Hits result_selector_sub; LDR finders do not open.
+X22i7:
+  - "1037354074" # 3B0907551Q
 # 06A906032S is F21dz; 4B0906018Q is F22ig; P shares the Q/S mapsig skeleton.
 # 6K0906032AA is ME7.5 512K dataset 21e; same result_selector_sub hits as S.
 X22:

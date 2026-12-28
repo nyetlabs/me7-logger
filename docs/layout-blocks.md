@@ -10,7 +10,7 @@ tag-0x60 table.
 - `config/mapsig-shards.yaml` - `mapsigs.d/` shards after `common.yaml`
 - `config/layout-guess.yaml` - needle hit sets for an id that is not listed
 
-`me7parity onboard` does not assign a layout. A listed id stays the override. An unlisted id is matched against `layout-guess.yaml`.
+`me7parity onboard` does not assign a layout. A listed id stays the override. An unlisted id is matched against `layout-guess.yaml`. A parity image may stay unlisted until a block is assigned.
 
 Tiers: [tuner-stages.md](tuner-stages.md). Engine codes: ecu-shape `vehicles.yaml` when a row exists.
 
@@ -48,6 +48,7 @@ can sit in more than one block.
 | 25E | 4.2T (BCY) | 4D0907559E - no E6FD0A02/plsol; LDR finders do not open |
 | X22ka | 2.7T (AZB) | 8D0907551 (A, B) - `result_selector_sub`; N is in 22m |
 | F19x6 | 1.8T | 8L0906018M - `result_selector_sub`; EPK F19x6; not X22/X22ka mapsig |
+| X22i7 | 2.8 V6 NA | 3B0907551Q - `result_selector_sub`; EPK X22i7; LDR finders do not open |
 | X22 | 1.8T (APH) | 06A906032 (S=APH), 4B0906018 (P, Q), 6K0906032AA - `result_selector_sub` |
 | 24M | 2.5 NA (BPS) | 07K906032B - full-flash; shard `24m` (emissions CD/CLA, CWMSRCAN, CAN tester codewords) |
 | S11038 | 2.5 NA (BPR) | 07K906032 (AA, BQ) - external EPROM; shard `s11038` |

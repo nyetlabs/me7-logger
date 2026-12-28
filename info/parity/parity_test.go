@@ -692,7 +692,7 @@ func TestLayoutBlocks(t *testing.T) {
 		t.Fatal(err)
 	}
 	hits := map[string][]bool{}
-	rom := map[string]bool{}
+	seenID := map[string]bool{}
 	count := make([]int, len(variants))
 	nBlock := 0
 	for _, b := range bins {
@@ -704,15 +704,22 @@ func TestLayoutBlocks(t *testing.T) {
 		if id == "" {
 			t.Fatalf("%s: no software number or EPK", filepath.Base(b))
 		}
-		if _, ok := hits[id]; ok || rom[id] {
+		if seenID[id] {
 			t.Fatalf("%s: id %s repeated", filepath.Base(b), id)
 		}
+		seenID[id] = true
 		fam, _, err := config.RomFamily(img)
 		if err != nil {
 			t.Fatal(err)
 		}
 		if fam != "" {
-			rom[id] = true
+			continue
+		}
+		blk, err := config.LayoutBlock(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if blk == "" {
 			continue
 		}
 		nBlock++
@@ -760,11 +767,6 @@ func TestLayoutBlocks(t *testing.T) {
 		}
 		if len(ids) > 1 && len(core) == 0 {
 			t.Errorf("%s: members share no varying needle", label)
-		}
-	}
-	for id := range hits {
-		if _, ok := seen[id]; !ok {
-			t.Errorf("%s is in no block", id)
 		}
 	}
 }
