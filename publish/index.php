@@ -90,6 +90,14 @@ function maps(string $path, string $name): ?int {
 	return substr_count($json, '"shape":');
 }
 
+function codeCell(string $code, string $name): string {
+	$esc = htmlspecialchars($code);
+	if ($code === '') {
+		return $esc;
+	}
+	return '<a href="https://projects.nyet.org/ecu-shape/?pn='.htmlspecialchars(rawurlencode($name)).'">'.$esc.'</a>';
+}
+
 function yearStart(string $year): float {
 	if (preg_match('/^\d+(?:\.\d+)?/', $year, $m)) {
 		return (float)$m[0];
@@ -186,7 +194,7 @@ $cols = [
 <tr data-image="<?= htmlspecialchars($name) ?>" data-ecu="<?= htmlspecialchars($cells[0]) ?>" data-engine="<?= htmlspecialchars($cells[1]) ?>" data-code="<?= htmlspecialchars($cells[2]) ?>" data-vehicle="<?= htmlspecialchars($cells[3]) ?>" data-year="<?= htmlspecialchars($cells[4]) ?>" data-gearbox="<?= htmlspecialchars($cells[5]) ?>" data-market="<?= htmlspecialchars($cells[6]) ?>" data-stage="<?= htmlspecialchars($cells[7]) ?>" data-concerns="<?= htmlspecialchars($cells[8]) ?>" data-source="<?= htmlspecialchars($cells[9]) ?>" data-maps="<?= $count === null ? '' : (string)$count ?>" data-date="<?= htmlspecialchars($date) ?>">
 <td><a href="<?= htmlspecialchars($name) ?>.zip"><code><?= htmlspecialchars($name) ?></code></a></td>
 <?php foreach ([0, 1, 2, 4, 5, 6, 7] as $i): ?>
-<td><?= htmlspecialchars($cells[$i]) ?></td>
+<td><?= $i === 2 ? codeCell($cells[2], $name) : htmlspecialchars($cells[$i]) ?></td>
 <?php endforeach ?>
 <td><?= htmlspecialchars($cells[9]) ?></td>
 <?php $tip = concernTitle($cells[8], $cells[10]); ?>

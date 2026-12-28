@@ -22,7 +22,8 @@ date.
 - ECU column: corpus family. Engine, code, vehicle, year, gearbox, and market
   come from ecu-shape `vehicles.yaml` through `vehicles.json`. A `-0xxx`
   row covers the other `-0xxx` versions of that part when their engine and
-  code agree.
+  code agree. A non-empty code links to
+  `https://projects.nyet.org/ecu-shape/?pn=IMAGE`.
 - Source: definition provenance (`verified`, `DAMOS`, `matched`, `handmade`,
   `detected`; see [docs/parity.md](../docs/parity.md)). Includes images me7info
   cannot score.
