@@ -40,6 +40,15 @@ mapsigs:
 # Single 0x55 check with 2804. The compared byte is the start.
 # 25C checks bytes 0 and 2, then scalars. The handler table is longer than that object.
 - {name: ESKONF, pattern: 8880887088602804F3F8XXXX47F85500, at: 10, slots: true, absent: 2804F3F81X0547F855003D06F3F81X05}
+# Dual 0x55 checks with 2806. ESKONF starts 8 before the first.
+- {name: ESKONF, pattern: 8880887088602806F3F8XXXX47F855003D06F3F8XXXX47F85500, at: 10, add: -8, slots: true}
+# Pointer-table 0x55 walks. The plain 0x55 check on these images is
+# CW_NOROMCHKRESET, not ESKONF.
+- {name: ESKONF, pattern: C2F4XXXX5C14D454XXXX02F5XXXXA98547F85500, at: 8, deref: 1, slots: true}
+- {name: ESKONF, pattern: C2F4XXXX00455C14D454XXXX02F5XXXXA98547F85500, at: 10, deref: 1, slots: true}
+- {name: ESKONF, pattern: 00545C15D445XXXX02F4XXXXA9A447FA5500, at: 6, deref: 1, slots: true}
+# 07K walks ESKONF from a near address and compares each byte with 0x55.
+- {name: ESKONF, pattern: F2FCXXXXF4CCXXXX47FC5500, at: 6, slots: true}
 # Single 0x55 check without 2804. 25C checks bytes 0 and 2; that object is the 25c row.
 - {name: ESKONF, pattern: 888088708860F3F8XXXX47F85500, at: 8, slots: true, absent: 2804F3F81X0547F855003D06F3F81X05}
 - {name: KLDMASRL, pattern: C2F4XXXX66F480002D034AXXXXXX0D01XXXXF3F8XXXXF7F8XXXX8AXX1C, add: 9, cols: 5}
@@ -164,8 +173,9 @@ mapsigs:
 - {name: KFKHFM, pattern: C2F4XXXX5C84F2F5XXXX1B54F2F90CFE46F9, add: 31}
 # DC and 1ML A-0002. Header 10 00 06 00, body 48 bytes on. The later rows land off the map.
 - {name: KFMSNWDK, pattern: [E6FC5A0AE6FD0702F2FE729FF2FF9EF8DA831040F094F6F9, E6FC3609E6FD0702F2FE609EF2FF9CF8DA822E5FF094F6F9], frame: true, add: 48, rows: 16, cols: 6, xbits: 16, ybits: 16}
-# 7AF8/…BD is 22m; 7CF8/…BC is 22N; 78F8/…F2BC is X22ka A/B.
-- {name: KFMSNWDK, pattern: [E6FCXXXXF2FDXXXXF2FE7AF8DA00DE73F6F4XXBD, E6FCXXXXF2FDXXXXF2FE7CF8DA00DE73F6F4XXBC, E6FCXXXXF2FDXXXXF2FE78F8DA00DE73F6F4F2BC], add: 48}
+# 7AF8/…BD is 22m; 7CF8/…BC is 22N; 78F8/…F2BC is X22ka A/B and 4B L; FCBC is 4B G.
+# Keep F2BC before FCBC. Family 4CA2 on G is the SNM16OPUW path, not this map.
+- {name: KFMSNWDK, pattern: [E6FCXXXXF2FDXXXXF2FE7AF8DA00DE73F6F4XXBD, E6FCXXXXF2FDXXXXF2FE7CF8DA00DE73F6F4XXBC, E6FCXXXXF2FDXXXXF2FE78F8DA00DE73F6F4F2BC, E6FCXXXXF2FDXXXXF2FE78F8DA00DE73F6F4FCBC], add: 48}
 - {name: KFMSNWDK, pattern: 8840E6FCXXXXF2FDXXXXF2FE8AF8DA00, at: 4, add: 48, rows: 16, cols: 6, xbits: 16, ybits: 16}
 - {name: FWFTBRTA, pattern: C2F4XXXX68412D11F3F8, add: 58, cols: 14}
 - {name: KFNW, pattern: C2F4XXXX7C14F6F90EFE, add: 23}

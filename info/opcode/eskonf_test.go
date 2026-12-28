@@ -139,10 +139,12 @@ func TestESKONFMapRows(t *testing.T) {
 	for _, c := range []struct {
 		dir, stem string
 		rows      int
+		addr      uint32
 	}{
-		{"8D0907551", "8D0907551M-0002.bin", 12},
-		{"4B0906018", "4B0906018CH-0001.bin", 7},
-		{"07K906032", "07K906032B-7615.bin", 12},
+		{"8D0907551", "8D0907551M-0002.bin", 12, 0x810C75},
+		{"4B0906018", "4B0906018CH-0001.bin", 7, 0x810D27},
+		{"4B0906018", "4B0906018DH-0002.bin", 7, 0x811210},
+		{"07K906032", "07K906032B-7615.bin", 12, 0x810448},
 	} {
 		img := readESKONF(t, c.dir, c.stem)
 		dpp, _, _ := FindDPP(img)
@@ -154,7 +156,7 @@ func TestESKONFMapRows(t *testing.T) {
 				break
 			}
 		}
-		if hit == nil || hit.Rows != c.rows || hit.Cols != 1 || !hit.Plain || !hit.YOrd {
+		if hit == nil || hit.Rows != c.rows || hit.Cols != 1 || !hit.Plain || !hit.YOrd || hit.Addr != c.addr {
 			t.Fatalf("%s %+v", c.stem, hit)
 		}
 	}

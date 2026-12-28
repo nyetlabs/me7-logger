@@ -32,6 +32,16 @@ func TestWriteCategories(t *testing.T) {
 	if !bytes.Equal(got, want) {
 		t.Fatal("categories.json")
 	}
+	if err := writeCategories(dir); err != nil {
+		t.Fatal(err)
+	}
+	again, err := os.ReadFile(filepath.Join(dir, config.CategoriesFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(again, want) {
+		t.Fatal("categories.json rewrite")
+	}
 }
 
 func TestCanonDisplay(t *testing.T) {

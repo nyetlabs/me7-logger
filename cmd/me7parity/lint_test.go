@@ -119,6 +119,15 @@ func TestHandmadeOverlap(t *testing.T) {
 	if addrOf(got, "TEMIN") != 0x120 {
 		t.Fatal("clear add missing")
 	}
+	if moves, added := keptDelta(prev, got); moves != 0 || added != 1 {
+		t.Fatalf("kept delta %d %d", moves, added)
+	}
+	overlap := applyMoves(prev, &model.Model{Objects: []*model.Object{
+		{Key: "CDHSHE", ID: "CDHSHE", Address: 0x102, Rows: 1, Cols: 1, Data: model.Data{Bits: 8}},
+	}}, []coverNote{{op: "added", key: "CDHSHE"}})
+	if moves, added := keptDelta(prev, overlap); moves != 0 || added != 0 {
+		t.Fatalf("overlap delta %d %d", moves, added)
+	}
 
 	eskonf := &model.Object{Key: "ESKONF", ID: "ESKONF", Address: 0x200, Rows: 5, Cols: 1, Data: model.Data{Bits: 8}}
 	next := &model.Object{Key: "DZUPHL", ID: "DZUPHL", Address: 0x205, Rows: 1, Cols: 1, Data: model.Data{Bits: 8}}

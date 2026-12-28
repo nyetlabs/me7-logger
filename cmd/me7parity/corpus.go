@@ -2,6 +2,7 @@ package main
 
 import (
 	"archive/zip"
+	"bytes"
 	"fmt"
 	"io"
 	"os"
@@ -190,6 +191,11 @@ func cmdCorpus(args []string) error {
 			item.notes = notes
 			item.ref = reference(prev, loc, refs)
 			moves := moveCount(notes)
+			var kept *model.Model
+			if hasShort(notes) {
+				kept = applyMoves(prev, loc, notes)
+				moves, added = keptDelta(prev, kept)
+			}
 			switch {
 			case reason == "" || reason == "identical":
 				item.merged, err = mergeKept(prev, loc)
@@ -202,7 +208,7 @@ func cmdCorpus(args []string) error {
 				reason, added, _ = coverAll(moved, loc)
 				item.reason = reason
 			case hasShort(notes) && (moves > 0 || added > 0):
-				item.merged = applyMoves(prev, loc, notes)
+				item.merged = kept
 				relayout(item.merged, loc)
 				item.keepOrigin = true
 				delta = deltaText(0, moves, added)
@@ -777,6 +783,47 @@ func coverAll(prev, located *model.Model) (string, int, []coverNote) {
 		return "identical", 0, notes
 	}
 	return "", added, notes
+}
+
+// keptDelta is how many names applyMoves actually moved or added.
+// An overlapping move or add is left out, so it is not a delta.
+func keptDelta(prev, next *model.Model) (moves, added int) {
+	type ka struct {
+		k string
+		a model.Addr
+	}
+	have := map[ka]int{}
+	keys := map[string]int{}
+	if prev != nil {
+		for _, o := range prev.Objects {
+			if k := objKey(o); k != "" {
+				have[ka{k, o.Address}]++
+				keys[k]++
+			}
+		}
+	}
+	if next == nil {
+		return 0, 0
+	}
+	for _, o := range next.Objects {
+		k := objKey(o)
+		if k == "" {
+			continue
+		}
+		id := ka{k, o.Address}
+		if have[id] > 0 {
+			have[id]--
+			keys[k]--
+			continue
+		}
+		if keys[k] > 0 {
+			keys[k]--
+			moves++
+			continue
+		}
+		added++
+	}
+	return
 }
 
 // moveCount is the disagreeing names with one located address. Several
@@ -1797,10 +1844,13 @@ func writePublished(path string, m *model.Model, keepOrigin bool, ref *model.Ref
 	if err != nil {
 		return err
 	}
-	if err := os.WriteFile(path, b, 0o644); err != nil {
+	wrote, err := writeChanged(path, b)
+	if err != nil {
 		return err
 	}
-	fmt.Fprintf(os.Stderr, "wrote %s\n", path)
+	if wrote {
+		fmt.Fprintf(os.Stderr, "wrote %s\n", path)
+	}
 	return nil
 }
 
@@ -1810,11 +1860,26 @@ func writeCategories(dir string) error {
 		return err
 	}
 	path := filepath.Join(dir, config.CategoriesFile)
-	if err := os.WriteFile(path, b, 0o644); err != nil {
+	wrote, err := writeChanged(path, b)
+	if err != nil {
 		return err
 	}
-	fmt.Fprintf(os.Stderr, "wrote %s\n", path)
+	if wrote {
+		fmt.Fprintf(os.Stderr, "wrote %s\n", path)
+	}
 	return nil
+}
+
+// writeChanged stores b unless path already has those bytes.
+func writeChanged(path string, b []byte) (bool, error) {
+	old, err := os.ReadFile(path)
+	if err == nil && bytes.Equal(old, b) {
+		return false, nil
+	}
+	if err != nil && !os.IsNotExist(err) {
+		return false, err
+	}
+	return true, os.WriteFile(path, b, 0o644)
 }
 
 func corpusDir(root, flag string) string {

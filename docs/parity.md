@@ -115,7 +115,8 @@ A finding is not applied.
 - Stamp digests cover the document without `stamp` (`stamp.tool` alone does not change the file). An identical row is still stored when digests differ (`forced`); origin stays.
 - A detected definition that is not verified is regenerated: the located model for that bin replaces it, so a stale conversion and a name generate no longer finds go.
 - Handmade objects keep previous conversion and units on the body and on axes that already existed, and take the locator shape, storage, and axis addresses.
-- A handmade move or add is left out when that span already belongs to another name in the file. An ESKONF shape that would cover another stored name stays as it was.
+- A handmade move or add is left out when that span already belongs to another name in the file. That skip is not a delta. An ESKONF shape that would cover another stored name stays as it was.
+- `--submit` leaves a file in place when the stored bytes would stay.
 - New axes take the locator scale. Corpus defs keep min/max from `units.yaml` (and ApplyScales propagates them). Only undocumented full raw spans (e.g. 2^20-wide) are omitted.
 - Wrong handmade scales are fixed in the handmade def.
 - A raw value (factor 1, no offset, no units) takes the agreed DAMOS/A2L conversion for that name, role, and width (`config/units.yaml`).
