@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"go.nyet.org/me7-logger/config"
+	"go.nyet.org/me7-logger/info/generate"
 	"go.nyet.org/me7-logger/internal/ecucorpus"
 	"go.nyet.org/me7-logger/needle"
 	"go.nyet.org/me7-logger/record"
@@ -210,17 +211,17 @@ func TestRunLayout(t *testing.T) {
 		}
 		return ""
 	}
-	gen := func(name string, _ []byte) ([]record.Item, []record.Map, error) {
+	gen := func(name string, _ []byte) ([]record.Item, []record.Map, string, bool, error) {
 		switch name {
 		case "a.bin":
 			return []record.Item{{Name: "nmot", Addr: 0xF878, Size: 1}, {Name: "ti_avg", Addr: 0x10, Size: 2}},
-				[]record.Map{{Name: "KFZW", Addr: needleBase + 0x10, X: &record.Axis{Addr: needleBase + 0x11, Count: 8, Bits: 8}, Y: &record.Axis{Addr: needleBase + 0x19, Count: 6, Bits: 8}}}, nil
+				[]record.Map{{Name: "KFZW", Addr: needleBase + 0x10, X: &record.Axis{Addr: needleBase + 0x11, Count: 8, Bits: 8}, Y: &record.Axis{Addr: needleBase + 0x19, Count: 6, Bits: 8}}}, "24BCD", false, nil
 		case "b.bin":
 			return []record.Item{{Name: "nmot", Addr: 0xF900, Size: 1}, {Name: "wkrdy", Addr: 1, Size: 1}},
-				[]record.Map{{Name: "KFZW", Addr: needleBase + 0x99}}, nil
+				[]record.Map{{Name: "KFZW", Addr: needleBase + 0x99}}, "24BCD", false, nil
 		default:
 			t.Fatalf("unexpected %s", name)
-			return nil, nil, nil
+			return nil, nil, "", false, nil
 		}
 	}
 	got, err := run(dir, []string{filepath.Join(dir, "a.bin"), filepath.Join(dir, "b.bin")}, defOf, gen)
@@ -262,35 +263,36 @@ func TestSortImages(t *testing.T) {
 func TestReportText(t *testing.T) {
 	rep := &Report{
 		ME7Info: []Image{
-			{Name: "a.bin", Fraction: Fraction{1, 2}, Corpus: Fraction{2, 10}, Ram: "A+"},
-			{Name: "b.bin", Corpus: Fraction{1, 10}, Ram: "D"},
+			{Name: "a.bin", Fraction: Fraction{1, 2}, Corpus: Fraction{2, 10}, Ram: "A+", Layout: "24BCD"},
+			{Name: "b.bin", Corpus: Fraction{1, 10}, Ram: "D", Layout: "24BCD"},
 		},
 		Tuner: []Image{
 			{
 				Name: "a.bin", Fraction: Fraction{1, 2}, Tier: "S",
 				Axis: Fraction{1, 2}, Confidence: FileConf{Pct: 100, Scored: true}, Block: Fraction{3, 40},
+				Layout: "24BCD",
 			},
-			{Name: "bb.bin", Fraction: Fraction{0, 2}, NoDef: true},
+			{Name: "bb.bin", Fraction: Fraction{0, 2}, NoDef: true, Layout: "24BCD"},
 		},
-		XDF:      []Image{{Name: "a.bin", Fraction: Fraction{0, 3}, Axis: Fraction{1, 4}}},
-		Manual:   []Image{{Name: "bb.bin", Fraction: Fraction{2, 3}, Axis: Fraction{0, 0}}},
+		XDF:      []Image{{Name: "a.bin", Fraction: Fraction{0, 3}, Axis: Fraction{1, 4}, Layout: "24BCD"}},
+		Manual:   []Image{{Name: "bb.bin", Fraction: Fraction{2, 3}, Axis: Fraction{0, 0}, Layout: "24BCD"}},
 		Disagree: []Disagreement{{Image: "bb.bin", Name: "KFZW", Ours: 0x12, XDF: []uint32{0x13, 0x20}}},
 	}
 	got := rep.Text()
 	want := "" +
 		"measurements    benchmark  tier     vs corpus\n" +
-		"  a           1/2   50.0%  A+    2/10   20.0%\n" +
-		"  b                     -  D     1/10   10.0%\n" +
+		"  a           1/2   50.0%  A+    2/10   20.0%  layout: 24BCD\n" +
+		"  b                     -  D     1/10   10.0%  layout: 24BCD\n" +
 		"\n" +
 		"maps                       tier         axis  confidence         block\n" +
-		"  a           1/2   50.0%  S     1/2   50.0%      100.0%  3/40    7.5%\n" +
-		"  bb          0/2    0.0%  *     0/0    0.0%           -              \n" +
+		"  a           1/2   50.0%  S     1/2   50.0%      100.0%  3/40    7.5%  layout: 24BCD\n" +
+		"  bb          0/2    0.0%  *     0/0    0.0%           -                layout: 24BCD\n" +
 		"\n" +
 		"xdf damos                         axis\n" +
-		"  a           0/3    0.0%  1/4   25.0%\n" +
+		"  a           0/3    0.0%  1/4   25.0%  layout: 24BCD\n" +
 		"\n" +
 		"xdf handmade                      axis\n" +
-		"  bb          2/3   66.7%  0/0    0.0%\n" +
+		"  bb          2/3   66.7%  0/0    0.0%  layout: 24BCD\n" +
 		"\n" +
 		"handmade xdf disagrees\n" +
 		"  bb  KFZW  ours 0x12  xdf 0x13,0x20\n"
@@ -692,7 +694,7 @@ func TestLayoutBlocks(t *testing.T) {
 		t.Fatal(err)
 	}
 	hits := map[string][]bool{}
-	seenID := map[string]bool{}
+	members := map[string][]string{}
 	count := make([]int, len(variants))
 	nBlock := 0
 	for _, b := range bins {
@@ -700,14 +702,7 @@ func TestLayoutBlocks(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		id := LayoutID(img)
-		if id == "" {
-			t.Fatalf("%s: no software number or EPK", filepath.Base(b))
-		}
-		if seenID[id] {
-			t.Fatalf("%s: id %s repeated", filepath.Base(b), id)
-		}
-		seenID[id] = true
+		stem := strings.TrimSuffix(filepath.Base(b), ".bin")
 		fam, _, err := config.RomFamily(img)
 		if err != nil {
 			t.Fatal(err)
@@ -715,12 +710,16 @@ func TestLayoutBlocks(t *testing.T) {
 		if fam != "" {
 			continue
 		}
-		blk, err := config.LayoutBlock(id)
+		res, err := generate.Generate(generate.Options{Image: img, ImageName: filepath.Base(b), Scale: "off"})
 		if err != nil {
 			t.Fatal(err)
 		}
+		blk := res.Layout
 		if blk == "" {
-			continue
+			t.Fatalf("%s: layout not detected", filepath.Base(b))
+		}
+		if _, ok := blocks[blk]; !ok {
+			t.Fatalf("%s: layout %q is not a catalog block", stem, blk)
 		}
 		nBlock++
 		h := make([]bool, len(variants))
@@ -730,11 +729,12 @@ func TestLayoutBlocks(t *testing.T) {
 				count[i]++
 			}
 		}
-		hits[id] = h
+		hits[stem] = h
+		members[blk] = append(members[blk], stem)
 	}
-	varying := func(id string) map[int]bool {
+	varying := func(stem string) map[int]bool {
 		out := map[int]bool{}
-		for i, ok := range hits[id] {
+		for i, ok := range hits[stem] {
 			if ok && count[i] < nBlock {
 				out[i] = true
 			}
@@ -742,19 +742,10 @@ func TestLayoutBlocks(t *testing.T) {
 		return out
 	}
 
-	seen := map[string]string{}
-	for label, ids := range blocks {
+	for label, stems := range members {
 		var core map[int]bool
-		for _, id := range ids {
-			if prev, ok := seen[id]; ok {
-				t.Errorf("%s in %s and %s", id, prev, label)
-			}
-			seen[id] = label
-			if _, ok := hits[id]; !ok {
-				t.Errorf("%s: %s is not a scored image", label, id)
-				continue
-			}
-			v := varying(id)
+		for _, stem := range stems {
+			v := varying(stem)
 			if core == nil {
 				core = v
 				continue
@@ -765,7 +756,7 @@ func TestLayoutBlocks(t *testing.T) {
 				}
 			}
 		}
-		if len(ids) > 1 && len(core) == 0 {
+		if len(stems) > 1 && len(core) == 0 {
 			t.Errorf("%s: members share no varying needle", label)
 		}
 	}
@@ -917,7 +908,7 @@ func TestScoredShape(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, maps, err := generateImage("4Z7907551R-0003", img)
+	_, maps, _, _, err := generateImage("4Z7907551R-0003", img)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -55,8 +55,10 @@ type Result struct {
 	Needles   []needle.Needle
 	// LayoutID is the Bosch SW number or EPK used for mapsig selection.
 	LayoutID string
-	// Layout is the layout block from layouts.yaml or a needle guess; empty when unknown, shared, or all-shards fallback.
+	// Layout is the detected or override layout block; empty when unknown.
 	Layout string
+	// LayoutOverride is true when Layout came from layouts.yaml.
+	LayoutOverride bool
 	// MapShards are the mapsigs.d filenames selected for this image.
 	MapShards []string
 	// MHz is the clock the injection factors use.
@@ -285,10 +287,8 @@ func Generate(opt Options) (*Result, error) {
 	}
 	res.LayoutID = sel.LayoutID
 	res.Layout = sel.Block
+	res.LayoutOverride = sel.Override
 	res.MapShards = sel.Shards
-	if res.File.Connect == "" {
-		res.File.Connect = names.Connect.Layout[res.Layout]
-	}
 	sigs, err := opcode.ParseSigs(append([][]byte{sigBody}, sel.Parts...)...)
 	if err != nil {
 		return nil, err
@@ -308,6 +308,17 @@ func Generate(opt Options) (*Result, error) {
 	res.Maps, axisConflicts = mergeMaps(opt.Image, dpp, locatedMaps, opcode.MapHits(opt.Image, dpp, sigs, known))
 	res.Maps, axisConflicts = applyCallTables(opt.Image, res.Maps, calls, opcode.TableAddrs(opt.Image, sigs.Maps), axisConflicts)
 	res.Conflicts = axisConflicts
+	res.Layout = config.RefineEGKS(res.Layout, res.MapShards, func(name string) bool {
+		for _, m := range res.Maps {
+			if m.Name == name {
+				return true
+			}
+		}
+		return false
+	})
+	if res.File.Connect == "" {
+		res.File.Connect = names.Connect.Layout[res.Layout]
+	}
 	if n := len(locatedMaps); n > 0 {
 		note := fmt.Sprintf("%d calibration maps located from interpolation calls", n)
 		if n == 1 {

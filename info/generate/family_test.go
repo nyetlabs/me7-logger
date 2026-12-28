@@ -68,3 +68,23 @@ func TestVAGShardSelection(t *testing.T) {
 		t.Fatalf("layout %q shards %v", res.Layout, res.MapShards)
 	}
 }
+
+func TestEGKSRefine(t *testing.T) {
+	for _, c := range []struct{ part, stem, layout string }{
+		{"8E0909518", "8E0909518AA-0004.bin", "24G"},
+		{"8E0909518", "8E0909518AK-0003.bin", "24KS"},
+		{"4B0906018", "4B0906018DC-0001.bin", "24E"},
+	} {
+		img, err := os.ReadFile(filepath.Join("..", "..", "ecu-corpus", "images", c.part, c.stem))
+		if err != nil {
+			t.Skip(err)
+		}
+		res, err := Generate(Options{Image: img, ImageName: c.stem, Scale: "off"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if res.Layout != c.layout || res.LayoutOverride {
+			t.Fatalf("%s layout %q override %v", c.stem, res.Layout, res.LayoutOverride)
+		}
+	}
+}

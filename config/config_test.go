@@ -135,13 +135,21 @@ func TestMapSigsDirOrder(t *testing.T) {
 }
 
 func TestReadMapSigsForLayout(t *testing.T) {
-	// 24BCD software number from layouts.yaml.
-	sel, err := SelectMapSigs("1037363355")
+	hf := readCorpusBin(t, "06A906032HF-0006")
+	f := readCorpusBin(t, "8D0907551F-0001")
+	if hf == nil || f == nil {
+		t.Skip("ecu-corpus images missing")
+	}
+	ns, err := LoadNeedles("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sel, err := SelectMapSigsImage(hf, ns)
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := []string{"common.yaml", "24bcd.yaml", "24bcd-nl-lp-cb.yaml"}
-	if sel.LayoutID != "1037363355" || sel.Block != "24BCD" || !slices.Equal(sel.Shards, want) {
+	if sel.Block != "24BCD" || !slices.Equal(sel.Shards, want) {
 		t.Fatalf("24BCD %#v", sel)
 	}
 	if len(sel.Parts) != len(sel.Shards) {
@@ -152,13 +160,12 @@ func TestReadMapSigsForLayout(t *testing.T) {
 			t.Fatalf("24BCD loaded foreign shard %s", n)
 		}
 	}
-	// 23g: family before layout-specific (old 40-24bcd before 80-rest).
-	g, err := SelectMapSigs("1037354531")
+	g, err := SelectMapSigsImage(f, ns)
 	if err != nil {
 		t.Fatal(err)
 	}
 	gWant := []string{"common.yaml", "family.yaml", "23g.yaml"}
-	if g.LayoutID != "1037354531" || g.Block != "23g" || !slices.Equal(g.Shards, gWant) {
+	if g.Block != "23g" || !slices.Equal(g.Shards, gWant) {
 		t.Fatalf("23g %#v", g)
 	}
 	all, err := SelectMapSigs("no-such-id")

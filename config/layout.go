@@ -7,6 +7,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -17,13 +18,13 @@ import (
 )
 
 const (
-	// LayoutsFile is the SW-number / EPK to layout-block map.
+	// LayoutsFile is the override list for images that fail detection.
 	LayoutsFile = "layouts.yaml"
 	// LayoutsPriorityFile is finder order for layout blocks, highest first.
 	LayoutsPriorityFile = "layouts-priority.yaml"
 	// MapSigShardsFile lists mapsig shards per layout block.
 	MapSigShardsFile = "mapsig-shards.yaml"
-	// LayoutGuessFile is the needle hit sets used when layouts.yaml has no id.
+	// LayoutGuessFile is the needle hit sets used to detect a layout block.
 	LayoutGuessFile = "layout-guess.yaml"
 )
 
@@ -34,7 +35,7 @@ func EPK(img []byte) string {
 	return string(epkRE.Find(img))
 }
 
-// LayoutID is the id layouts.yaml lists an image by: the Bosch software
+// LayoutID is the override id for an image: the Bosch software
 // number, or the EPK string when the image carries none. An image with
 // neither uses the tag-0x60 table me7sum reads.
 func LayoutID(img []byte) string {
@@ -47,7 +48,7 @@ func LayoutID(img []byte) string {
 	return ident.TableSW(img)
 }
 
-// LoadLayouts reads block -> layout ids from layouts.yaml.
+// LoadLayouts reads override block -> layout ids from layouts.yaml.
 func LoadLayouts() (map[string][]string, error) {
 	b, err := Read("", LayoutsFile)
 	if err != nil {
@@ -57,10 +58,26 @@ func LoadLayouts() (map[string][]string, error) {
 	if err := yaml.Unmarshal(b, &blocks); err != nil {
 		return nil, fmt.Errorf("config: %s: %w", LayoutsFile, err)
 	}
+	if blocks == nil {
+		blocks = map[string][]string{}
+	}
 	return blocks, nil
 }
 
-// LayoutBlock returns the layout block for a LayoutID, or "" if unknown.
+// LoadLayoutBlocks is the block catalog: keys of mapsig-shards.yaml.
+func LoadLayoutBlocks() (map[string][]string, error) {
+	shards, err := loadMapSigShards()
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string][]string, len(shards))
+	for block := range shards {
+		out[block] = nil
+	}
+	return out, nil
+}
+
+// LayoutBlock returns the override block for a LayoutID, or "" if unknown.
 func LayoutBlock(layoutID string) (string, error) {
 	blocks, err := LoadLayouts()
 	if err != nil {
@@ -77,7 +94,7 @@ func LayoutBlock(layoutID string) (string, error) {
 }
 
 // LoadLayoutsPriority reads the block order from layouts-priority.yaml
-// (highest first). Every key in blocks must appear exactly once.
+// (highest first). Every catalog block must appear exactly once.
 func LoadLayoutsPriority(blocks map[string][]string) ([]string, error) {
 	b, err := Read("", LayoutsPriorityFile)
 	if err != nil {
@@ -105,19 +122,19 @@ func LoadLayoutsPriority(blocks map[string][]string) ([]string, error) {
 	return order, nil
 }
 
-// MapSigSelection is the mapsig shards resolved for a LayoutID.
+// MapSigSelection is the mapsig shards resolved for an image.
 type MapSigSelection struct {
 	LayoutID string   // SW number or EPK; empty for ReadMapSigs("")
 	Block    string   // layout block; empty when unknown, shared, or all-shards fallback
 	Shards   []string // filenames, e.g. common.yaml, family.yaml, 23g.yaml
 	Parts    [][]byte // same order as Shards
+	Override bool     // true when Block came from layouts.yaml
 }
 
-// SelectMapSigs resolves mapsig shards for a LayoutID: common.yaml plus the
-// block's list from mapsig-shards.yaml. An unknown or empty id, or a block
-// omitted from the manifest, loads every shard (common first) with Block "".
-// Generate uses SelectMapSigsImage, which guesses from needle hits when the
-// id is not in layouts.yaml.
+// SelectMapSigs resolves mapsig shards for a LayoutID override: common.yaml
+// plus the block's list from mapsig-shards.yaml. An unknown or empty id, or a
+// block omitted from the manifest, loads every shard (common first) with
+// Block "". Generate uses SelectMapSigsImage.
 func SelectMapSigs(layoutID string) (MapSigSelection, error) {
 	names, block, err := mapSigShardNames(layoutID)
 	if err != nil {
@@ -132,26 +149,30 @@ func SelectMapSigs(layoutID string) (MapSigSelection, error) {
 		Block:    block,
 		Shards:   names,
 		Parts:    parts,
+		Override: block != "",
 	}, nil
 }
 
-// SelectMapSigsImage resolves mapsig shards for an image. A software number
-// or EPK listed in layouts.yaml keeps that block. Otherwise the needle hit
-// set is matched against layout-guess.yaml. One shard set wins. A hit set
-// that matches two shard sets, or none, loads every shard. When several
-// blocks share that shard set, Block is empty.
+// SelectMapSigsImage resolves mapsig shards for an image. Needle hits are
+// matched against layout-guess.yaml first. One shard set wins. A hit set
+// that matches two shard sets, or none, uses a layouts.yaml override when
+// the id is listed, else every shard. When several blocks share that shard
+// set, Block is empty until RefineEGKS.
 func SelectMapSigsImage(img []byte, ns []needle.Needle) (MapSigSelection, error) {
 	id := LayoutID(img)
-	block, err := LayoutBlock(id)
-	if err != nil {
-		return MapSigSelection{}, err
-	}
-	if block != "" {
-		return SelectMapSigs(id)
-	}
 	guessed, shardBlock, err := guessBlock(img, ns)
 	if err != nil {
 		return MapSigSelection{}, err
+	}
+	override := false
+	if shardBlock == "" {
+		block, err := LayoutBlock(id)
+		if err != nil {
+			return MapSigSelection{}, err
+		}
+		if block != "" {
+			shardBlock, guessed, override = block, block, true
+		}
 	}
 	var names []string
 	if shardBlock == "" {
@@ -171,7 +192,34 @@ func SelectMapSigsImage(img []byte, ns []needle.Needle) (MapSigSelection, error)
 		Block:    guessed,
 		Shards:   names,
 		Parts:    parts,
+		Override: override,
 	}, nil
+}
+
+// RefineEGKS assigns 24E, 24G, or 24KS after a shared 24egks shard guess.
+// NMAXF is 24E, else SNM16OPUW is 24G, else 24KS. Other blocks stay put.
+func RefineEGKS(block string, shards []string, has func(string) bool) string {
+	if block != "" || has == nil || !slices.Contains(shards, "24egks.yaml") || slices.Contains(shards, "05a.yaml") {
+		return block
+	}
+	if has("NMAXF") {
+		return "24E"
+	}
+	if has("SNM16OPUW") {
+		return "24G"
+	}
+	return "24KS"
+}
+
+// LayoutLine is the generate print for a detected, override, or missing block.
+func LayoutLine(block string, override bool) string {
+	if block == "" {
+		return "warning: layout not detected"
+	}
+	if override {
+		return "layout: " + block + " (override)"
+	}
+	return "layout: " + block
 }
 
 type guessProfile struct {

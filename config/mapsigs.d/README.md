@@ -2,9 +2,9 @@
 
 Flash signature rows. `common.yaml` always runs first. Other shards are selected by the image's layout block via `config/mapsig-shards.yaml` (see [docs/layout-blocks.md](../../docs/layout-blocks.md)).
 
-- A listed software number keeps that block. An unlisted image is guessed from `config/layout-guess.yaml`.
-- A guess that matches two shard sets, or none, loads every shard.
-- A guess that matches several blocks with one shard set loads that set and leaves the block empty.
+- Guess from `config/layout-guess.yaml` runs first. A `layouts.yaml` id is used only when detection fails.
+- A guess that matches two shard sets, or none, loads every shard unless an override is listed.
+- A 24E / 24G / 24KS shard guess loads that set, then the fine block comes from located `NMAXF` and `SNM16OPUW`.
 - ME7.2, ME7.4.4, and ME7.8 match `config/romsys.yaml` and load only their skeleton shard (`me72.yaml`, `me744.yaml`, `me78.yaml`).
 - Generate stores the selected list on `Result.MapShards`. Within the selected set, rows run in file order then top to bottom; the first row that stores a name wins.
 

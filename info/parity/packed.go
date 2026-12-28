@@ -11,6 +11,7 @@ import (
 	"go.nyet.org/xdfkit/model"
 
 	"go.nyet.org/me7-logger/config"
+	"go.nyet.org/me7-logger/info/generate"
 	"go.nyet.org/me7-logger/record"
 )
 
@@ -54,7 +55,6 @@ func GradePacked(dir string, packed []Packed) ([]Image, error) {
 	if err != nil {
 		return nil, err
 	}
-	block := blockOf(blocks)
 	type held struct {
 		stem  string
 		prov  *model.Provenance
@@ -82,10 +82,17 @@ func GradePacked(dir string, packed []Packed) ([]Image, error) {
 	byStem := map[string]held{}
 	for i, h := range rows {
 		byStem[h.stem] = h
-		blk := block[LayoutID(h.img)]
+		res, err := generate.Generate(generate.Options{Image: h.img, ImageName: h.stem + ".bin", Scale: "off"})
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", h.stem, err)
+		}
+		blk := res.Layout
 		scored := tunerMaps(lists.forBlock(blk), h.dims, h.maps, nil, h.img)
 		gone := absent[blk]
 		tier := nameGrade(lists.tier, lists.byBlock[blk], lists.any, tierHit(scored, h.dims, gone, h.img))
+		if blk == "" {
+			tier = "-"
+		}
 		out[i] = Image{
 			Name:       h.stem + ".bin",
 			Tier:       tier,
@@ -93,6 +100,7 @@ func GradePacked(dir string, packed []Packed) ([]Image, error) {
 			Provenance: h.prov,
 			Axis:       scoreAxes(scored, h.dims),
 			Block:      countScored(lists.byBlock[blk], scored),
+			Layout:     blk, LayoutOverride: res.LayoutOverride,
 		}
 	}
 	groups, err := loadDatasets(dir)

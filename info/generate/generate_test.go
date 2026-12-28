@@ -695,14 +695,17 @@ func Test07KConnect(t *testing.T) {
 }
 
 func TestLayoutConnectYieldsToNeedle(t *testing.T) {
-	img := make([]byte, 0x180)
+	img, err := os.ReadFile(filepath.Join("..", "..", "ecu-corpus", "images", "07K906032", "07K906032AA-8837.bin"))
+	if err != nil {
+		t.Skip(err)
+	}
+	img = append([]byte(nil), img...)
 	// Prefer address 0x11. Byte 31 is the next row's sync, so the needle matches
 	// and Choose keeps SLOW-0x11. The S11038 layout line must not replace it.
 	row := []byte{0x11, 0x55, 0xEF, 0x8F, 0x70, 0x00, 0xEE, 0x01, 0x3C, 0x00, 0x2C, 0x01}
-	copy(img, row)
-	img[31] = 0x55
-	copy(img[0x40:], []byte("44/1/ME7.1.1/120/S11038//26A/A4A12A9/191205//"))
-	res, err := Generate(Options{Image: img, ImageName: "s11038.bin", Scale: "off"})
+	copy(img[0xE1052:], row)
+	img[0xE1052+31] = 0x55
+	res, err := Generate(Options{Image: img, ImageName: "07K906032AA-8837.bin", Scale: "off"})
 	if err != nil {
 		t.Fatal(err)
 	}

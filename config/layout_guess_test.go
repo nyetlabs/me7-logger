@@ -35,37 +35,21 @@ func TestGuessShardsParity(t *testing.T) {
 		if fam != "" {
 			continue
 		}
-		id := LayoutID(img)
-		listed, err := SelectMapSigs(id)
-		if err != nil {
-			t.Fatal(err)
-		}
 		sel, err := SelectMapSigsImage(img, ns)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if listed.Block == "" {
-			continue
+		if sel.Override {
+			t.Fatalf("%s used override", stem)
 		}
-		if sel.Block != listed.Block || !slices.Equal(sel.Shards, listed.Shards) {
-			t.Fatalf("%s listed select %#v", stem, sel)
-		}
-		block, shardFrom, err := guessBlock(img, ns)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if block != "" && block != listed.Block {
-			t.Fatalf("%s guessed %q, listed %s", stem, block, listed.Block)
-		}
-		if shardFrom == "" {
-			continue
-		}
-		got, _, err := mapSigShardNamesForBlock(shardFrom)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if !slices.Equal(got, listed.Shards) {
-			t.Fatalf("%s guessed %s shards %v, listed %s %v", stem, shardFrom, got, listed.Block, listed.Shards)
+		if sel.Block == "" {
+			_, shardFrom, err := guessBlock(img, ns)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if shardFrom == "" {
+				t.Fatalf("%s: layout not detected", stem)
+			}
 		}
 		guessed++
 	}
@@ -74,22 +58,68 @@ func TestGuessShardsParity(t *testing.T) {
 	}
 }
 
-func TestSelectMapSigsImageListed(t *testing.T) {
-	img := readCorpusBin(t, "06A906032HF-0006")
-	if img == nil {
-		t.Skip("ecu-corpus images missing")
-	}
+func TestSelectMapSigsImageGuess(t *testing.T) {
 	ns, err := LoadNeedles("")
 	if err != nil {
 		t.Fatal(err)
 	}
-	sel, err := SelectMapSigsImage(img, ns)
-	if err != nil {
-		t.Fatal(err)
+	for _, c := range []struct {
+		stem, block string
+		shards      []string
+	}{
+		{"06A906032HF-0006", "24BCD", []string{"common.yaml", "24bcd.yaml", "24bcd-nl-lp-cb.yaml"}},
+		{"06A906032S-0004", "X22", []string{"common.yaml", "family.yaml", "x22.yaml"}},
+		{"8N0906018Q-0004", "X22", []string{"common.yaml", "family.yaml", "x22.yaml"}},
+	} {
+		img := readCorpusBin(t, c.stem)
+		if img == nil {
+			t.Skip("ecu-corpus images missing")
+		}
+		sel, err := SelectMapSigsImage(img, ns)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if sel.Block != c.block || sel.Override || !slices.Equal(sel.Shards, c.shards) {
+			t.Fatalf("%s %#v", c.stem, sel)
+		}
 	}
-	want := []string{"common.yaml", "24bcd.yaml", "24bcd-nl-lp-cb.yaml"}
-	if sel.Block != "24BCD" || !slices.Equal(sel.Shards, want) {
-		t.Fatalf("%#v", sel)
+}
+
+func TestLayoutLine(t *testing.T) {
+	if got := LayoutLine("X22", false); got != "layout: X22" {
+		t.Fatalf("%q", got)
+	}
+	if got := LayoutLine("X22", true); got != "layout: X22 (override)" {
+		t.Fatalf("%q", got)
+	}
+	if got := LayoutLine("", false); got != "warning: layout not detected" {
+		t.Fatalf("%q", got)
+	}
+}
+
+func TestRefineEGKS(t *testing.T) {
+	shards := []string{"common.yaml", "family.yaml", "24egks.yaml"}
+	has := func(names ...string) func(string) bool {
+		set := map[string]bool{}
+		for _, n := range names {
+			set[n] = true
+		}
+		return func(n string) bool { return set[n] }
+	}
+	if got := RefineEGKS("", shards, has("NMAXF")); got != "24E" {
+		t.Fatalf("24E %q", got)
+	}
+	if got := RefineEGKS("", shards, has("SNM16OPUW")); got != "24G" {
+		t.Fatalf("24G %q", got)
+	}
+	if got := RefineEGKS("", shards, has()); got != "24KS" {
+		t.Fatalf("24KS %q", got)
+	}
+	if got := RefineEGKS("24G", shards, has()); got != "24G" {
+		t.Fatalf("kept %q", got)
+	}
+	if got := RefineEGKS("", append(shards, "05a.yaml"), has()); got != "" {
+		t.Fatalf("05A %q", got)
 	}
 }
 

@@ -92,6 +92,9 @@ type Image struct {
 	Ram       string
 	Open      []OpenName
 	BlockOpen []OpenName
+	// Layout is the detected or override block; empty when unknown.
+	Layout         string
+	LayoutOverride bool
 }
 
 // OpenName is a tuner or block name the image did not locate, or a table
@@ -164,6 +167,7 @@ func (r *Report) Text() string {
 		axis    Fraction
 		conf    FileConf
 		block   Fraction
+		layout  string
 		head    bool
 		me7info bool
 		tuner   bool
@@ -175,7 +179,7 @@ func (r *Report) Text() string {
 		for _, im := range r.ME7Info {
 			lines = append(lines, line{
 				label: "  " + stemName(im.Name), frac: im.Fraction, corpus: im.Corpus,
-				tier: im.Ram, me7info: true,
+				tier: im.Ram, layout: config.LayoutLine(im.Layout, im.LayoutOverride), me7info: true,
 			})
 		}
 	}
@@ -191,7 +195,8 @@ func (r *Report) Text() string {
 			}
 			lines = append(lines, line{
 				label: "  " + stemName(im.Name), frac: im.Fraction, tier: tier,
-				axis: im.Axis, conf: im.Confidence, block: im.Block, tuner: true,
+				axis: im.Axis, conf: im.Confidence, block: im.Block,
+				layout: config.LayoutLine(im.Layout, im.LayoutOverride), tuner: true,
 			})
 		}
 	}
@@ -201,7 +206,10 @@ func (r *Report) Text() string {
 		}
 		lines = append(lines, line{label: "xdf damos", head: true, xdf: true})
 		for _, im := range r.XDF {
-			lines = append(lines, line{label: "  " + stemName(im.Name), frac: im.Fraction, axis: im.Axis, xdf: true})
+			lines = append(lines, line{
+				label: "  " + stemName(im.Name), frac: im.Fraction, axis: im.Axis,
+				layout: config.LayoutLine(im.Layout, im.LayoutOverride), xdf: true,
+			})
 		}
 	}
 	if len(r.Manual) > 0 {
@@ -210,7 +218,10 @@ func (r *Report) Text() string {
 		}
 		lines = append(lines, line{label: "xdf handmade", head: true, xdf: true})
 		for _, im := range r.Manual {
-			lines = append(lines, line{label: "  " + stemName(im.Name), frac: im.Fraction, axis: im.Axis, xdf: true})
+			lines = append(lines, line{
+				label: "  " + stemName(im.Name), frac: im.Fraction, axis: im.Axis,
+				layout: config.LayoutLine(im.Layout, im.LayoutOverride), xdf: true,
+			})
 		}
 	}
 
@@ -338,11 +349,11 @@ func (r *Report) Text() string {
 				tail = fmt.Sprintf("%-4s  ", ln.tier) + tail
 			}
 			if ln.frac.Total == 0 {
-				fmt.Fprintf(&b, "%-*s  %*s  %s\n",
-					nameW, ln.label, countW+2+6, "-", tail)
+				fmt.Fprintf(&b, "%-*s  %*s  %s  %s\n",
+					nameW, ln.label, countW+2+6, "-", tail, ln.layout)
 			} else {
-				fmt.Fprintf(&b, "%-*s  %*s  %6s  %s\n",
-					nameW, ln.label, countW, counts[i], ln.frac.percent(), tail)
+				fmt.Fprintf(&b, "%-*s  %*s  %6s  %s  %s\n",
+					nameW, ln.label, countW, counts[i], ln.frac.percent(), tail, ln.layout)
 			}
 		case ln.tuner:
 			fmt.Fprintf(&b, "%-*s  %*s  %6s  %-4s  %*s  %6s  %*s",
@@ -355,11 +366,11 @@ func (r *Report) Text() string {
 				}
 				fmt.Fprintf(&b, "  %*s  %6s", blockW, blocks[i], blockPct)
 			}
-			b.WriteByte('\n')
+			fmt.Fprintf(&b, "  %s\n", ln.layout)
 		case ln.xdf:
-			fmt.Fprintf(&b, "%-*s  %*s  %6s  %*s  %6s\n",
+			fmt.Fprintf(&b, "%-*s  %*s  %6s  %*s  %6s  %s\n",
 				nameW, ln.label, countW, counts[i], ln.frac.percent(),
-				axisW, axes[i], ln.axis.percent())
+				axisW, axes[i], ln.axis.percent(), ln.layout)
 		default:
 			fmt.Fprintf(&b, "%-*s  %*s  %6s\n", nameW, ln.label, countW, counts[i], ln.frac.percent())
 		}
@@ -587,7 +598,7 @@ type mapKey struct {
 	addr uint32
 }
 
-type imageGen func(name string, img []byte) ([]record.Item, []record.Map, error)
+type imageGen func(name string, img []byte) ([]record.Item, []record.Map, string, bool, error)
 
 // Run generates each image and scores it.
 // The images are the corpus names in images.yaml. The measurement score is
@@ -604,15 +615,15 @@ func Run(dir string, c *ecucorpus.Corpus) (*Report, error) {
 	return run(dir, images, c.Def, generateImage)
 }
 
-func generateImage(name string, img []byte) ([]record.Item, []record.Map, error) {
+func generateImage(name string, img []byte) ([]record.Item, []record.Map, string, bool, error) {
 	res, err := generate.Generate(generate.Options{
 		Image: img, ImageName: name, Scale: "off",
 	})
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, "", false, err
 	}
 	m, _ := xdf.Model(res.Maps, img, name, res.MHz)
-	return res.File.Items, modelMaps(*m), nil
+	return res.File.Items, modelMaps(*m), res.Layout, res.LayoutOverride, nil
 }
 
 // defOf returns the path of an image's definition, by stem, or "" for none.
@@ -652,7 +663,6 @@ func run(dir string, images []string, defOf func(string) string, gen imageGen) (
 	if err != nil {
 		return nil, err
 	}
-	block := blockOf(blocks)
 	rankOf := map[string]int{}
 	rep := &Report{}
 	type kept struct {
@@ -670,19 +680,19 @@ func run(dir string, images []string, defOf func(string) string, gen imageGen) (
 		}
 		base := filepath.Base(path)
 		stem := strings.TrimSuffix(base, ".bin")
-		if r, ok := layout[LayoutID(img)]; ok {
-			rankOf[base] = r
-		}
-		items, maps, err := gen(base, img)
+		items, maps, blk, override, err := gen(base, img)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", base, err)
 		}
+		if r, ok := layout[blk]; ok {
+			rankOf[base] = r
+		}
 		names := itemNames(items)
 		located := ramAddrs(items)
-		skip := mem.absentHW(mem.geom[block[LayoutID(img)]])
+		skip := mem.absentHW(mem.geom[blk])
 		row := Image{
 			Name: base, Corpus: cover(cat, [][]string{without(names, measSet)}),
-			Ram: ramGrade(mem, located, skip),
+			Ram: ramGrade(mem, located, skip), Layout: blk, LayoutOverride: override,
 		}
 		if len(mem.all.names) > 0 {
 			row.Fraction = stageSlots(mem.all, located, skip)
@@ -698,7 +708,6 @@ func run(dir string, images []string, defOf func(string) string, gen imageGen) (
 			oracle = xrows
 		}
 		if len(tuner) > 0 {
-			blk := block[LayoutID(img)]
 			want := lists.forBlock(blk)
 			dims := publishedDims(maps, axes)
 			scored := tunerMaps(want, dims, maps, oracle, img)
@@ -707,6 +716,9 @@ func run(dir string, images []string, defOf func(string) string, gen imageGen) (
 			}
 			gone := absent[blk]
 			tier := nameGrade(ntier, lists.byBlock[blk], lists.any, tierHit(scored, dims, gone, img))
+			if blk == "" {
+				tier = "-"
+			}
 			rep.Tuner = append(rep.Tuner, Image{
 				Name: base, Fraction: countScored(tuner, scored),
 				Block:      countScored(lists.byBlock[blk], scored),
@@ -716,13 +728,14 @@ func run(dir string, images []string, defOf func(string) string, gen imageGen) (
 				Axis:       scoreAxes(scored, dims),
 				Open:       openNames(tuner, ntier, scored, gone, lists.any, dims, img),
 				BlockOpen:  openNames(lists.byBlock[blk], nil, scored, gone, lists.any, dims, img),
+				Layout:     blk, LayoutOverride: override,
 			})
 			held = append(held, kept{base: base, stem: stem, img: img, maps: maps, oracle: oracle, dims: dims})
 		}
 		if kind != "" {
 			h, n := matchMaps(locatedMaps(maps), xmaps)
 			ah, an := matchAxes(locatedAxes(maps), xaxes)
-			im := Image{Name: base, Fraction: Fraction{h, n}, Axis: Fraction{ah, an}}
+			im := Image{Name: base, Fraction: Fraction{h, n}, Axis: Fraction{ah, an}, Layout: blk, LayoutOverride: override}
 			if kind == damosXDF {
 				rep.XDF = append(rep.XDF, im)
 			} else {
@@ -970,7 +983,7 @@ func loadNames(dir string, blocks map[string][]string) (nameLists, error) {
 			return nameLists{}, fmt.Errorf("%s: only %s.yaml has tiers", base, tunerList)
 		}
 		if _, ok := blocks[block]; !ok {
-			return nameLists{}, fmt.Errorf("%s: block %q is not in layouts.yaml", base, block)
+			return nameLists{}, fmt.Errorf("%s: block %q is not a layout block", base, block)
 		}
 		for _, n := range list {
 			if _, ok := out.dims[n.name]; ok {
@@ -1090,23 +1103,12 @@ func familiesOf(sets []config.Set, tier map[string]string, dims map[string]int) 
 // tierOrder is the priority order of a tiers map, highest first.
 var tierOrder = []string{"S", "A", "B", "C", "D"}
 
-// EPK is the calibration string in the image, empty when it has none.
-func EPK(img []byte) string {
-	return config.EPK(img)
-}
-
-// LayoutID is the id layouts.yaml lists an image by: the Bosch software
-// number, the EPK string, or the tag-0x60 table when the image has neither.
-func LayoutID(img []byte) string {
-	return config.LayoutID(img)
-}
-
-// loadBlocks reads config/layouts.yaml, the layout ids of each code layout block.
+// loadBlocks reads the layout block catalog from mapsig-shards.yaml.
 func loadBlocks() (map[string][]string, error) {
-	return config.LoadLayouts()
+	return config.LoadLayoutBlocks()
 }
 
-// loadLayoutOrder maps each layout id to its block's index in
+// loadLayoutOrder maps each block to its index in
 // config/layouts-priority.yaml, highest first.
 func loadLayoutOrder(blocks map[string][]string) (map[string]int, error) {
 	if blocks == nil {
@@ -1120,22 +1122,7 @@ func loadLayoutOrder(blocks map[string][]string) (map[string]int, error) {
 	for i, block := range order {
 		place[block] = i
 	}
-	out := map[string]int{}
-	for id, block := range blockOf(blocks) {
-		out[id] = place[block]
-	}
-	return out, nil
-}
-
-// blockOf maps each layout id to its block.
-func blockOf(blocks map[string][]string) map[string]string {
-	out := map[string]string{}
-	for block, ids := range blocks {
-		for _, id := range ids {
-			out[id] = block
-		}
-	}
-	return out
+	return place, nil
 }
 
 // loadAbsent reads names/absent.yaml: the listed names each layout block
@@ -1176,7 +1163,7 @@ func loadAbsent(dir string, blocks map[string][]string, names map[string]int, ge
 				continue
 			}
 			if _, ok := blocks[block]; !ok {
-				return fmt.Errorf("%s: %s is not a block in layouts.yaml", where, block)
+				return fmt.Errorf("%s: %s is not a layout block", where, block)
 			}
 			for _, n := range list {
 				if err := add(block, n); err != nil {

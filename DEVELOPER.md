@@ -68,9 +68,10 @@ The measurement mark is every stage name and every benchmark name in `testdata/p
 The generator is a masked byte search plus a few opcodes (selector, case bounds, `EXTP`), not a disassembler.
 
 - A RAM address located by bytes is a row in `config/signatures.yaml`.
-- A flash body is a row in `config/mapsigs.d/` (`common.yaml` plus the shards `SelectMapSigsImage` picks: a listed layout id, a needle guess, or every shard).
-- A listed id keeps that block. An unlisted id is guessed from needle hits.
-- One matching block sets that block. Several blocks that share one shard set load that set and leave the block empty. Two shard sets, or none, load every shard.
+- A flash body is a row in `config/mapsigs.d/` (`common.yaml` plus the shards `SelectMapSigsImage` picks: a needle guess, a `layouts.yaml` override, or every shard).
+- Guess runs first. A listed id is used only when detection fails.
+- One matching block sets that block. A 24E / 24G / 24KS shard guess is refined from located `NMAXF` and `SNM16OPUW`. Two shard sets, or none, load every shard.
+- Generate prints the detected layout, or a warning when it was not detected.
 - Neither name, pattern, nor offset is a literal in Go. A row should match a code layout, not one image; check it across the corpus.
 
 Out of scope as inputs: `.kp`, OLS, DAMOS, WinOLS, ecuxplot, `mapdump`. Do not copy NefMoto `Communication/`.

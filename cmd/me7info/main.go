@@ -356,6 +356,7 @@ func cmdConvert(formats []string, args []string, list bool) error {
 	if res.File.Connect == "" {
 		fmt.Fprintln(os.Stderr, "Connect was not set; add the slow-init needle named in config/units.yaml")
 	}
+	fmt.Fprintln(os.Stderr, config.LayoutLine(res.Layout, res.LayoutOverride))
 	var cats *model.CategoryTable
 	for _, f := range formats {
 		if err := writeFormat(f, *c.out, imgPath, img, res, &cats); err != nil {
@@ -496,12 +497,13 @@ func cmdProbe(args []string) error {
 			fmt.Println(ln)
 		}
 	}
-	if !*maps {
-		return nil
-	}
 	res, err := d.Generate(imgPath, img, 0, "auto", "")
 	if err != nil {
 		return err
+	}
+	fmt.Println(config.LayoutLine(res.Layout, res.LayoutOverride))
+	if !*maps {
+		return nil
 	}
 	named, grids, curves, scalars := generate.NamedMapCounts(res.Maps)
 	cats, err := config.LoadCategories("")

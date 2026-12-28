@@ -1,4 +1,4 @@
-# Names a code layout block (layouts.yaml) does not have.
+# Names a code layout block does not have.
 # A DAMOS export that omits the name is evidence.
 # Without one, the comment says why the name is listed.
 # The entry stays until a DAMOS export settles it.

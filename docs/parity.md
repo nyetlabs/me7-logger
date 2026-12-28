@@ -17,6 +17,8 @@ The measurement mark is every stage name and every benchmark name, once each. Co
 
 Each maps, axis, and measurement score is hits/total and a percent. Map columns grade the published model (`xdf.Model`), the shape the json, XDF, and corpus definitions get.
 
+Each image row prints the detected layout, `layout: BLOCK (override)` when the override list named it, or `warning: layout not detected`.
+
 Confidence is the lowest map of at least 16 cells, or `-` when no peer was compared. No arguments: every image.
 
 `me7parity report NAME` limits the report, lists misses under open and block, lists scored maps under 95% under confidence, and lists xdfkit lint findings (rule, id, message).
@@ -77,6 +79,7 @@ A finding is not applied.
 ### Under a name
 
 - `open` and `block` are the names that did not hit.
+- A complete grade needs a detected layout block, or an override when detection fails.
 - `absent` is listed for this layout block and counts toward the grade.
 - `scale` means the table was located and a cell or image axis lacks an expected scale.
 - `met by <form>` means that family slot is already filled.
@@ -179,7 +182,7 @@ Both `KFPED_0_A` and `KFPED_1_A` cover a handmade `KFPED` (same for `KFPEDR`). O
 `me7parity onboard` lists corpus images not yet in `images.yaml`. Columns: name, family, score, add.
 
 - Score: how many stage and benchmark names sit at one address. `add` is `yes` when `--submit` would write. A score does not leave the name out. An unreadable bin stays off the list.
-- `--submit` adds the name to `images.yaml`. It does not run ME7Info, copy a golden, or write a `layouts.yaml` id. A new layout id can be listed in that file. Generate still guesses the mapsig shards from needle hits when the id is unlisted. `make test` does not require a block or guess profile for that stem.
+- `--submit` adds the name to `images.yaml`. It does not run ME7Info, copy a golden, or write a `layouts.yaml` id. Generate guesses the layout from needle hits. A `layouts.yaml` id is only for an image that fails detection. `make test` requires a detected or override block for that stem.
 - Flash path: `<corpus>/images/<part>/NAME.bin` (`<part>` is the part number with a trailing letter index removed); stem must be a `corpus.tsv` row. Filesystem paths are rejected. `--corpus` is `XDFKIT_CORPUS`, else `./ecu-corpus`.
 - A measurement miss on a new image can be hunted by running [ME7Info.exe](https://github.com/nyetwurk/ME7L) by hand and reading the decompiled finders in `../me7info/src/unused/`. That output is not a score.
 - Family: romsys name (`ME7.2`, `ME7.4.4`, `ME7.8`) or Bosch ident family (`ME7.1`, `ME7.5`); `-` when neither is present.
