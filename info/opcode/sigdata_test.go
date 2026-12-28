@@ -255,6 +255,9 @@ mapsigs:
 	if have["BASE"] != 0x800010 || have["NEXT"] != 0x800012 {
 		t.Fatalf("%+v", got)
 	}
+	if got[0].Site != 0x800000 || got[0].SiteN == 0 {
+		t.Fatalf("site %+v", got[0])
+	}
 	img[16] = 0xD7
 	copy(img[16:], []byte{0xD7, 0x40, 0x00, 0x02, 0x00, 0x00, 0x10, 0x00})
 	if MapAddrs(img, StandardDPP, doc.Maps) != nil {
@@ -640,5 +643,33 @@ mapsigs:
 	got = MapAddrs(img, StandardDPP, doc.Maps)
 	if len(got) != 1 || got[0].Addr != 0x800010 {
 		t.Fatalf("window %+v", got)
+	}
+}
+
+func TestApplySigsMapWindow(t *testing.T) {
+	sigDoc, err := ParseSigs([]byte("signatures:\n- {name: nmot, size: 1, in: KFLF, pattern: C2FE88F2, at: 2}\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	img := make([]byte, 0x4200)
+	// DB00, KFLF hit, C2 FE nmot, DB00, then the same load outside the window.
+	copy(img[0x4000:], []byte{
+		0xDB, 0x00,
+		0xE6, 0xFC, 0x81, 0x0B,
+		0xC2, 0xFE, 0x88, 0xF2,
+		0xDB, 0x00,
+		0xC2, 0xFE, 0x88, 0xF2,
+	})
+	maps := []MapHit{{Name: "KFLF", Site: 0x804002, SiteN: 4}}
+	if ApplySigs(img, StandardDPP, nil, sigDoc) != nil {
+		t.Fatal("a map window row ran before the map was located")
+	}
+	got := ApplySigsMaps(img, StandardDPP, nil, sigDoc, maps)
+	if len(got) != 1 || got[0].Name != "nmot" || got[0].Addr != 0xF288 {
+		t.Fatalf("%v", got)
+	}
+	got = ApplySigsMaps(img, StandardDPP, map[string]uint32{"nmot": 0xF81A}, sigDoc, maps)
+	if len(got) != 0 {
+		t.Fatalf("overwrote nmot %v", got)
 	}
 }

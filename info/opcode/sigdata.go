@@ -19,12 +19,14 @@ type Sig struct {
 	Open    string
 	First   bool
 	After   string
-	In      string
-	Absent  string
-	Single  bool
-	At      int
-	Also    []SigAt
-	Steps   []SigStep
+	// In is a RAM name from an earlier open row, or a map name after maps
+	// are located. The search stays in that DB00 window.
+	In     string
+	Absent string
+	Single bool
+	At     int
+	Also   []SigAt
+	Steps  []SigStep
 }
 
 // SigStep is one search in a chain. Skip is how many bytes past the previous
@@ -501,6 +503,17 @@ type sigHit struct {
 // A name already present is left as it is. A row whose embedded name is
 // missing is skipped.
 func ApplySigs(img []byte, dpp [4]uint16, known map[string]uint32, doc SigDoc) []Named {
+	return applySigs(img, dpp, known, doc, nil)
+}
+
+// ApplySigsMaps runs the signature rows after maps are located. A row may
+// use after or in with a map name whose pattern hit is in maps. known is
+// not overwritten.
+func ApplySigsMaps(img []byte, dpp [4]uint16, known map[string]uint32, doc SigDoc, maps []MapHit) []Named {
+	return applySigs(img, dpp, known, doc, maps)
+}
+
+func applySigs(img []byte, dpp [4]uint16, known map[string]uint32, doc SigDoc, maps []MapHit) []Named {
 	rows := doc.Rows
 	if len(img) < 0x4020 || len(rows) == 0 {
 		return nil
@@ -523,6 +536,7 @@ func ApplySigs(img []byte, dpp [4]uint16, known map[string]uint32, doc SigDoc) [
 	}
 	hits := map[string]sigHit{}
 	wins := map[string][2]uint32{}
+	seedMapSites(img, end, maps, hits, wins)
 	var out []Named
 	add := func(name string, addr uint32, size int) {
 		if _, ok := have[name]; ok || !signAddr(addr) {
@@ -563,13 +577,8 @@ func ApplySigs(img []byte, dpp [4]uint16, known map[string]uint32, doc SigDoc) [
 			if h == 0 {
 				continue
 			}
-			db := findLast(img, from, h, "DB00")
-			if db == 0 {
-				continue
-			}
-			lo = db + 2
-			hi = findPat(img, lo, end, "DB00", false)
-			if hi == 0 {
+			lo, hi, ok = dbWin(img, from, h, end)
+			if !ok {
 				continue
 			}
 			wins[row.Name] = [2]uint32{lo, hi}
@@ -589,6 +598,36 @@ func ApplySigs(img []byte, dpp [4]uint16, known map[string]uint32, doc SigDoc) [
 		}
 	}
 	return out
+}
+
+// seedMapSites records each located map's pattern hit so a later signature
+// row can use after or in with that map name. The DB00 window around the
+// hit is the in range. A map with no pattern site is skipped.
+func seedMapSites(img []byte, end uint32, maps []MapHit, hits map[string]sigHit, wins map[string][2]uint32) {
+	const from = 0x804000
+	for _, m := range maps {
+		if m.Site == 0 || m.Name == "" {
+			continue
+		}
+		if _, ok := hits[m.Name]; ok {
+			continue
+		}
+		hits[m.Name] = sigHit{at: m.Site, n: m.SiteN}
+		if lo, hi, ok := dbWin(img, from, m.Site, end); ok {
+			wins[m.Name] = [2]uint32{lo, hi}
+		}
+	}
+}
+
+// dbWin is the DB00 window around at: just after the previous DB00, up to the next.
+func dbWin(img []byte, from, at, end uint32) (lo, hi uint32, ok bool) {
+	db := findLast(img, from, at, "DB00")
+	if db == 0 {
+		return 0, 0, false
+	}
+	lo = db + 2
+	hi = findPat(img, lo, end, "DB00", false)
+	return lo, hi, hi != 0
 }
 
 func storeSig(img []byte, dpp [4]uint16, h uint32, n int, row Sig, add func(string, uint32, int), hits map[string]sigHit) {

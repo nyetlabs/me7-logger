@@ -305,7 +305,9 @@ func Generate(opt Options) (*Result, error) {
 	keep(opcode.ApplySigs(opt.Image, dpp, known, sigs))
 	locatedMaps := interp.Locate(opt.Image, ns, dpp, calls)
 	var axisConflicts []string
-	res.Maps, axisConflicts = mergeMaps(opt.Image, dpp, locatedMaps, opcode.MapHits(opt.Image, dpp, sigs, known))
+	mapHits := opcode.MapHits(opt.Image, dpp, sigs, known)
+	res.Maps, axisConflicts = mergeMaps(opt.Image, dpp, locatedMaps, mapHits)
+	keep(opcode.ApplySigsMaps(opt.Image, dpp, known, sigs, mapHits))
 	res.Maps, axisConflicts = applyCallTables(opt.Image, res.Maps, calls, opcode.TableAddrs(opt.Image, sigs.Maps), axisConflicts)
 	res.Conflicts = axisConflicts
 	res.Layout = config.RefineEGKS(res.Layout, res.MapShards, func(name string) bool {

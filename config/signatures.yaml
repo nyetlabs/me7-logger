@@ -1,7 +1,8 @@
 # Byte patterns that locate a RAM address.
 # Rows run from top to bottom. A row can splice in a name an earlier row
 # already found, so add it below that name. A flash body is a row in
-# mapsigs.d/.
+# mapsigs.d/. After maps are located, the same rows run again. after and in
+# may then name a map: the range is that map's pattern hit.
 #
 # calls
 #   Bootrom call-table words. The outer key is the slot. The inner keys are
@@ -20,8 +21,9 @@
 # open      Find this copy first. The DB00 window around it limits pattern.
 #           The copy has to occur once unless first is set.
 # first     With open, keep the first copy when several exist.
-# in        Search the window an earlier open row saved.
+# in        Search the window an earlier open row saved, or a located map.
 # after     Start just after that row's hit and stop at the next DB00.
+#           After maps are located, the name may be a map.
 # absent    Skip this row when this pattern is already in the range.
 # single    Keep the row only when the pattern occurs once.
 # steps     Several searches in a chain. skip is bytes past the previous hit.
@@ -248,4 +250,11 @@ signatures:
 # 07K906032B pedal curve. The F2 FD word is the axis. Same call loads wped_w on 4D1907558-0004.
 - {name: wped_w, size: 2, from: '0x820000', pattern: DB00889088808860E6FCXXXXF2FDXXXXDA00E027, single: true, at: 14}
 # 07K906032B. Word prep of the KFZW load column. Same call loads rl_w on 4D1907558-0004.
-- {name: rl_w, size: 2, from: '0x820000', pattern: F2FDDAF3F2FE7EC0DA00CE28F6F47EC0, single: true, at: 2}
+# The hit is 0x8069F8, below 0x820000. The pattern occurs once on that image
+# and on no other parity image.
+- {name: rl_w, size: 2, from: '0x804000', pattern: F2FDDAF3F2FE7EC0DA00CE28F6F47EC0, single: true, at: 2}
+# 07K906032B. KFLF lookup FUN_87f34a loads nmot then rl, as 4D1907558-0004
+# FUN_87b1ba does. The same C2 FE / C2 FF pair occurs in other windows, so
+# these rows stay inside the KFLF hit.
+- {name: nmot, size: 1, in: KFLF, pattern: C2FE88F2, single: true, at: 2}
+- {name: rl, size: 1, in: KFLF, pattern: C2FFD3F3, single: true, at: 2}

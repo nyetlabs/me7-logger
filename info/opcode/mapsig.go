@@ -51,6 +51,11 @@ type MapHit struct {
 	// Pattern is the row that stored the name: its pattern, or an anchor
 	// row's anchor and add.
 	Pattern string
+	// Site is the CPU address of the pattern hit that stored the name.
+	// SiteN is that pattern's byte length. Zero means this hit has no
+	// pattern site, as with an anchor row.
+	Site  uint32
+	SiteN int
 }
 
 // MapAddrs runs the mapsig rows. A pattern with no window is kept only when
@@ -236,6 +241,9 @@ func mapHits(img []byte, dpp [4]uint16, rows []MapSig, known map[string]uint32, 
 		}
 		if row.YTable != "" {
 			out[idx].YTab = tabs[row.YTable]
+		}
+		if s, ok := site[name]; ok {
+			out[idx].Site, out[idx].SiteN = s.at, int(s.n)
 		}
 	}
 	return slices.DeleteFunc(out, func(h MapHit) bool { return helperName(h.Name) })

@@ -70,7 +70,7 @@ flowchart TD
 - Measurements are found by masked byte patterns ("needles") and a few decoded instructions, not by disassembling the whole image.
 - Each Bosch map name and the bytes that locate it are a row in `config/mapsigs.d/` (a needle guess, a `layouts.yaml` override, or every shard; first hit wins).
 - Guess runs first. A listed id is used only when detection fails. Generate prints the detected layout, or a warning when it was not detected.
-- A RAM address other rows splice is a row in `config/signatures.yaml`.
+- A RAM address other rows splice is a row in `config/signatures.yaml`. After maps are located, those rows run again. `after` and `in` may name a located map.
 - `me7info ecu` writes `image.ecu`. `me7info xdf` writes `image.xdf`: the maps named in `config/categories.json`, filed under its categories, plus the maps at their axis addresses.
 - `me7info full` writes `image-full.xdf`, every located map, with the rest under `Other`. Each command writes one file. `-F ecu,xdf` writes each named format from one scan. Defaults are the working directory.
 - `me7info labels` writes `image.tsv`, the `addr`, `name`, `size`, `comment` TSV for ME7 Ghidra label import: needle function entries (0x800000 plus the file offset), the `.ecu` RAM items, and each named map body and axis.
