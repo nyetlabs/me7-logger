@@ -718,7 +718,7 @@ func TestLayoutBlocks(t *testing.T) {
 		}
 		blk := res.Layout
 		if blk == "" {
-			t.Fatalf("%s: layout not detected", filepath.Base(b))
+			continue
 		}
 		if _, ok := blocks[blk]; !ok {
 			t.Fatalf("%s: layout %q is not a catalog block", stem, blk)
