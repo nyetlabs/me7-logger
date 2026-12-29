@@ -40,10 +40,20 @@ mapsigs:
 - {name: ap_nllm, pattern: 06182C405B83AB06, table: true}
 - {name: ap_nllm, pattern: 182C405B83AB06, table: true, add: -1}
 - {name: NLLM, pattern: [E6FC6518E6FD0602F2FE888EDA82, E6FCC117E6FD0602F2FE828EDA82], at: 2, frame: true, cols: 6, xtable: ap_nllm}
-# C: fcm_cla; P 534C / Q 414C / S FF4C.
+# fcm_cla; P 534C / Q 414C / S FF4C.
 - {name: fcm_cla, open: '{fcmEnd:F3F8}47F81400FDXX', pattern: F4A4XX4CEA20, count: 46F4XXXXXDXX}
-# C: fcm_dtc body. Common D740…3D05E6FX / 3D09E6FX miss; the path0/path1 marker is unique on Q/S.
-- {name: fcm_dtc, pattern: 17151715171517151411141114111411, table: true}
+# fcm_dtc: path 0 (S DAMOS CDCAAA) is read as [R4 + table].
+- {name: fcm_dtc, pattern: 9AF40780C0E45C34D454XXXX4059EA20, at: 10}
+# B: EVAP/SAI classes, codes from the S DAMOS.
+- {name: CLALDP, anchor: fcm_cla, index: fcm_dtc, code: '1475'}
+- {name: CLALDPE, anchor: fcm_cla, index: fcm_dtc, code: '1471'}
+- {name: CLASLPE, anchor: fcm_cla, index: fcm_dtc, code: '1434'}
+- {name: CLASLS, anchor: fcm_cla, index: fcm_dtc, code: '0411'}
+- {name: CLASLV, anchor: fcm_cla, index: fcm_dtc, code: '1424'}
+- {name: CLASLVE, anchor: fcm_cla, index: fcm_dtc, code: '1422'}
+- {name: CLATANKL, anchor: fcm_cla, index: fcm_dtc, code: '1250'}
+- {name: CLATES, anchor: fcm_cla, index: fcm_dtc, code: '0441'}
+- {name: CLATEVE, anchor: fcm_cla, index: fcm_dtc, code: '1410'}
 # pu curve compared with nmot between two jumps to one exit.
 - {name: NLDIAPU, pattern: EAB0XXXXE6FCXXXXE6FD0602C2FEXXXXDA82XXXXC2F5XXF84054EAF0, at: 6, frame: true, add: 3, cols: 2}
 # F21 / 21e (06A906032S DAMOS). LAMFAW 7.10 reads only KFLAMKRL after FLAMKRN.
@@ -57,3 +67,9 @@ mapsigs:
 - {name: NLLM, pattern: 0D14E6FCXXXXE6FD0602F2FEXXXXDA82XXXXF7F8XXXXE6FCXXXXE6FD0602F2FEXXXXDA82XXXXF7F8XXXXE6FC, at: 4, frame: true, xat: 12, rows: 1, cols: 6}
 # ASE curve compared with rl. Only F22 has the RLSALULL arm in front.
 - {name: RLSALUN, pattern: E6FCXXXXF2FDXXXXF6F3XXXXDA00XXXXF2F3XXXX43F8XXF9FD02, xat: 6, cols: 8}
+# B (06A906032S DAMOS). CDHSV is the 0x40 check before CDHSH; CDTANKL opens that run.
+- {name: CDHSV, pattern: C2F4XXXX68412D05E6F4400074F4XXXX0D04E6F4BFFF64F4XXXXD7400602C2F4XXXX68412D05E6F4800074F4XXXX0D04E6F47FFF64F4XXXXD7400602C2F4XXXX68412D05E6F4000174F4XXXX0D04E6F4FFFE64F4XXXXD7400602C2F4XXXX68412D04E014}
+- {name: CDTANKL, pattern: D7500602F4A4XXXXCC00C0A468412D04E02474F4XXXX0D04E6F4FDFF64F4XXXXD7400602C2F4XXXX, at: 38}
+- {name: TLDIAPN, pattern: E6FCXXXXE6FD0602F2FEXXXXDA82XXXXF1C8C2F4XXXX66F40800, frame: true, xat: 10}
+- {name: KFMSNWDK, pattern: E6FCXXXXF2FDXXXXF2FEXXF8DA00DE73F6F4XXBCF2F5, add: 48, rows: 16, cols: 6, xbits: 16, ybits: 16}
+- {name: KFWDKMSN, pattern: E6FCXXXXF2FDXXXXF2FEXXF8DA00DE73F09442F9XXXXED04, add: 48, rows: 16, cols: 6, xbits: 16, ybits: 16}

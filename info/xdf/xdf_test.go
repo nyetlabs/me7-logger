@@ -33,9 +33,11 @@ func roundTrip(t *testing.T, m *model.Model) (*model.Model, string) {
 }
 
 func TestESKONFDisplay(t *testing.T) {
-	m, _ := Model([]record.Map{{Name: "ESKONF", Addr: opcode.FlashBase + 0x100, Bits: 8, Rows: 1, Cols: 7}}, make([]byte, 0x200), "t", 0)
-	if len(m.Objects) != 1 || m.Objects[0].View.Radix != 2 {
-		t.Fatalf("radix %+v", m.Objects[0].View)
+	img := make([]byte, 0x200)
+	copy(img[0xFA:], []byte{2, 2, 1, 2, 3, 4})
+	m, _ := Model([]record.Map{{Name: "ESKONF", Addr: opcode.FlashBase + 0x100, Bits: 8, Rows: 7, Cols: 1}}, img, "t", 0)
+	if len(m.Objects) != 1 || m.Objects[0].View.Radix != 2 || m.Objects[0].Rows != 7 || m.Objects[0].Cols != 1 {
+		t.Fatalf("eskonf %+v", m.Objects[0])
 	}
 	raw, err := json.Marshal(m.Objects[0])
 	if err != nil {

@@ -9,11 +9,11 @@ mapsigs:
 - {name: fcm_cla, open: '{fcmEnd:F3F8}47F81400FDXX', pattern: F4A4XXXX, count: 46F4XXXXXDXX}
 - {name: fcm_dtc, open: D740XX02F3FXXXXX49X13D09E6FX, first: true, pattern: D740XX02F3FXXXXX49X13D09E6FXXXXXE6FXXXXX, at: 14, frame: true}
 - {name: fcm_dtc, open: D7400602F3FXXXXX49X13D05E6FX, first: true, pattern: D7400602F3FXXXXX49X13D05E6FXXXXX, at: 14}
-- {name: CLAHSH, anchor: fcm_cla, index: fcm_dtc, code: '1114', absent: F4A4FF4CEA209876}
+- {name: CLAHSH, anchor: fcm_cla, index: fcm_dtc, code: '1114'}
 - {name: CLAHSH2, anchor: fcm_cla, index: fcm_dtc, code: '1140'}
-- {name: CLAHSHE, anchor: fcm_cla, index: fcm_dtc, code: '1105', absent: F4A4FF4CEA209876}
-- {name: CLAHSHE2, anchor: fcm_cla, index: fcm_dtc, code: '1110', absent: F4A4FF4CEA209876}
-- {name: CLALSH, anchor: fcm_cla, index: fcm_dtc, code: '0137', absent: F4A4FF4CEA209876}
+- {name: CLAHSHE, anchor: fcm_cla, index: fcm_dtc, code: '1105'}
+- {name: CLAHSHE2, anchor: fcm_cla, index: fcm_dtc, code: '1110'}
+- {name: CLALSH, anchor: fcm_cla, index: fcm_dtc, code: '0137'}
 - {name: CLALSH2, anchor: fcm_cla, index: fcm_dtc, code: '0156'}
 - {name: CLAATR, anchor: fcm_cla, index: fcm_dtc, code: '1456'}
 - {name: CLAATR2, anchor: fcm_cla, index: fcm_dtc, code: '1460'}
@@ -238,9 +238,9 @@ mapsigs:
 # 4B0906018-0004. The residual-gas calls pass the body. KFURL is the first map, KFPRG the second.
 - {name: KFURL, pattern: E6F4AE32E6F5060288508840E6F49A32E6F5060288508840D7400602C2FC8E32E6FD9032E6FE0602D7400602C2FF8F32DA82AC87, at: 2, frame: true, rows: 10, cols: 10, xbits: 16, ybits: 8}
 - {name: KFPRG, pattern: E6F4C631E6F5060288508840E6F4B231E6F5060288508840D7400602C2FCA631E6FDA831E6FE0602D7400602C2FFA731DA82AC87, at: 2, frame: true, rows: 10, cols: 10, xbits: 16, ybits: 8}
-# 25C uses the bank FKKVS_0_A/_1_A call. KFWDKMSN+408 is not that map.
+# 25C uses the bank FKKVS_0_A/_1_A call. KFWDKMSN+408 is not that map, nor on the x22 KFWDKMSN call.
 - {name: FKKVS, pattern: C2FFXXXXDA80XXXX06F00C00F6F4XXXXF2F4, add: 49, rows: 16, cols: 16, xbits: 16, absent: E6F5XXXXC2F2DFF95C22005298A5A8B506FA3200}
-- {name: FKKVS, anchor: KFWDKMSN, add: 408, rows: 16, cols: 16, xbits: 16, absent: E6F5XXXXC2F2DFF95C22005298A5A8B506FA3200}
+- {name: FKKVS, anchor: KFWDKMSN, add: 408, rows: 16, cols: 16, xbits: 16, absent: 'E6F5XXXXC2F2DFF95C22005298A5A8B506FA3200|E6FCXX1XF2FDXXXXF2FEXXF8DA00DE73F09442F9XXXXED04'}
 - {name: KFVPLGU, pattern: DB00F2F4XXXX8840F2F5XXXX8850E6FCXXXXE6FDXXXXE6FEXXXXE6FFXXXXDA82XXXX08048840F2F4, at: 16, frame: true, rows: 16, cols: 8, ybits: 16, xat: 4, yat: 10}
 - {name: KFVPLGU, pattern: C2FFXXXXDA823C6806F00C00D740E100F6F4BC0C, add: 63}
 # 4Z7 T calls these through a segment 0 entry that is not in the flash

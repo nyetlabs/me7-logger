@@ -334,6 +334,24 @@ mapsigs:
 	}
 }
 
+func TestMapSigCodeBeforeTables(t *testing.T) {
+	doc, err := ParseSigs([]byte(`
+mapsigs:
+- {name: CLS, anchor: base, index: tab, code: '1234'}
+- {name: base, from: "0x800000", open: "AABB", pattern: "AABBXXXX0002", far: true, count: "46F4XXXX"}
+- {name: tab, pattern: "CCDDXXXX0002", far: true}
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	img := make([]byte, 0x100)
+	copy(img[4:], []byte{0xDB, 0x00, 0xAA, 0xBB, 0x40, 0x00, 0x00, 0x02, 0x46, 0xF4, 0x02, 0x00, 0xDB, 0x00, 0xCC, 0xDD, 0x80, 0x00, 0x00, 0x02})
+	img[0x90], img[0x91] = 0x34, 0x12
+	if got := MapAddrs(img, StandardDPP, doc.Maps); len(got) != 1 || got[0].Name != "CLS" || got[0].Addr != 0x800042 {
+		t.Fatalf("%+v", got)
+	}
+}
+
 func TestMapSigRamWord(t *testing.T) {
 	body := []byte(`
 mapsigs:

@@ -136,27 +136,6 @@ func mapHits(img []byte, dpp [4]uint16, rows []MapSig, known map[string]uint32, 
 	}
 	end := FlashBase + uint32(len(img))
 	for _, row := range rows {
-		if row.Code != 0 {
-			if skipAbsent(img, end, row, embed, slot) {
-				continue
-			}
-			base, ok := have[row.Anchor]
-			if !ok {
-				continue
-			}
-			var tabAddr uint32
-			if idx, tok := have[row.Index]; tok {
-				tabAddr = out[idx].Addr
-			} else if a, ok := tabs[row.Index]; ok {
-				tabAddr = a
-			} else {
-				continue
-			}
-			if path, ok := pathOf(img, tabAddr, paths[row.Anchor], row.Code); ok {
-				add(row.Name, out[base].Addr+uint32(path), 0, row, 0, 0)
-			}
-			continue
-		}
 		if row.Table || row.Pattern == "" {
 			continue
 		}
@@ -207,6 +186,30 @@ func mapHits(img []byte, dpp [4]uint16, rows []MapSig, known map[string]uint32, 
 			if h := findPat(img, lo, hi, row.Count, false); h != 0 {
 				paths[row.Name] = int(binary.LittleEndian.Uint16(img[h-FlashBase+2:])) + 1
 			}
+		}
+	}
+	// Code rows run after every pattern row, so a later shard can locate their tables.
+	for _, row := range rows {
+		if row.Code == 0 {
+			continue
+		}
+		if skipAbsent(img, end, row, embed, slot) {
+			continue
+		}
+		base, ok := have[row.Anchor]
+		if !ok {
+			continue
+		}
+		var tabAddr uint32
+		if idx, tok := have[row.Index]; tok {
+			tabAddr = out[idx].Addr
+		} else if a, ok := tabs[row.Index]; ok {
+			tabAddr = a
+		} else {
+			continue
+		}
+		if path, ok := pathOf(img, tabAddr, paths[row.Anchor], row.Code); ok {
+			add(row.Name, out[base].Addr+uint32(path), 0, row, 0, 0)
 		}
 	}
 	for again := true; again; {

@@ -94,9 +94,8 @@ mapsigs:
 - {name: KFTARX, pattern: 0D13F2F400A68840F2F5E28C8850E6FCXXXX, at: 16, frame: true}
 # AK-0004 / AS / BA / AQ. The 0D13 call is KFTARX body 0x829998. X header 0x81A399.
 - {name: KFTARX, pattern: 0D13F2F4XXA68840F2F5XX8X8850E6FCXXXX, at: 16, frame: true}
-# KFLDRQ2. 4-point axis count sits one byte after 9A. Page 0A02 (DQ) / 0902 (AA).
-- {name: ap_ldrq2, pattern: 9A040A142846, table: true, add: 1}
-- {name: KFLDRQ2, pattern: 68412D13F2F4XXXX8840F2F5XXXX8850E6FCXXXXE6FDXXXXE6FEXXXXE6FFXXXX, at: 18, frame: true, rows: 4, cols: 16, ytable: ap_ldrq2}
+# scanLdr: KFLDRQ2 is the call after LDRQ1ST, cleared when lde is off. The call after it is KFLDRQ0.
+- {name: KFLDRQ2, pattern: [E6FCXXXXE6FDXX02E6FEXXXXE6FF0402DAXXXXXX0804D740E100F6F4XXXX0D04D740E100F68E, E6FCXXXXE6FD0902E6FE7000E6FF0402DA8344450804F6F4XXXX0D02F68EXXXX9A], frame: true, xat: -10, yat: -4}
 # Same 9850 call. Frame is 44 bytes before KFPBRK; KFPRG 524, KFURL 680, KFMSNWDK 856.
 - {name: KFPBRK, pattern: E6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXXDA83104098501B45F2F8XXXX, frame: true, add: 44, rows: 10, cols: 10, xbits: 16, ybits: 16}
 - {name: KFPRG, pattern: E6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXXDA83104098501B45F2F8XXXX, frame: true, add: 524, rows: 6, cols: 10, xbits: 16, ybits: 16}
@@ -312,8 +311,6 @@ mapsigs:
 - {name: KFWPLGTA, pattern: F2F4XX8D8840F2F5XX8D8850C2F22EFA5C12C2F336FA00325C23D4C39C4DD4D39E4DE6FE3801, at: 28, deref: 1, dereffar: true, cols: 12, rows: 12, xat: 2, yat: 8}
 - {name: FBSTABGM, pattern: 'E6FC4A2FE6FD0902D740E100F2FE[30/F1]0C', frame: true, add: 10, cols: 4, xbits: 16}
 # AK-0003. Separate skeleton from AK-0004/AS-0003.
-# The word after LDMXNP is a scalar compare, not the Q0 curve.
-- {name: LDRQ0DY, pattern: DA82465D42F4XXXXBD02, at: 6, cols: 1, plain: true}
 - {name: TABGBTS, pattern: 42F4XXXXFD04E11875F8688A}
 - {name: FBSTABGM, pattern: F094E6FC5A2DE6FD0902D740E100F2FE160C, at: 4, frame: true, add: 10, cols: 4, xbits: 16}
 - {name: KFFWTBR, pattern: 8870E6FC330AE6FD0602C2FEB9F9, at: 4, frame: true, add: 20, cols: 8, rows: 10}
@@ -365,7 +362,6 @@ mapsigs:
 # DC. Body pointer 0x0D0A page 0x207. DH uses C2F2 and 8820. The KFWDKMSN anchor lands before the header.
 - {name: FKKVS, pattern: 8840C2F59CF88850E6F40A0DE6F50702, at: 10, frame: true, rows: 16, cols: 16, xbits: 16}
 - {name: KFDLULS, pattern: F079E6FCXXXXE6FDXXXXC2FE9XF8, at: 4, frame: true, add: 18, cols: 8, rows: 8}
-- {name: KFNLLNST, pattern: 8E098850E6FCXXXX, at: 6, frame: true}
 - {name: KFMIZUNS, pattern: [0CD0E6FCXXXXE6FD8E00, 0CA0E6FCXXXXE6FD8E00], at: 4, xat: 12, yat: 16}
 - {name: KFMIZUFIL, pattern: 0D0BE6FCXXXXE6FD8E00F2FEF88C, at: 4, xat: 12, yat: 16}
 - {name: KFMIZUOF, pattern: [F8A7E6FCXXXXE6FD8E00, 1AA8E6FCXXXXE6FD8E00], at: 4, xat: 14}
@@ -385,6 +381,6 @@ mapsigs:
 - {name: TDLDRA, pattern: C2FEXXXXDA82E863F7F852A4, also: [{name: TDLDRA2, add: 1}]}
 - {name: TLDIAPN, pattern: E6FCXXXXE6FD0602F2FEXXXXDA837043F1C8C2F4XXXX66F40800, frame: true, xat: 10}
 - {name: NFS2M, pattern: 4A8841XXF3F8XXXXD740E100F7F8XXXXE6FCXXXXE6FD0602D740E100F2FEXXXXDA837043, at: 18, frame: true, cols: 6, xat: 32}
-# AQ/AK-0004/AS/BA NFS2M 0x1A584 and KFNLLNST 0x1A534. AK-0003 NFS2M 0x1A38A and KFNLLNST 0x1A33A.
-- {name: NFS2M, pattern: [E6FC8425E6FD0602D740E100F2FEXXXX, E6FC8A23E6FD0602D740E100F2FED809DA837043], at: 2, frame: true, cols: 6, xat: 14}
-- {name: KFNLLNST, pattern: [E6FC3425E6FD0602E6FEBB02E6FF0602, E6FC3A23E6FD0602E6FEBB02E6FF0602], frame: true, rows: 6, cols: 6, xat: -14, yat: -4}
+# nst call after the 0x20 flag test (DH and CM A2L). NFS2M is the curve 72 bytes in front when no else arm clears the flag.
+- {name: KFNLLNST, pattern: 2D03F78EXXXX0D17D740E100F2F4XXXX8840D740E100F2F5XXXX8850E6FCXXXX, at: 30, frame: true, rows: 6, cols: 6, xat: 14, yat: 24}
+- {name: NFS2M, pattern: 9AXXXXXXE7FA200075FAXXXXC2F4XXXX66F42000, at: -70, frame: true, cols: 6, xat: -58}

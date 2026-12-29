@@ -190,9 +190,7 @@ absent:
     - CLRHK # not in DH DAMOS; no 67 F8 11 00 reader
     - CLRHKA # not in DH DAMOS
     - CLRKA # not in DH DAMOS
-    - KFNLLNST # not in DH/AA defs; nllnst_entry miss
     - NFSM # not in DH/AA defs; LLR_nfsm ambiguous / no idle map
-    - NFS2M # NFSM family; not in DH/AA defs
     - NFS2M_0_A # NFSM family; not in DH/AA defs
     - NFS2M_1_A # NFSM family; not in DH/AA defs
     - RLSALULL # KLRLSALULL located; byte form not in DH DAMOS
@@ -225,6 +223,8 @@ absent:
     - CLAATS2 # no 1457 in FCM table
     - CLAHSHE2 # CLAHSHE located; no 1110 in FCM table
     - CLALSH2 # CLALSH located; no 0156 in FCM table
+    - LDRQ0DY # LDRQ0S + KFLDRQ0/1/2 calls as on DH and LP; DY form not in those defs
+    - LDRQ1DY # LDRQ1ST + KFLDRQ0/1/2 calls as on DH and LP; DY form not in those defs
     - CATR # unconfirmed: no B_atr, dlamatr_w, tats_w, or taats_w; ATR twins miss. TODO: 24KS DAMOS
   # 1037371702 naturally aspirated V8.
   # No plsol/rlmx_w/ldtvm, so LDR finders do not open.
@@ -254,7 +254,8 @@ absent:
   # F22 shares these and the x22 rows.
   # LDRLMX_ldhbn is short (two DA00AE6C calls).
   # KFLDHBN/LDPBN/LDRXN need mapsigs, not maps.yaml ats.
-  F22: &x22-absent
+  .x22: &x22-absent
+    - KFLDRQ1 # LDRQ1DY + LDRQ1ST located; Q1 map not in S DAMOS
     - CDLSHV # not in S DAMOS; CDLSH+1 is CDLSV
     - KFVPLGU # not in S DAMOS; DA004276 site is a curve, not the boost-ratio map
     - VMAXNB # NMAX + NMAXF located; not in S DAMOS
@@ -274,6 +275,8 @@ absent:
     - NASNOTKL # not in S DAMOS; the 8-point tmot curve is DMDNSM
     - KFURL # not in S DAMOS; residual gas reads the URLNM curve
     - CDSLVE # not in S DAMOS
+  F22:
+    - CATR # no ATR fault paths after CLAAGRF; no B_atr; S ATR twin misses
   # F21 and 21e share the S DAMOS LAMFAW, LDRPID, and ASE code.
   X22:
     - CWLAMFAW # not in S DAMOS; LAMFAW 7.10 has no reader
@@ -391,6 +394,7 @@ also:
   24E: *sai_cwgc
   24KS: *sai_cwgc
   X22: *x22-absent
+  F22: *x22-absent
   X22ka: *sai_cwgc
   25E: *sai_cwgc
   24b0: *sai_cwgc

@@ -619,7 +619,7 @@ func TestSetFamilies(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(lists.any) != 9 {
+	if len(lists.any) != 10 {
 		t.Fatalf("%d families", len(lists.any))
 	}
 	by := map[string]family{}
@@ -629,7 +629,7 @@ func TestSetFamilies(t *testing.T) {
 	if by["KFPED"].rule != config.RuleBoth || by["KFPED"].tier != "S" || by["KFPEDR"].tier != "S" {
 		t.Fatalf("pedal %+v %+v", by["KFPED"], by["KFPEDR"])
 	}
-	if by["KFZW2"].rule != config.RuleAny || by["KFZWOP"].rule != config.RuleBase || by["CLAATS"].rule != config.RuleBase || by["KFZW2"].tier != "D" || by["KFZWOP"].tier != "D" || by["NLLM"].tier != "C" || by["NLL2M"].tier != "S" || by["NFSM"].tier != "C" || by["VMAXNB"].tier != "D" {
+	if by["KFZW2"].rule != config.RuleAny || by["KFZWOP"].rule != config.RuleBase || by["CLAATS"].rule != config.RuleBase || by["CLAHSH"].rule != config.RuleBase || by["KFZW2"].tier != "D" || by["KFZWOP"].tier != "D" || by["NLLM"].tier != "C" || by["NLL2M"].tier != "S" || by["NFSM"].tier != "C" || by["VMAXNB"].tier != "D" {
 		t.Fatalf("any %+v", by)
 	}
 }

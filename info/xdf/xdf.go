@@ -180,7 +180,8 @@ func fitRecord(m *model.Model, image []byte, pat map[string]string, fromCall map
 			continue
 		}
 		// A plain ordinal table has no count in front. A count word there is the previous object's tail.
-		if cell, known := config.Storage(o.ID, ""); known && cell.Ordinal && cell.Cols == o.Cols && rec.X.Addr == 0 && rec.Y.Addr == 0 && o.Cols != rec.Cols {
+		// An unsized one keeps the length its locator counted.
+		if cell, known := config.Storage(o.ID, ""); known && cell.Ordinal && (cell.Cols == 0 && fromCall[o.ID] || cell.Cols == o.Cols && rec.X.Addr == 0 && rec.Y.Addr == 0 && o.Cols != rec.Cols) {
 			continue
 		}
 		if fromCall[o.ID] && recordInOther(m, o, rec.Start) {
