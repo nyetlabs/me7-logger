@@ -2,19 +2,19 @@
 
 A block is a code-layout group. Membership comes from detection.
 A complete grade needs a detected block, or an override when detection fails.
-An image with neither is not a complete grade.
+An image with neither gets a guessed layout and no complete grade.
 
 The layout id is the Bosch software number, else the EPK, else the
 tag-0x60 table. That id is only for the override list.
 
-- `config/layout-guess.yaml` - needle hit sets; the primary membership path
+- `config/layout-guess.yaml` - needle hit sets; the primary membership path, and the filter settings for a guess
 - `config/layouts.yaml` - override ids for images that fail detection
-- `config/layouts-priority.yaml` - finder block order (authoritative)
+- `config/layouts-priority.yaml` - finder block order (authoritative); breaks ties between guessed blocks
 - `config/mapsig-shards.yaml` - `mapsigs.d/` shards after `common.yaml`
 
-`me7parity onboard` does not assign a layout. Guess runs first. A listed id
-is used only when guess and the map stage fail. Generate prints the detected
-layout, or a warning when it was not detected.
+`me7parity onboard` does not assign a layout. Detection runs first. A listed
+id is used only when detection fails. Generate prints `layout: BLOCK`,
+`layout: BLOCK (override)`, or `layout: BLOCK (guess, N needles off)`.
 
 Tiers: [tuner-stages.md](tuner-stages.md). Engine codes: ecu-shape `vehicles.yaml` when a row exists.
 
@@ -26,9 +26,33 @@ Generate loads `common.yaml` plus the block's shards via `config.SelectMapSigsIm
 - Needle hits that match 24E, 24G, and 24KS: load `family` then `24egks`,
   then assign the fine block from located `NMAXF` and `SNM16OPUW`.
 - Needle hits that match two shard sets, or none: override if listed,
-  else every shard (`common` first).
+  else a guessed layout.
 - ME7.2 / ME7.4.4 / ME7.8: `config/romsys.yaml` -> family skeleton shard
   (`me72`, `me744`, `me78`) instead of the VAG set. Interpolation still locates maps.
+
+## Guessed layouts
+
+Blocks are ranked by distance: the fewest needle names present on only one
+side of the image's hits and one of the block's profiles. The closest block
+is the guess. `Result.Layout` stays empty, so the tier is `-`, no `absent`
+list or `connect.layout` default applies, and 24E / 24G / 24KS is not refined.
+
+`common.yaml` runs first, then the guessed block's shards, then those of the
+other blocks from closest to farthest. Each shard runs once. The ME7.2 /
+ME7.4.4 / ME7.8 shards are left out.
+
+Shards in `guess.keep` (`common`, `family`) run as written. Rows of the
+other shards are filtered:
+
+- `anchor` rows and `also` copies are dropped. Fault `code` rows stay.
+- `table` rows stay only when used as an axis, so maps and `fcm_dtc` tables
+  found from calibration bytes are dropped.
+- A pattern has to occur once, even inside an `open` or `after` window.
+- Outside the guessed block, a row is dropped when its `add` is negative or
+  passes the header its axes imply by more than `guess.slack` bytes.
+- The guessed block's first hit wins. A name found only in later shards is
+  dropped when two of them give different addresses.
+- A hit that overlaps a map already named is dropped.
 
 ## Blocks
 

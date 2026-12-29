@@ -56,6 +56,36 @@ type MapHit struct {
 	// pattern site, as with an anchor row.
 	Site  uint32
 	SiteN int
+	// Guessed is the MapSig field.
+	Guessed bool
+}
+
+// GuessFilter keeps the rows that still hold under a guessed layout. rival
+// reports whether a part is filtered and whether other parts may dispute
+// its hits. Kept rows read one code pointer. Tables stay only as axes. A
+// disputable row moves forward at most slack bytes past its header.
+func GuessFilter(rows []MapSig, slack int, rival func(part int) (filter, dispute bool)) []MapSig {
+	axes := map[string]bool{}
+	for _, r := range rows {
+		axes[r.XTable], axes[r.YTable] = true, true
+	}
+	var out []MapSig
+	for _, r := range rows {
+		if filter, dispute := rival(r.Part); filter {
+			if r.Also || r.Anchor != "" && r.Code == 0 || r.Table && !axes[r.Name] {
+				continue
+			}
+			r.Single, r.Guessed = true, true
+			if dispute {
+				if !r.Table && (r.Add < 0 || r.Add > (r.Cols*r.XBits+r.Rows*r.YBits)/8+slack) {
+					continue
+				}
+				r.Rival = r.Part
+			}
+		}
+		out = append(out, r)
+	}
+	return out
 }
 
 // MapAddrs runs the mapsig rows. A pattern with no window is kept only when
@@ -114,8 +144,12 @@ func mapHits(img []byte, dpp [4]uint16, rows []MapSig, known map[string]uint32, 
 	paths := map[string]int{}
 	site := map[string]codeHit{}
 	var out []MapHit
+	disputed := map[string]bool{}
 	add := func(name string, addr, header uint32, row MapSig, xram, yram uint16) bool {
-		if _, ok := have[name]; ok {
+		if i, ok := have[name]; ok {
+			if w := won[name].Rival; w != 0 && row.Rival != 0 && w != row.Rival && out[i].Addr != addr {
+				disputed[name] = true
+			}
 			return false
 		}
 		if _, ok := inFlash(img, addr); !ok {
@@ -130,7 +164,7 @@ func mapHits(img []byte, dpp [4]uint16, rows []MapSig, known map[string]uint32, 
 			Name: name, Addr: addr, Header: header,
 			Rows: row.Rows, Cols: row.Cols, XBits: row.XBits, YBits: row.YBits,
 			XRam: xram, YRam: yram, Plain: row.Plain, YOrd: row.YOrd, Bits: row.Bits,
-			slots: row.Slots, Pattern: rowLabel(row),
+			slots: row.Slots, Pattern: rowLabel(row), Guessed: row.Guessed,
 		})
 		return true
 	}
@@ -254,7 +288,7 @@ func mapHits(img []byte, dpp [4]uint16, rows []MapSig, known map[string]uint32, 
 			out[idx].Site, out[idx].SiteN = s.at, int(s.n)
 		}
 	}
-	return slices.DeleteFunc(out, func(h MapHit) bool { return helperName(h.Name) })
+	return slices.DeleteFunc(out, func(h MapHit) bool { return helperName(h.Name) || disputed[h.Name] })
 }
 
 // helperName is a lowercase row name. Later rows anchor to it; it is not a map.

@@ -13,8 +13,8 @@ are parity fixtures only. Users generate from their own ORI
   from the image. Commit there; `make corpus` here advances the submodule.
 - `me7parity onboard` scores every `corpus.tsv` stem not yet in `images.yaml`
   on the measurement list. `--submit` adds a bin that opens.
-- Generate guesses the layout from needle hits. A `layouts.yaml` id is
-  only for an image that fails detection. `NAME` is a stem prefix.
+- Generate detects the layout from needle hits. A `layouts.yaml` id is
+  only for an image that fails detection; without one it guesses the closest block. `NAME` is a stem prefix.
 - A short measurement list can be hunted by running ME7Info.exe by hand. That output
   is not a score. See [docs/parity.md](../../../docs/parity.md).
 

@@ -456,6 +456,15 @@ func TestCallTableFillsUnsetRow(t *testing.T) {
 	}
 }
 
+func TestGuessedOverlap(t *testing.T) {
+	maps := []record.Map{{Name: "A", Addr: 0x800100, Cols: 8, Bits: 16}}
+	got, _ := mergeMaps(nil, [4]uint16{}, maps, []opcode.MapHit{
+		{Name: "B", Addr: 0x80010F, Guessed: true}, {Name: "C", Addr: 0x800110, Guessed: true}})
+	if len(got) != 2 || got[1].Name != "C" {
+		t.Fatalf("%+v", got)
+	}
+}
+
 func TestCallAxisWins(t *testing.T) {
 	callX := &record.Axis{Addr: 0x800020, Count: 8, Bits: 16}
 	maps := []record.Map{{Addr: 0x800100, Cols: 8, X: callX}}

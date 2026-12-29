@@ -1,13 +1,18 @@
-# Needle-name hit sets. Guess is the primary membership path.
+# Needle-name hit sets. An exact match is the primary membership path.
 # layouts.yaml is the override when detection fails.
 # A hit set that matches profiles of one mapsig shard set selects that set.
 # The block is set only when one block matches.
-# A 24E / 24G / 24KS shard guess is refined from located NMAXF and SNM16OPUW.
-# A hit set that matches two shard sets, or none, uses the override or every shard.
+# A shared 24E / 24G / 24KS match is refined from located NMAXF and SNM16OPUW.
 #
 # hits are names from needles.yaml.
 # A name hits when any of its patterns labels the image.
 # Profiles come from the parity images of that block.
+#
+# A hit set that matches two shard sets, or none, and has no override guesses
+# the closest block and loads every block's shards, closest first.
+# keep lists the shards whose rows run unfiltered under that guess.
+# slack is how many bytes add may pass the row's header in a later block's shard.
+guess: {keep: [common, family], slack: 4}
 profiles:
   - block: 05A
     hits: [ARMD_kfdmd, ASE_rlsalun, BGMSZS_wdkugdn, LAMFAW_lamkr, LDRPID_ldiopu, LLR_nllm, LLR_nllm_b, MDBAS_kfzwop_b, MDUEB_kfmped, diag_session_86, fast_init_physical, map_interp_curve16, map_interp_curve8, map_interp_curve8_direct, map_interp_curve8_reg, map_interp_table16, map_interp_table16_page, map_interp_table8, map_interp_table8_page, map_interp_table8_twin, result_selector_0, slow_init_table]

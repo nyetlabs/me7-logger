@@ -100,7 +100,7 @@ func GradePacked(dir string, packed []Packed) ([]Image, error) {
 			Provenance: h.prov,
 			Axis:       scoreAxes(scored, h.dims),
 			Block:      countScored(lists.byBlock[blk], scored),
-			Layout:     blk, LayoutOverride: res.LayoutOverride,
+			LayoutLine: res.LayoutLine,
 		}
 	}
 	groups, err := loadDatasets(dir)

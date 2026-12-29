@@ -125,55 +125,8 @@ func TestMapSigsDirOrder(t *testing.T) {
 	if len(parts) != len(names) {
 		t.Fatalf("ReadMapSigs parts %d != files %d", len(parts), len(names))
 	}
-	ordered, block, err := mapSigShardNames("")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if block != "" || ordered[0] != "common.yaml" {
-		t.Fatalf("all-shard order block=%q starts with %s", block, ordered[0])
-	}
-}
-
-func TestReadMapSigsForLayout(t *testing.T) {
-	hf := readCorpusBin(t, "06A906032HF-0006")
-	f := readCorpusBin(t, "8D0907551F-0001")
-	if hf == nil || f == nil {
-		t.Skip("ecu-corpus images missing")
-	}
-	ns, err := LoadNeedles("")
-	if err != nil {
-		t.Fatal(err)
-	}
-	sel, err := SelectMapSigsImage(hf, ns)
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := []string{"common.yaml", "24bcd.yaml", "24bcd-nl-lp-cb.yaml"}
-	if sel.Block != "24BCD" || !slices.Equal(sel.Shards, want) {
-		t.Fatalf("24BCD %#v", sel)
-	}
-	if len(sel.Parts) != len(sel.Shards) {
-		t.Fatalf("parts %d shards %v", len(sel.Parts), sel.Shards)
-	}
-	for _, n := range sel.Shards {
-		if n == "23g.yaml" || n == "25a.yaml" || n == "family.yaml" {
-			t.Fatalf("24BCD loaded foreign shard %s", n)
-		}
-	}
-	g, err := SelectMapSigsImage(f, ns)
-	if err != nil {
-		t.Fatal(err)
-	}
-	gWant := []string{"common.yaml", "family.yaml", "23g.yaml"}
-	if g.Block != "23g" || !slices.Equal(g.Shards, gWant) {
-		t.Fatalf("23g %#v", g)
-	}
-	all, err := SelectMapSigs("no-such-id")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if all.Block != "" || len(all.Shards) <= len(want) {
-		t.Fatalf("unknown id should load all shards, got %#v", all)
+	if ordered := allMapSigOrder(names); ordered[0] != "common.yaml" {
+		t.Fatalf("all-shard order starts with %s", ordered[0])
 	}
 }
 

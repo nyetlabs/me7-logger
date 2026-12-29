@@ -114,6 +114,11 @@ type MapSig struct {
 	Code  uint16
 	Index string
 	Count string
+	// Part is the index of the document that held the row. Guessed marks a
+	// row kept by GuessFilter; Rival is its Part when another shard may dispute it.
+	Part    int
+	Guessed bool
+	Rival   int
 }
 
 // SigDoc is the signature list and the call-slot words it references.
@@ -272,10 +277,13 @@ func shapeOK(row MapSig) error {
 // A call slot listed in more than one list is an error.
 func ParseSigs(parts ...[]byte) (SigDoc, error) {
 	doc := SigDoc{Calls: map[string]CallWords{}}
-	for _, b := range parts {
+	for i, b := range parts {
 		one, err := parseSigDoc(b)
 		if err != nil {
 			return SigDoc{}, err
+		}
+		for j := range one.Maps {
+			one.Maps[j].Part = i
 		}
 		for id, set := range one.Calls {
 			if _, ok := doc.Calls[id]; ok {

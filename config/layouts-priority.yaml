@@ -1,5 +1,6 @@
 # Finder order for the layout blocks in mapsig-shards.yaml. Opinion, not a stage.
 # Highest first. Every block is listed once.
+# This order breaks ties between equally close blocks under a layout guess.
 # 2.7T/RS6 codes: files.s4wiki.com/stock/part-numbers.txt.
 # 1.8T codes: ecu-shape vehicles.yaml (compiled from that list plus other
 # sources; confirm independently, do not treat as ground truth alone).

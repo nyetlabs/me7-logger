@@ -89,12 +89,10 @@ type Image struct {
 	// open. A is the benchmark and does not wait for B. S is the last
 	// stage. Empty when names/memory.yaml is absent. Text prints it
 	// as tier, after the benchmark percent.
-	Ram       string
-	Open      []OpenName
-	BlockOpen []OpenName
-	// Layout is the detected or override block; empty when unknown.
-	Layout         string
-	LayoutOverride bool
+	Ram        string
+	Open       []OpenName
+	BlockOpen  []OpenName
+	LayoutLine string
 }
 
 // OpenName is a tuner or block name the image did not locate, or a table
@@ -179,7 +177,7 @@ func (r *Report) Text() string {
 		for _, im := range r.ME7Info {
 			lines = append(lines, line{
 				label: "  " + stemName(im.Name), frac: im.Fraction, corpus: im.Corpus,
-				tier: im.Ram, layout: config.LayoutLine(im.Layout, im.LayoutOverride), me7info: true,
+				tier: im.Ram, layout: im.LayoutLine, me7info: true,
 			})
 		}
 	}
@@ -196,7 +194,7 @@ func (r *Report) Text() string {
 			lines = append(lines, line{
 				label: "  " + stemName(im.Name), frac: im.Fraction, tier: tier,
 				axis: im.Axis, conf: im.Confidence, block: im.Block,
-				layout: config.LayoutLine(im.Layout, im.LayoutOverride), tuner: true,
+				layout: im.LayoutLine, tuner: true,
 			})
 		}
 	}
@@ -208,7 +206,7 @@ func (r *Report) Text() string {
 		for _, im := range r.XDF {
 			lines = append(lines, line{
 				label: "  " + stemName(im.Name), frac: im.Fraction, axis: im.Axis,
-				layout: config.LayoutLine(im.Layout, im.LayoutOverride), xdf: true,
+				layout: im.LayoutLine, xdf: true,
 			})
 		}
 	}
@@ -220,7 +218,7 @@ func (r *Report) Text() string {
 		for _, im := range r.Manual {
 			lines = append(lines, line{
 				label: "  " + stemName(im.Name), frac: im.Fraction, axis: im.Axis,
-				layout: config.LayoutLine(im.Layout, im.LayoutOverride), xdf: true,
+				layout: im.LayoutLine, xdf: true,
 			})
 		}
 	}
@@ -598,7 +596,7 @@ type mapKey struct {
 	addr uint32
 }
 
-type imageGen func(name string, img []byte) ([]record.Item, []record.Map, string, bool, error)
+type imageGen func(name string, img []byte) ([]record.Item, []record.Map, string, string, error)
 
 // Run generates each image and scores it.
 // The images are the corpus names in images.yaml. The measurement score is
@@ -615,15 +613,15 @@ func Run(dir string, c *ecucorpus.Corpus) (*Report, error) {
 	return run(dir, images, c.Def, generateImage)
 }
 
-func generateImage(name string, img []byte) ([]record.Item, []record.Map, string, bool, error) {
+func generateImage(name string, img []byte) ([]record.Item, []record.Map, string, string, error) {
 	res, err := generate.Generate(generate.Options{
 		Image: img, ImageName: name, Scale: "off",
 	})
 	if err != nil {
-		return nil, nil, "", false, err
+		return nil, nil, "", "", err
 	}
 	m, _ := xdf.Model(res.Maps, img, name, res.MHz)
-	return res.File.Items, modelMaps(*m), res.Layout, res.LayoutOverride, nil
+	return res.File.Items, modelMaps(*m), res.Layout, res.LayoutLine, nil
 }
 
 // defOf returns the path of an image's definition, by stem, or "" for none.
@@ -680,7 +678,7 @@ func run(dir string, images []string, defOf func(string) string, gen imageGen) (
 		}
 		base := filepath.Base(path)
 		stem := strings.TrimSuffix(base, ".bin")
-		items, maps, blk, override, err := gen(base, img)
+		items, maps, blk, line, err := gen(base, img)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", base, err)
 		}
@@ -692,7 +690,7 @@ func run(dir string, images []string, defOf func(string) string, gen imageGen) (
 		skip := mem.absentHW(mem.geom[blk])
 		row := Image{
 			Name: base, Corpus: cover(cat, [][]string{without(names, measSet)}),
-			Ram: ramGrade(mem, located, skip), Layout: blk, LayoutOverride: override,
+			Ram: ramGrade(mem, located, skip), LayoutLine: line,
 		}
 		if len(mem.all.names) > 0 {
 			row.Fraction = stageSlots(mem.all, located, skip)
@@ -728,14 +726,14 @@ func run(dir string, images []string, defOf func(string) string, gen imageGen) (
 				Axis:       scoreAxes(scored, dims),
 				Open:       openNames(tuner, ntier, scored, gone, lists.any, dims, img),
 				BlockOpen:  openNames(lists.byBlock[blk], nil, scored, gone, lists.any, dims, img),
-				Layout:     blk, LayoutOverride: override,
+				LayoutLine: line,
 			})
 			held = append(held, kept{base: base, stem: stem, img: img, maps: maps, oracle: oracle, dims: dims})
 		}
 		if kind != "" {
 			h, n := matchMaps(locatedMaps(maps), xmaps)
 			ah, an := matchAxes(locatedAxes(maps), xaxes)
-			im := Image{Name: base, Fraction: Fraction{h, n}, Axis: Fraction{ah, an}, Layout: blk, LayoutOverride: override}
+			im := Image{Name: base, Fraction: Fraction{h, n}, Axis: Fraction{ah, an}, LayoutLine: line}
 			if kind == damosXDF {
 				rep.XDF = append(rep.XDF, im)
 			} else {

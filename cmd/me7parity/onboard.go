@@ -18,8 +18,9 @@ Lists corpus images that are not in the parity set yet.
 Columns are name, family, score, and add. Score is how many
 stage and benchmark names sit at one address. add is yes when
 --submit would write the image. A score does not hold it out.
-An unreadable bin stays off the list. Generate guesses the layout.
+An unreadable bin stays off the list. Generate detects the layout.
 A layouts.yaml id is only for an image that fails detection.
+Without one, generate guesses the closest layout.
 
 ` + nameArg
 
@@ -260,7 +261,7 @@ func absJoin(elem ...string) string {
 }
 
 // writeAdded puts every name in images.yaml. This command does not write
-// layouts.yaml. Guess runs first; an override is only for detection failure.
+// layouts.yaml. Detection runs first; an override is only for detection failure.
 func (o *onboard) writeAdded(names []string) error {
 	if len(names) == 0 {
 		return nil

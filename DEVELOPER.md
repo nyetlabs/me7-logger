@@ -69,10 +69,11 @@ The measurement mark is every stage name and every benchmark name in `testdata/p
 The generator is a masked byte search plus a few opcodes (selector, case bounds, `EXTP`), not a disassembler.
 
 - A RAM address located by bytes is a row in `config/signatures.yaml`.
-- A flash body is a row in `config/mapsigs.d/` (`common.yaml` plus the shards `SelectMapSigsImage` picks: a needle guess, a `layouts.yaml` override, or every shard).
-- Guess runs first. A listed id is used only when detection fails.
-- One matching block sets that block. A 24E / 24G / 24KS shard guess is refined from located `NMAXF` and `SNM16OPUW`. Two shard sets, or none, load every shard.
-- Generate prints the detected layout, or a warning when it was not detected.
+- A flash body is a row in `config/mapsigs.d/` (`common.yaml` plus the shards `SelectMapSigsImage` picks: the detected block's, a `layouts.yaml` override's, or every block's under a guess).
+- Detection runs first. A listed id is used only when detection fails.
+- One matching block sets that block. A shared 24E / 24G / 24KS match is refined from located `NMAXF` and `SNM16OPUW`.
+- Two shard sets, or none, with no override guess the closest block. Every block's shards load, closest first, and `opcode.GuessFilter` drops fragile rows and conflicts ([docs/layout-blocks.md](docs/layout-blocks.md#guessed-layouts)).
+- Generate prints the detected layout, or `layout: BLOCK (guess, N needles off)`.
 - Neither name, pattern, nor offset is a literal in Go. A row should match a code layout, not one image; check it across the corpus.
 
 Out of scope as inputs: `.kp`, OLS, DAMOS, WinOLS, ecuxplot, `mapdump`. Do not copy NefMoto `Communication/`.
@@ -99,7 +100,7 @@ Each file in `config/` documents its fields in its header. `units.yaml`, `storag
 
 Flags use pflag (`internal/cli`): a long name takes two hyphens (`--names`), its one-letter short name one (`-n`), and `-names` is an error.
 
-`signatures.yaml` and the selected `mapsigs.d/` shards run top to bottom (common first, then the guessed or listed shard list). RAM runs first, and the first row that hits fills a name.
+`signatures.yaml` and the selected `mapsigs.d/` shards run top to bottom (common first, then the selected shard list). RAM runs first, and the first row that hits fills a name.
 
 After maps are located, the signature rows run again. A row may use `after` or `in` with a located map name. The range is that map's pattern hit, not the calibration body. A name already stored stays.
 

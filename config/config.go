@@ -46,7 +46,7 @@ const (
 	SigFile = "signatures.yaml"
 	// MapSigDir is the flash signature directory, mapsigs.d.
 	// common.yaml is always first; other shards follow mapsig-shards.yaml
-	// for the image's layout block, a needle guess, or every shard when the guess is open.
+	// for the detected or override block, or every block's shards under a guess.
 	MapSigDir = "mapsigs.d"
 	// ESKONFFile is the dispatcher needle for the end-stage handler table.
 	ESKONFFile = "eskonf.yaml"
@@ -122,16 +122,16 @@ func Read(path, name string) ([]byte, error) {
 }
 
 // ReadMapSigs returns every mapsig YAML part: common.yaml first, then the
-// other shards in name order. An empty path or Dir()/mapsigs.d uses
-// SelectMapSigs(""). Prefer SelectMapSigsImage when the image is at hand.
+// other shards in name order. An empty path uses Dir()/mapsigs.d.
+// Prefer SelectMapSigsImage when the image is at hand.
 func ReadMapSigs(path string) ([][]byte, error) {
 	def := filepath.Join(Dir(), MapSigDir)
 	if path == "" || path == def {
-		sel, err := SelectMapSigs("")
+		names, err := listMapSigNames()
 		if err != nil {
 			return nil, err
 		}
-		return sel.Parts, nil
+		return readMapSigFiles(allMapSigOrder(names))
 	}
 	names, err := listMapSigNamesFS(os.DirFS(path), ".")
 	if err != nil {

@@ -19,7 +19,7 @@ mapsigs:
 - {name: NLDIAPU, pattern: B980E6FCXXXXE6FD0A02D740E100C2FEXXXX, at: 4, frame: true, add: 3, cols: 2}
 # 0A02 arm only.
 # A trailing E6FD0602 fold hits odd addresses.
-# That happens on unknown-layout images that load every shard.
+# That happens on guessed-layout images that load every block's shards.
 - {name: KFFLLDE, pattern: F6F4XXXXF2F5XXXX8850F2F2XXXX8820E6FCXXXXE6FD0A02E6FEXXXXE6FF0A02DA8344450804D740E100F6F4XXXXF2F5, at: 18, frame: true, xat: 6, yat: 12}
 - {name: KFTARX, pattern: 0D15F2F408898840F2F5E8888850E6FCF411E6FD0A02, at: 16, frame: true, xat: 10, yat: 4}
 # 0002 / C-0001.

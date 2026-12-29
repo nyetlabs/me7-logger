@@ -1,7 +1,7 @@
 # Which mapsigs.d shards run after common.yaml for each layout block.
-# common.yaml is always first. Guess from layout-guess.yaml runs first.
-# A layouts.yaml id is used only when detection fails. Two shard sets, none,
-# or a block omitted here loads every shard: common first, then the rest in name order.
+# common.yaml is always first. Detection from layout-guess.yaml runs first.
+# A layouts.yaml id is used only when detection fails. With no override,
+# every block's shards load once, closest block first.
 #
 # family.yaml holds cross-layout finder rows that used to sit in 40-24bcd.
 # 24BCD/24b0/24bH keep those rows inside 24bcd.yaml (same relative order).

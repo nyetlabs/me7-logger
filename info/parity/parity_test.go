@@ -211,17 +211,17 @@ func TestRunLayout(t *testing.T) {
 		}
 		return ""
 	}
-	gen := func(name string, _ []byte) ([]record.Item, []record.Map, string, bool, error) {
+	gen := func(name string, _ []byte) ([]record.Item, []record.Map, string, string, error) {
 		switch name {
 		case "a.bin":
 			return []record.Item{{Name: "nmot", Addr: 0xF878, Size: 1}, {Name: "ti_avg", Addr: 0x10, Size: 2}},
-				[]record.Map{{Name: "KFZW", Addr: needleBase + 0x10, X: &record.Axis{Addr: needleBase + 0x11, Count: 8, Bits: 8}, Y: &record.Axis{Addr: needleBase + 0x19, Count: 6, Bits: 8}}}, "24BCD", false, nil
+				[]record.Map{{Name: "KFZW", Addr: needleBase + 0x10, X: &record.Axis{Addr: needleBase + 0x11, Count: 8, Bits: 8}, Y: &record.Axis{Addr: needleBase + 0x19, Count: 6, Bits: 8}}}, "24BCD", "layout: 24BCD", nil
 		case "b.bin":
 			return []record.Item{{Name: "nmot", Addr: 0xF900, Size: 1}, {Name: "wkrdy", Addr: 1, Size: 1}},
-				[]record.Map{{Name: "KFZW", Addr: needleBase + 0x99}}, "24BCD", false, nil
+				[]record.Map{{Name: "KFZW", Addr: needleBase + 0x99}}, "24BCD", "layout: 24BCD", nil
 		default:
 			t.Fatalf("unexpected %s", name)
-			return nil, nil, "", false, nil
+			return nil, nil, "", "", nil
 		}
 	}
 	got, err := run(dir, []string{filepath.Join(dir, "a.bin"), filepath.Join(dir, "b.bin")}, defOf, gen)
@@ -263,19 +263,19 @@ func TestSortImages(t *testing.T) {
 func TestReportText(t *testing.T) {
 	rep := &Report{
 		ME7Info: []Image{
-			{Name: "a.bin", Fraction: Fraction{1, 2}, Corpus: Fraction{2, 10}, Ram: "A+", Layout: "24BCD"},
-			{Name: "b.bin", Corpus: Fraction{1, 10}, Ram: "D", Layout: "24BCD"},
+			{Name: "a.bin", Fraction: Fraction{1, 2}, Corpus: Fraction{2, 10}, Ram: "A+", LayoutLine: "layout: 24BCD"},
+			{Name: "b.bin", Corpus: Fraction{1, 10}, Ram: "D", LayoutLine: "layout: 24BCD"},
 		},
 		Tuner: []Image{
 			{
 				Name: "a.bin", Fraction: Fraction{1, 2}, Tier: "S",
 				Axis: Fraction{1, 2}, Confidence: FileConf{Pct: 100, Scored: true}, Block: Fraction{3, 40},
-				Layout: "24BCD",
+				LayoutLine: "layout: 24BCD",
 			},
-			{Name: "bb.bin", Fraction: Fraction{0, 2}, NoDef: true, Layout: "24BCD"},
+			{Name: "bb.bin", Fraction: Fraction{0, 2}, NoDef: true, LayoutLine: "layout: 24BCD"},
 		},
-		XDF:      []Image{{Name: "a.bin", Fraction: Fraction{0, 3}, Axis: Fraction{1, 4}, Layout: "24BCD"}},
-		Manual:   []Image{{Name: "bb.bin", Fraction: Fraction{2, 3}, Axis: Fraction{0, 0}, Layout: "24BCD"}},
+		XDF:      []Image{{Name: "a.bin", Fraction: Fraction{0, 3}, Axis: Fraction{1, 4}, LayoutLine: "layout: 24BCD"}},
+		Manual:   []Image{{Name: "bb.bin", Fraction: Fraction{2, 3}, Axis: Fraction{0, 0}, LayoutLine: "layout: 24BCD"}},
 		Disagree: []Disagreement{{Image: "bb.bin", Name: "KFZW", Ours: 0x12, XDF: []uint32{0x13, 0x20}}},
 	}
 	got := rep.Text()

@@ -83,8 +83,8 @@ func TestEGKSRefine(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if res.Layout != c.layout || res.LayoutOverride {
-			t.Fatalf("%s layout %q override %v", c.stem, res.Layout, res.LayoutOverride)
+		if res.Layout != c.layout || res.LayoutLine != "layout: "+c.layout {
+			t.Fatalf("%s layout %q note %q", c.stem, res.Layout, res.LayoutLine)
 		}
 	}
 }

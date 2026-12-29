@@ -55,10 +55,10 @@ type Result struct {
 	Needles   []needle.Needle
 	// LayoutID is the Bosch SW number or EPK used for mapsig selection.
 	LayoutID string
-	// Layout is the detected or override layout block; empty when unknown.
+	// Layout is the detected or override layout block; empty when guessed.
 	Layout string
-	// LayoutOverride is true when Layout came from layouts.yaml.
-	LayoutOverride bool
+	// LayoutLine is the printed layout, marked when overridden or guessed.
+	LayoutLine string
 	// MapShards are the mapsigs.d filenames selected for this image.
 	MapShards []string
 	// MHz is the clock the injection factors use.
@@ -287,7 +287,6 @@ func Generate(opt Options) (*Result, error) {
 	}
 	res.LayoutID = sel.LayoutID
 	res.Layout = sel.Block
-	res.LayoutOverride = sel.Override
 	res.MapShards = sel.Shards
 	sigs, err := opcode.ParseSigs(append([][]byte{sigBody}, sel.Parts...)...)
 	if err != nil {
@@ -302,6 +301,9 @@ func Generate(opt Options) (*Result, error) {
 		return nil, err
 	}
 	sigs.ESKONF = esk
+	if sel.Guess != nil {
+		sigs.Maps = opcode.GuessFilter(sigs.Maps, sel.Guess.Slack, func(part int) (bool, bool) { return sel.Guess.Role(part-1, sel.Shards[part-1]) })
+	}
 	keep(opcode.ApplySigs(opt.Image, dpp, known, sigs))
 	locatedMaps := interp.Locate(opt.Image, ns, dpp, calls)
 	var axisConflicts []string
@@ -310,14 +312,12 @@ func Generate(opt Options) (*Result, error) {
 	keep(opcode.ApplySigsMaps(opt.Image, dpp, known, sigs, mapHits))
 	res.Maps, axisConflicts = applyCallTables(opt.Image, res.Maps, calls, opcode.TableAddrs(opt.Image, sigs.Maps), axisConflicts)
 	res.Conflicts = axisConflicts
-	res.Layout = config.RefineEGKS(res.Layout, res.MapShards, func(name string) bool {
-		for _, m := range res.Maps {
-			if m.Name == name {
-				return true
-			}
-		}
-		return false
-	})
+	if sel.Guess == nil {
+		res.Layout = config.RefineEGKS(res.Layout, res.MapShards, func(name string) bool {
+			return slices.ContainsFunc(res.Maps, func(m record.Map) bool { return m.Name == name })
+		})
+	}
+	res.LayoutLine = config.LayoutLine(res.Layout, sel.Note)
 	if res.File.Connect == "" {
 		res.File.Connect = names.Connect.Layout[res.Layout]
 	}
@@ -698,6 +698,11 @@ func mergeMaps(img []byte, dpp [4]uint16, maps []record.Map, hits []opcode.MapHi
 		}
 		m := record.Map{Name: h.Name, Addr: h.Addr, Pattern: h.Pattern}
 		applyAxes(img, dpp, h, &m)
+		if h.Guessed && slices.ContainsFunc(maps, func(o record.Map) bool {
+			return o.Name != "" && o.Addr < mapEnd(m) && m.Addr < mapEnd(o)
+		}) {
+			continue
+		}
 		if m.X == nil && m.Y == nil && slices.ContainsFunc(maps, func(o record.Map) bool {
 			return o.Name != "" && o.Addr == h.Addr && (o.X != nil || o.Y != nil)
 		}) {
@@ -767,6 +772,11 @@ func axisConflict(m record.Map, axis string, call, sig uint32) string {
 		s += " (" + m.Pattern + ")"
 	}
 	return s
+}
+
+// mapEnd is the address past m's cells.
+func mapEnd(m record.Map) uint32 {
+	return m.Addr + uint32(max(m.Rows, 1)*max(m.Cols, 1)*max(m.Bits/8, 1))
 }
 
 func unnamedAt(maps []record.Map, addr uint32) int {

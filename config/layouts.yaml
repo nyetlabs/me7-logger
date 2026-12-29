@@ -1,6 +1,7 @@
 # Override ids for images that fail detection.
-# Guess from layout-guess.yaml runs first. A 24E / 24G / 24KS shard guess
-# is refined from located NMAXF and SNM16OPUW.
+# Detection from layout-guess.yaml runs first. A shared 24E / 24G / 24KS
+# match is refined from located NMAXF and SNM16OPUW.
+# An image with no override guesses the closest block.
 # A row is a layout block and the Bosch software number, or the EPK
 # when the image carries no software number.
 # The current parity set detects, so this list is empty.

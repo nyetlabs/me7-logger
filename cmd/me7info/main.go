@@ -336,7 +336,7 @@ func cmdConvert(formats []string, args []string) error {
 	if res.File.Connect == "" {
 		fmt.Fprintln(os.Stderr, "Connect was not set; add the slow-init needle named in config/units.yaml")
 	}
-	fmt.Fprintln(os.Stderr, config.LayoutLine(res.Layout, res.LayoutOverride))
+	fmt.Fprintln(os.Stderr, res.LayoutLine)
 	var cats *model.CategoryTable
 	for _, f := range formats {
 		if f != "ecu" && cats == nil {
@@ -446,7 +446,7 @@ func cmdProbe(args []string) error {
 	if err != nil {
 		return err
 	}
-	fmt.Println(config.LayoutLine(res.Layout, res.LayoutOverride))
+	fmt.Println(res.LayoutLine)
 	if !*maps {
 		return nil
 	}

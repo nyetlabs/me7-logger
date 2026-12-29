@@ -1,6 +1,7 @@
 package opcode
 
 import (
+	"slices"
 	"testing"
 )
 
@@ -349,6 +350,55 @@ mapsigs:
 	img[0x90], img[0x91] = 0x34, 0x12
 	if got := MapAddrs(img, StandardDPP, doc.Maps); len(got) != 1 || got[0].Name != "CLS" || got[0].Addr != 0x800042 {
 		t.Fatalf("%+v", got)
+	}
+}
+
+func TestGuessFilter(t *testing.T) {
+	doc, err := ParseSigs([]byte(`
+mapsigs:
+- {name: KEEP, pattern: "CCDDXXXX0002", far: true}
+- {name: OFF, anchor: KEEP, add: 2}
+`), []byte(`
+mapsigs:
+- {name: OWN, from: "0x800000", open: "CCDD", pattern: "CCDDXXXX0002", far: true, add: 8, cols: 2, count: "46F4XXXX", also: [{name: ALSO, add: 1}]}
+- {name: OWN, pattern: "EEFFXXXX0002", far: true}
+- {name: CODE, anchor: OWN, index: AX, code: '1234'}
+- {name: tab, pattern: "1122", table: true}
+- {name: DATA, anchor: tab, add: 0}
+- {name: DTC, anchor: OWN, index: tab, code: '5678'}
+- {name: axis, pattern: "3344", table: true}
+- {name: TWICE, from: "0x800000", open: "AABB", pattern: "AABBXXXX0002", far: true}
+- {name: AX, pattern: "EEFFXXXX0002", far: true, cols: 2, xtable: axis}
+`), []byte(`
+mapsigs:
+- {name: OWN, pattern: "EEFFXXXX0002", far: true}
+- {name: FAR, pattern: "CCDDXXXX0002", far: true, add: 7, cols: 2}
+- {name: BACK, pattern: "CCDDXXXX0002", far: true, add: -1}
+- {name: NEAR, pattern: "CCDDXXXX0002", far: true, add: 6, cols: 2}
+- {name: SPLIT, pattern: "CCDDXXXX0002", far: true}
+- {name: SAME, pattern: "CCDDXXXX0002", far: true}
+`), []byte(`
+mapsigs:
+- {name: FAR, pattern: "CCDDXXXX0002", far: true, add: 7, cols: 2}
+- {name: BACK, pattern: "CCDDXXXX0002", far: true, add: -1}
+- {name: NEAR, pattern: "CCDDXXXX0002", far: true, add: 6, cols: 2}
+- {name: SPLIT, pattern: "EEFFXXXX0002", far: true}
+- {name: SAME, pattern: "CCDDXXXX0002", far: true}
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	img := make([]byte, 0x100)
+	copy(img[4:], []byte{0xDB, 0x00, 0xAA, 0xBB, 0x40, 0, 0, 2, 0xAA, 0xBB, 0x40, 0, 0, 2, 0xDB, 0x00,
+		0xCC, 0xDD, 0x80, 0, 0, 2, 0xEE, 0xFF, 0xC0, 0, 0, 2, 0x11, 0x22, 0x33, 0x44, 0x46, 0xF4, 1, 0, 0x78, 0x56, 0xDB, 0x00})
+	img[0xC8], img[0xC9] = 0x34, 0x12
+	rows := GuessFilter(doc.Maps, 4, func(p int) (bool, bool) { return p > 0, p > 1 })
+	var got []string
+	for _, h := range MapAddrs(img, StandardDPP, rows) {
+		got = append(got, h.Name)
+	}
+	if want := []string{"KEEP", "OWN", "AX", "NEAR", "SAME", "CODE", "OFF"}; !slices.Equal(got, want) {
+		t.Fatalf("%v, want %v", got, want)
 	}
 }
 
