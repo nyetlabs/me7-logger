@@ -165,8 +165,8 @@ mapsigs:
 - {name: FHOKH, pattern: 42F4XXXXFDXX9AXXXXXXE6F52000}
 # Page immediate is 0702 on many images, 0902/0A02 on LQ/CM/DH/DQ/8E.
 - {name: VMAXNB, pattern: D740XX02F2F5XXXX48906D05, at: 6}
-# Call header is the two counts. Body is 30 bytes on. 25C and 4Z miss the later rows.
-- {name: KFKHFM, pattern: [DB00E6FCXXXXC2FDXXXXC2FEXXXXDA00D425, DB00E6FCXXXXC2FDXXXXC2FEXXXXDA001273F7F8XXXXC084], at: 4, add: 30, rows: 14, cols: 14}
+# Call header is the two counts. 25C and 4Z miss the later rows.
+- {name: KFKHFM, pattern: [DB00E6FCXXXXC2FDXXXXC2FEXXXXDA00D425, DB00E6FCXXXXC2FDXXXXC2FEXXXXDA001273F7F8XXXXC084], at: 4, hdr: true, xbits: 8, ybits: 8}
 # 25E. nmot 0xF80E, rl 0xF93F. The C2F4 row lands one byte early.
 - {name: KFKHFM, pattern: E6FCC00BC2FD0EF8C2FE3FF9DA00D425, at: 2, add: 30, rows: 14, cols: 14}
 # XXA1 on 22m; XXXX+0CFE46F9 also covers 22N AA/T (and A/B/F/K/Q).

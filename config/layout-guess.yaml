@@ -73,7 +73,7 @@ profiles:
     hits: [map_interp_table8_twin, set_dpp]
   - block: S11038
     hits: [map_interp_table8_twin, set_dpp, slow_init_table]
-  - block: X22
+  - block: F22
     hits: [ASE_rlsalun, BGMSZS_wdkugdn, DWKR_dwkr, FUEDK_kfvpdks, FUEDK_kfvplgu, LAMBTS_kflbts, LAMFAW_lamkr, LDRLMX_ldhbn, LDRPID_ldrq, LLR_kfmres, LLR_nfsm, MDBAS_kfmiop, MDBAS_kfzwop, MDUEB_kfmped, ZWGRU_ign_zw, diag_session_86, map_interp_curve16, map_interp_curve16_entry, map_interp_curve8, map_interp_curve8_direct, map_interp_curve8_reg, map_interp_table16, map_interp_table16_page, map_interp_table8, map_interp_table8_page, map_interp_table8_twin, result_selector_sub, slow_init_table]
   - block: X22
     hits: [ASE_rlsalun, DWKR_dwkr, FUEDK_kfvpdks, LAMBTS_kflbts, LAMFAW_lamkr, LDRLMX_ldhbn, LDRPID_ldiopu, LDRPID_ldrq, LLR_kfmres, LLR_nfsm, MDBAS_kfmiop, MDBAS_kfzwop, MDUEB_kfmped, ZWGRU_ign_zw, diag_session_86, map_interp_curve16, map_interp_curve16_entry, map_interp_curve8, map_interp_curve8_direct, map_interp_curve8_reg, map_interp_table16, map_interp_table16_page, map_interp_table8, map_interp_table8_page, map_interp_table8_twin, result_selector_sub, slow_init_table]

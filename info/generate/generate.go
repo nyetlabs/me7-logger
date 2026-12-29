@@ -611,6 +611,9 @@ func readAxes(img []byte, dpp [4]uint16, h opcode.MapHit, m *record.Map) {
 	if h.XRam != 0 || h.YRam != 0 {
 		if h.XRam != 0 {
 			if x, ok := interp.RamAxis(img, dpp, h.XRam, h.XBits); ok && (h.Cols == 0 || x.Count == h.Cols) {
+				if h.Rows == 1 {
+					m.Rows = 1 // keeps this axis over a guessed header in front
+				}
 				m.Cols = x.Count
 				m.X = &x
 			}

@@ -54,7 +54,8 @@ can sit in more than one block.
 | X22kb | 2.7T | 4B0907551G - `result_selector_0`; X22ka mapsig skeleton |
 | F19x6 | 1.8T | 8L0906018M - `result_selector_sub`; EPK F19x6; not X22/X22ka mapsig |
 | X22i7 | 2.8 V6 NA | 3B0907551Q - `result_selector_sub`; EPK X22i7; LDR finders do not open |
-| X22 | 1.8T (APH) | 06A906032 (S=APH), 4B0906018 (P, Q), 6K0906032 (AA, AQ), 8N0906018Q - `result_selector_sub` |
+| X22 | 1.8T (APH, APP) | 06A906032 (S=APH), 6K0906032 (AA, AQ), 8N0906018 (Q=APP, S) - `result_selector_sub`; LAMFAW 7.10 |
+| F22 | 1.8T (ATW) | 4B0906018 (P, Q=ATW) - X22 mapsigs; split because it has the newer LAMFAW maps, KFWPLGTA, and RLSALULL |
 | 24M | 2.5 NA (BPS) | 07K906032B - full-flash; shard `24m` (emissions CD/CLA, CWMSRCAN, CAN tester codewords) |
 | S11038 | 2.5 NA (BPR) | 07K906032 (AA, BQ) - external EPROM; shard `s11038` |
 

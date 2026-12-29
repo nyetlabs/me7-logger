@@ -41,6 +41,7 @@ A block that needs a second file uses a layout-prefixed suffix (`24bcd-nl-lp-cb.
 # anchor    That earlier map. Its axis words are used unless this row sets its own.
 # rows      Row-axis point count, when the axes sit in front of the body.
 # cols      Column-axis point count. A curve sets cols and leaves rows out.
+#           rows 1 with xat keeps that axis over a guessed header in front.
 # plain     Keep that count when no axis is stored in front of the body.
 # xbits     Column axis-point width, 8 or 16. Omitted means 8 when cols is set.
 # ybits     Row axis-point width, 8 or 16. Omitted means 8 when rows is set.

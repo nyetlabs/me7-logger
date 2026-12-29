@@ -246,10 +246,10 @@ absent:
     - CDSLVE # not in F DAMOS
   # 06A906032S DAMOS: no KFVPLGU / VMAXNB*.
   # NMAX+NMAXF present.
-  # Q shares the block.
+  # F22 shares these and the x22 rows.
   # LDRLMX_ldhbn is short (two DA00AE6C calls).
   # KFLDHBN/LDPBN/LDRXN need mapsigs, not maps.yaml ats.
-  X22:
+  F22: &x22-absent
     - KFVPLGU # not in S DAMOS; DA004276 site is a curve, not the boost-ratio map
     - VMAXNB # NMAX + NMAXF located; not in S DAMOS
     - VMAXNB_0_A # NMAX + NMAXF located; not in S DAMOS
@@ -267,8 +267,17 @@ absent:
     - KFPRG # not in S DAMOS; residual gas reads the PRGNM curve
     - NASNOTKL # not in S DAMOS; the 8-point tmot curve is DMDNSM
     - KFURL # not in S DAMOS; residual gas reads the URLNM curve
-    - RLSALUN # not in S DAMOS; no ASE_rlsalun path
     - CDSLVE # not in S DAMOS
+  # F21 and 21e share the S DAMOS LAMFAW, LDRPID, and ASE code.
+  X22:
+    - CWLAMFAW # not in S DAMOS; LAMFAW 7.10 has no reader
+    - DLAMFAW # not in S DAMOS; LAMFAW 7.10 has no reader
+    - DLAMTANS # not in S DAMOS; LAMFAW 7.10 has no reader
+    - KFLAFWL # not in S DAMOS; LAMFAW 7.10 has no reader
+    - KFLAMKR # not in S DAMOS; LAMFAW 7.10 has no reader
+    - ZKWLAFWL # not in S DAMOS; LAMFAW 7.10 has no reader
+    - KFWPLGTA # not in S DAMOS; LDRPID opens on KFLDIOPU
+    - RLSALULL # not in S DAMOS; ASE reads only RLSALUN
   X22ka:
     - KFLDRQ1 # LDRQ1DY + LDRQ1ST located; Q1 integrator is not the map
     - NASNOTKL # no twin of the G nasnottm store; 0x870008 is the DMDNSM call
@@ -374,6 +383,7 @@ also:
   22N: *sai_cwgc
   24E: *sai_cwgc
   24KS: *sai_cwgc
+  X22: *x22-absent
   X22ka: *sai_cwgc
   25E: *sai_cwgc
   24b0: *sai_cwgc

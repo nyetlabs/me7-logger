@@ -2,12 +2,12 @@ mapsigs:
 # 4B0906018P/Q / 06A906032S. Pointer lands on the trailing axis; body is 16x12 back.
 # Call F2FF is a 6-point word — yord for the rpm axis (16).
 - {name: KFZW2, pattern: 88908880E6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXXDA005678, at: 6, add: -193, rows: 16, cols: 12, xat: 14, yord: true}
-# P 9E2F / Q 8E2F.
-- {name: DPUPS, pattern: 43F8XXXXFD03XE2F0D01XE2F}
-# Curve header 10 00 then body; E6FC 9A00/9800 is the count word.
-- {name: SNM16OPUW, pattern: 4276F6F4XXXXE6FC9X00F2FDXXF8, at: 8, add: 2, cols: 16, xbits: 16}
-# Exhaust BTS trip (S FD025F36 / P+Q FD025F15).
-- {name: TABGBTS, pattern: [D740060242F4XXXXFD025F15, D740060242F4XXXXFD025F36], at: 6}
+# DPUPS compare after the zero test on the same byte.
+- {name: DPUPS, pattern: 49A0ED02XXXX0D08F3F8XXXX43F8XXXXFD03XXXX0D01, at: 14}
+# Curve header 10 00 then body; E6FC is the count word.
+- {name: SNM16OPUW, pattern: 4276F6F4XXXXE6FCXXXXF2FDXXF8, at: 8, add: 2, cols: 16, xbits: 16}
+# First tabgm_w trip in LAMBTS. The same trip 0x30 later is the second threshold.
+- {name: TABGBTS, pattern: 0D01XXXXF2F4XXXXD740060242F4XXXXFD02XXXX0D0C, at: 14}
 # LDRLMX / LDRPID twins from 06A906032S.
 - {name: LDPBN, pattern: F2F50CFEE6FCXXXXE6FD0602F2FE, at: 6, frame: true, cols: 8, xbits: 16}
 - {name: LDIATA, pattern: C0848840E6FCXXXXE6FD0602F2FEXXXXDA82, at: 6, frame: true, cols: 8, xbits: 16}
@@ -17,7 +17,7 @@ mapsigs:
 - {name: KFLDHBN, pattern: XX8E8840F2F2XXXX8820E6FCXXXXE6FD0602E6FEXXXXE6FF0502, at: 12, frame: true, rows: 8, cols: 8, xbits: 8, ybits: 8, xtable: ap_kfldhbn_nmot, ytable: ap_kfldhbn_tsel}
 - {name: KFLDIMX, pattern: F2F5XXXX8850E6FCXXXXE6FD0702E6FEBX00E6FF0402, at: 8, frame: true, rows: 16, cols: 8}
 # Family wants DA80; Q uses DA82. Second C2F4 after the twin is LDRXN (body 66 before LDRXNZK).
-- {name: LDRXN, pattern: C2F4XXXX5C848840E6FCXXXXE6FD0702F2FE84F8DA82XXXX9820, at: 10, frame: true, add: 34, cols: 16, xbits: 16}
+- {name: LDRXN, pattern: C2F4XXXX5C848840E6FCXXXXE6FD0702F2FEXXXXDA82XXXX9820, at: 10, frame: true, add: 34, cols: 16, xbits: 16}
 # C: KRKTE byte after EXTP 0602 (x22ka uses 0702/C2FC). Q BE0C is even (16-bit);
 # P 650C / S 9B0C are odd — C2FA byte load, bits 8 (same as storage for S).
 - {name: KRKTE, pattern: D7400602C2FABE0C, at: 6}
@@ -30,12 +30,12 @@ mapsigs:
 # C: TABGSS / TABGSS2 (DC twin; page 0602).
 - {name: TABGSS, pattern: D7400602F2F7B63C7C1720745D03, at: 6}
 - {name: TABGSS, pattern: 0D08F2F4XXXXD740060242F4XXXXFD01, at: 12, also: [{name: TABGSS2, add: 2}], absent: F4A4FF4CEA209876}
-# C: KFLF (24egks twin; C2FE82F8 / DA826483).
-- {name: KFLF, pattern: '06F480018840E6FCXXXXE6FD0602{nmot:C2FE}C2FFA5F9DA826483', at: 8, frame: true, add: 30, rows: 12, cols: 16}
+# C: KFLF (24egks twin).
+- {name: KFLF, pattern: '06F480018840E6FCXXXXE6FD0602{nmot:C2FE}C2FFXXF9DA82', at: 8, frame: true, add: 30, rows: 12, cols: 16}
 # C: TVUB; P DC1D / Q F21D.
 - {name: TVUB, pattern: E6FEXXXXC2FFXX8ADA00427B, cols: 5, xbits: 8}
-# C: CWDLSAHK (P F3F8…6981 / Q F3FA…69A1). Common F3FA-only misses P.
-- {name: CWDLSAHK, pattern: F3FXXXXX69XX2D029F140D089A1406F0F2F4XXXX8AF40290258F, at: 2}
+# C: CWDLSAHK (F3F8…6981 / Q F3FA…69A1). Common F3FA-only misses the F3F8 form.
+- {name: CWDLSAHK, pattern: F3FXXXXX69XX2D02XXXX0D089AXX06XXF2F4XXXX8AF40290258F, at: 2}
 # C: class bits. Open sits after DB00 (DB00-as-open closes the window on itself).
 # Two chains share the window; first:true keeps the earlier site. XXBB is 8EBB/68BB.
 # S stores the 3C8D chain. The earlier 3A8D chain is CDHSH, CDLASH, and CDLATV.
@@ -55,6 +55,16 @@ mapsigs:
 - {name: fcm_cla, open: '{fcmEnd:F3F8}47F81400FDXX', pattern: F4A4XX4CEA20, count: 46F4XXXXXDXX}
 # C: fcm_dtc body. Common D740…3D05E6FX / 3D09E6FX miss; the path0/path1 marker is unique on Q/S.
 - {name: fcm_dtc, pattern: 17151715171517151411141114111411, table: true}
-# S / T. Same frame also loads NDLDRAPU. 6K uses its own nmot word.
-- {name: NLDIAPU, pattern: EAB03857E6FCXXXXE6FD0602C2FEF98A, at: 6, frame: true, add: 3, cols: 2}
-- {name: NLDIAPU, pattern: EAB0D0F8E6FCXXXXE6FD0602C2FEF18A, at: 6, frame: true, add: 3, cols: 2}
+# pu curve compared with nmot between two jumps to one exit.
+- {name: NLDIAPU, pattern: EAB0XXXXE6FCXXXXE6FD0602C2FEXXXXDA82XXXXC2F5XXF84054EAF0, at: 6, frame: true, add: 3, cols: 2}
+# F21 / 21e (06A906032S DAMOS). LAMFAW 7.10 reads only KFLAMKRL after FLAMKRN.
+- {name: KFLAMKRL, pattern: 8840E6FCXXXXE6FD0602C2FEXXXXC2FFXXF9DA82XXXX98501B54F2F50EFE7C85, at: 4, frame: true, add: 14, rows: 6, cols: 6}
+- {name: KFLDIMX, pattern: F2F4XXXX8840F2F5XXXX8850E6FCXXXXE6FD0702E6FEXXXXE6FF0402DA82XXXX0804F0849840, at: 14, frame: true, xat: 2, yat: 8}
+- {name: LDIATA, pattern: 00849D02E6F8FFFFE6FCXXXXE6FD0602F2FEXXXXDA82, at: 10, frame: true, xat: 18, rows: 1, cols: 8}
+- {name: FKKVS, pattern: F6F4XXXX8840C2F5XXF88850E6F4XXXXE6F50602, at: 14, frame: true, rows: 16, cols: 16, xbits: 16, ybits: 8}
+# LLR_nfsm: B_fs arm is NFSM. F21 indexes NLLM_n_A through a far table; 21e reads NLLM.
+- {name: NFSM, pattern: 4A88XXXX9AXXXXXXE6FCXXXXE6FD0602F2FEXXXXDA82XXXX8840, at: 10, frame: true, xat: 18}
+- {name: NLLM_0_A, pattern: 0D1BC2F4XXXX5C14C2F5XXXX00545C25D4C5XXXXD4D5XXXXF2FE, at: 18, deref: 1, dereffar: true, xat: 26, rows: 1, cols: 6, also: [{name: NLLM_1_A, add: 6}, {name: NLLM_2_A, add: 12}, {name: NLLM_3_A, add: 18}]}
+- {name: NLLM, pattern: 0D14E6FCXXXXE6FD0602F2FEXXXXDA82XXXXF7F8XXXXE6FCXXXXE6FD0602F2FEXXXXDA82XXXXF7F8XXXXE6FC, at: 4, frame: true, xat: 12, rows: 1, cols: 6}
+# ASE curve compared with rl. Only F22 has the RLSALULL arm in front.
+- {name: RLSALUN, pattern: E6FCXXXXF2FDXXXXF6F3XXXXDA00XXXXF2F3XXXX43F8XXF9FD02, xat: 6, cols: 8}

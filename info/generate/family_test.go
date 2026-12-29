@@ -64,7 +64,7 @@ func TestVAGShardSelection(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []string{"common.yaml", "family.yaml", "x22.yaml"}
-	if res.Layout != "X22" || !slices.Equal(res.MapShards, want) {
+	if res.Layout != "F22" || !slices.Equal(res.MapShards, want) {
 		t.Fatalf("layout %q shards %v", res.Layout, res.MapShards)
 	}
 }

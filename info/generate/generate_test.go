@@ -515,6 +515,12 @@ func TestApplyAxesYOrd(t *testing.T) {
 	if m.Bits != 16 || m.Rows != 8 || m.Y == nil || m.Y.Addr != 0 || m.Y.Count != 8 {
 		t.Fatalf("%+v %+v", m, m.Y)
 	}
+	img := []byte{0xE6, 0xFC, 16, 0, 0xC2, 0xFD, 0, 0xF8, 0xDA, 0, 0, 0, 0xF6, 0xF4, 0, 0x8E, 3, 10, 20, 30}
+	m = record.Map{}
+	applyAxes(img, [4]uint16{0x200}, opcode.MapHit{Rows: 1, Cols: 3, XBits: 8, XRam: 0x8E00}, &m)
+	if m.Rows != 1 || m.Cols != 3 || m.X == nil || m.Y != nil {
+		t.Fatalf("%+v", m)
+	}
 }
 
 func TestPressureConsts(t *testing.T) {

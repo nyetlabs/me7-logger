@@ -248,6 +248,26 @@ func TestKfzwopColumnIsLoad(t *testing.T) {
 	}
 }
 
+func TestKfkhfmShapeFromHeader(t *testing.T) {
+	path, err := ecucorpus.Open(t).Path("8N0906018AN-0004")
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := Generate(Options{Image: readBin(t, path), ImageName: filepath.Base(path), Scale: "off"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var m record.Map
+	for _, got := range res.Maps {
+		if got.Name == "KFKHFM" {
+			m = got
+		}
+	}
+	if opcode.FileOffset(m.Addr) != 0x15204 || m.Rows != 12 || m.Cols != 12 || axisOff(m) != [2]uint32{0x151F8, 0x151EC} {
+		t.Errorf("KFKHFM %#x %dx%d axes %x", m.Addr, m.Rows, m.Cols, axisOff(m))
+	}
+}
+
 func loadThenRpm(img []byte, m record.Map) bool {
 	if m.X == nil || m.Y == nil || m.X.Bits != 16 || m.Y.Bits != 16 {
 		return false
