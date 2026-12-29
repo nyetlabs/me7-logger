@@ -51,13 +51,13 @@ functions:
 	if len(got) != 2 {
 		t.Fatalf("%d maps", len(got))
 	}
-	if got[0].Name != "" || got[0].Addr != 0x810200 || got[0].Bits != 0 || got[0].Cols != 4 || got[0].Comment != Byte {
+	if got[0].Name != "" || got[0].Addr != 0x810200 || got[0].Bits != 0 || got[0].Cols != 4 || got[0].Interp != Byte {
 		t.Fatalf("%+v", got[0])
 	}
 	if got[0].X == nil || got[0].X.Addr != 0x810111 || got[0].X.Count != 4 || got[0].X.Bits != 8 || got[0].Y != nil {
 		t.Fatalf("%+v", got[0])
 	}
-	if got[1].Addr != 0x810300 || got[1].Cols != 4 || got[1].Comment != ByteB {
+	if got[1].Addr != 0x810300 || got[1].Cols != 4 || got[1].Interp != ByteB {
 		t.Fatalf("%+v", got[1])
 	}
 	if got[1].X == nil || got[1].X.Addr != 0x810122 || got[1].X.Bits != 16 || got[1].X.Count != 4 || got[1].Y != nil {
@@ -820,7 +820,7 @@ func TestROMCallee(t *testing.T) {
 	copy(img[0x100:], []byte{0xE6, 0xFC, 0x00, 0x10, 0xE6, 0xFD, 0x06, 0x02, 0xDA, 0x01, 0x24, 0xB6})
 	ns := []needle.Needle{{Name: "map_interp_rom", ROM: []uint32{0x01B624}}}
 	got := Locate(img, ns, opcode.StandardDPP, nil)
-	if len(got) != 1 || got[0].Addr != 0x819000 || got[0].Name != "" || got[0].Comment != "map_interp_rom" {
+	if len(got) != 1 || got[0].Addr != 0x819000 || got[0].Name != "" || got[0].Interp != "map_interp_rom" {
 		t.Fatalf("%+v", got)
 	}
 }

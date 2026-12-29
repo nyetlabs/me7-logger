@@ -11,10 +11,6 @@ mapsigs:
 # B4. Same KFZW call; body+0xC0 is KFZW2 (HF/CM). Own row so axes are not
 # stolen by an earlier KFZW without xat/yat.
 - {name: KFZW2, pattern: DB008890E6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXXDA00B878, at: 6, add: 192, xat: 18, yat: 14, rows: 16, cols: 12}
-# B4. Same 2045/4054CD05 hysteresis reader as 24bcd; E138 selects the KRALH arm.
-- {name: KRALH, pattern: C2F5XXXX2045C2F5XXXX4054CD05E138}
-# B4. 9D11/49A2 arm next to that reader (24bcd 9D11 forms miss without 49A2).
-- {name: KRANH, pattern: 43F8XXXX9D11F3FAXXXX49A2}
 # B4. Real 8x8 before common EDLDRP-114 junk; unique at 0x5fe76.
 - {name: KFLDRAPP, pattern: 9A011120E6FCXXXXC2FDXXXXC2FEXXXXDA00, at: 6, add: 18, rows: 8, cols: 8}
 # B4 LDRPID. Curve after KFLDIMX; F2FE928E is unique.
@@ -69,7 +65,6 @@ mapsigs:
 - {name: CWLAMFAW, pattern: D7400602C2F4CA0C68412D28, at: 6}
 - {name: KRKTE, pattern: D7400602C2FABC0C, at: 6, bits: 8}
 - {name: DPUPS, pattern: 43F8XXXXFD03XE2F0D01XE2F}
-- {name: KFMIRL, pattern: F6F2XXXXE6FC0C19F2FD84F8F2FEXXXXDA00DE73, at: 6, add: 60, rows: 16, cols: 12, xbits: 16, ybits: 16}
 - {name: SNM16OPUW, pattern: 4276F6F4XXXXE6FC9X00F2FDXXF8, at: 8, add: 2, cols: 16, xbits: 16}
 - {name: LDPBN, pattern: F2F50CFEE6FCXXXXE6FD0602F2FE, at: 6, frame: true, cols: 8, xbits: 16}
 - {name: LDIATA, pattern: 00849D02E6F8FFFFE6FCXXXXE6FD0602F2FEXXXXDA82F686, at: 10, frame: true, cols: 8}

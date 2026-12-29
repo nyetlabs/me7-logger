@@ -65,7 +65,7 @@ func Model(maps []record.Map, image []byte, title string, mhz int) (m *model.Mod
 	fromCall := map[string]bool{}
 	for _, r := range maps {
 		pat[r.Name] = r.Pattern
-		fromCall[r.Name] = r.Rows > 0 || r.Comment != ""
+		fromCall[r.Name] = r.Rows > 0 || r.Interp != ""
 	}
 	conflicts = axisPoints(m, image, pat)
 	conflicts = append(conflicts, aligned(m, image, pat)...)
@@ -91,7 +91,7 @@ func Checksum(image []byte) *model.Checksum {
 }
 
 // noteESKONF writes the 2-bit slot legend onto ESKONF. The dispatcher
-// needle is config data. An image that does not carry it keeps the comment.
+// needle is config data. An image that does not carry it has no comment.
 func noteESKONF(m *model.Model, image []byte) {
 	b, err := config.Read("", config.ESKONFFile)
 	if err != nil {
@@ -435,7 +435,6 @@ func object(r record.Map, part string) *model.Object {
 	o := &model.Object{
 		ID:          r.Name,
 		Description: config.Description(r.Name),
-		Comment:     r.Comment,
 		Shape:       "value",
 		Address:     model.Addr(opcode.FileOffset(r.Addr)),
 		Rows:        1,

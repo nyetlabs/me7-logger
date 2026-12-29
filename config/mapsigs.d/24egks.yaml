@@ -16,7 +16,7 @@ mapsigs:
 - {name: ZKWLAFWL, pattern: C2FC6A145C8CE6FD0080F0E4F2FF94A1}
 - {name: KFLDIMX, pattern: F2F56A8C8850E6FCE40FE6FD0A02E6FE8814, at: 8, frame: true, yat: 2}
 - {name: KFLDIOPU, pattern: F2F5588C8850E6FCB221E6FD0602E6FED700, at: 8, frame: true, yat: 2}
-- {name: KRFKLN, pattern: 9A380D10E6FCE81EE6FD0602, at: 6, frame: true, xat: 18, also: [{name: KRANH, add: -17}]}
+- {name: KRFKLN, pattern: 9A380D10E6FCE81EE6FD0602, at: 6, frame: true, xat: 18}
 # DQ. The next call. CM's DAMOS names this body LDRXNZK, 66 bytes after LDRXN.
 - {name: LDRXNZK, pattern: '9A4D0D[80/8F]E6FC3A1AE6FD0A02', at: 6, frame: true, add: 34, cols: 16, xbits: 16}
 - {name: KFLAMKRL, pattern: E6FCBB13E6FD0602E6FE7E02E6FF0602, frame: true}
@@ -27,7 +27,6 @@ mapsigs:
 - {name: KFMIZUOF, pattern: 98A7E6FC8A1FE6FD9800, at: 4, xat: 14}
 - {name: KFMIOP, pattern: F6F444A7E6FC006DE6FD606EF2FE6E8C, at: 6, yat: 14}
 - {name: TMNSMN, pattern: 43F8E71FED05F3FA2B89}
-- {name: KRALH, pattern: C2F5D31E2045C2F5BDF94054CD05E138}
 - {name: TABGBTS, pattern: '42F4[90/95][00/C1]FD04E11875F8[01/A3][88/FC]'}
 # DQ-0010 1E89 and DQ-0060 1D89. [1C/FC] is those two. The mask row above already covers 0060.
 - {name: TABGBTS, pattern: '42F4XXXXFD04E11875F8[1C/FC]89'}
@@ -121,9 +120,6 @@ mapsigs:
 # DC lamfa. F2 F4 is the column and F2 F5 is the row. The D4 word is the far pointer.
 - {name: KFLAMKR, pattern: D740E100F2F484098840D740E100F2F56A098850C2F212FA5C22D4C2AA3FD4D2AC3FE6FE7202E6FF0602, at: 28, deref: 1, dereffar: true, cols: 6, rows: 6, xat: 6, yat: 16}
 - {name: KFLAFWL, pattern: D740E100F2F584098850D740E100F2F29E098820C2F312FA5C23D4C3A23FD4D3A43FE6FE7202E6FF0602, at: 28, deref: 1, dereffar: true, cols: 6, rows: 8, xat: 6, yat: 16}
-# DC knock. EXTP 0602. KRALH is the rl hysteresis, KRANH the nmot hysteresis.
-- {name: KRALH, pattern: C2F50C182045C2F5B5F94054CD05E138F7F8988A}
-- {name: KRANH, pattern: 43F8AB18FD05E7FA1000}
 # DC scalars. The word at byte 6 is the body. TABGBTS uses page 0702.
 - {name: TMNSMN, pattern: F3F8408A43F8F81BED05F3FA3F8A43FAF71BFD0D, at: 6}
 - {name: TABGBTS, pattern: D740070242F48612FD04E11875F83B8A0D13, at: 6}
@@ -166,8 +162,6 @@ mapsigs:
 - {name: KFFWL_1_A, pattern: ['F2F4[08/09]098840F2F5[20/39]8C8850C2F2[10/DD]FA5C22D4C2[08/49][61/ED]D4D2[20/75][61/ED]E6FE[90/97][21/E5]E6FF0602DA834445', F2F4A0098840F2F5A28C8850C2F230FA5C22D4C2C670D4D2C870E6FE1433E6FF0602DA834445], at: 20, deref: 1, derefat: 4, dereffar: true, xat: 2, rows: 8, cols: 6, xbits: 16, yord: true, bits: 16, absent: '810077A70000D67E'}
 # DC. Same 4A 88 01 68 tail as DQ. The F3 FA word is the body.
 - {name: CWKONABG, pattern: D7400602F3FAB90169A23A8888364A880168, at: 6}
-# DC KFMIRL. Desired load, 16 by 16. The result limits rlsol.
-- {name: KFMIRL, pattern: E6FCD256F2FD9EF8F2FECC9FDA00DE73F084, add: 68, rows: 16, cols: 16, xbits: 16, ybits: 16}
 # DC/DQ-0010/AK/AS bitmask before XX (DQ XX is multi; DH/AA need XX for 745C/565C).
 # 559E. Count 4 at 0x817452, body 0x817458. The shared row requires five points.
 - {name: TVUB, pattern: E6FE5874C2FF9A89DA00982D, cols: 4}
@@ -198,7 +192,6 @@ mapsigs:
 - {name: KFMIZUFIL, pattern: 0D0BE6FCXXXXE6FD9800F2FE948C, at: 4, xat: 12, yat: 16}
 - {name: KFMIZUOF, pattern: A6A7E6FCXXXXE6FD9800, at: 4, xat: 14}
 - {name: KFFLLDE, pattern: '8820E6FCXXXXE6FD0A02E6FE[8E/8F][18/F9]', at: 4, frame: true, xat: -8, yat: -2}
-- {name: KRALH, pattern: C2F5D41E2045C2F5BDF94054CD05E138}
 # KFLDHBN header is 08 08 then the same 8-bit axes CM scores with add 18.
 - {name: KFLDHBN, pattern: 'E6FCA63BE6FD0902{nmot:C2FE}D740E100C2FFE608', frame: true, add: 18, rows: 8, cols: 8}
 # DQ-0060 ends C2FF1F18; DQ-0010 keeps 1C18. Must beat common KFTARX anchor.
@@ -219,8 +212,7 @@ mapsigs:
 - {name: KFFWTBR, pattern: 8870E6FCXXXXE6FD0602C2FEB5F9, at: 4, frame: true, add: 20, cols: 8, rows: 10}
 # DC. 51 bytes before the KFFWTBR body (also cannot set cols/plain).
 - {name: FWFTBRTA, anchor: KFFWTBR, add: -51, cols: 14, plain: true}
-# KRANH is 17 bytes before that body.
-- {name: KRFKLN, pattern: '9A[38/FE]0D[00/EF]E6FC[E1/E5][1A/FB]E6FD0602', at: 6, frame: true, xat: 18, also: [{name: KRANH, add: -17}]}
+- {name: KRFKLN, pattern: '9A[38/FE]0D[00/EF]E6FC[E1/E5][1A/FB]E6FD0602', at: 6, frame: true, xat: 18}
 - {name: DLAMTANS, pattern: 5C548840C2F42C898840E6F46939, at: 12, frame: true, cols: 4}
 - {name: DWKRMSN, pattern: D7400602C2F4XXXX68412D1BF2F4XXXX, at: 6, add: 1, xat: 14}
 # Body starts 20 0F 56 12, the same curve CM scores with add 34.
@@ -269,7 +261,6 @@ mapsigs:
 # DH 0C3B; AA FC3B. Body is the E6FC immediate plus 2.
 - {name: SNM16OPUW, pattern: F6F4D88CE6FCXX3BF2FD9EF8, at: 6, add: 2}
 - {name: KFMIOP, pattern: F6F4XXXXE6FCXXXXE6FDXXXXF2FEXXXXF0F4, at: 6, yat: 14}
-- {name: KRALH, pattern: C2F5XXXX2045C2F5B7F94054CD05E138}
 # DH. Same 8820/0902 frame as KFFSLDE's sibling; DAMOS names it only on -0004.
 - {name: KFFLLDE, pattern: 8820E6FCXXXXE6FD0902E6FE4C3F, at: 4, frame: true, xat: -8, yat: -2}
 # AA-0004. TABGBTS 0x1EC02. KFLDHBN XDF lists y-axis (0x28230); add 18 is the body.
@@ -279,7 +270,7 @@ mapsigs:
 - {name: DPUPS, pattern: 43F8XXXXFD03E11A75FA6AA1}
 - {name: TMNSMN, pattern: 43F8XXXXED05F3FA5C8A}
 # AA. F2FE B209 is the axis; 9A3C0DF0 has no F2 and fails mapAxis.
-- {name: KRFKLN, pattern: 9A390D20E6FC4D1CE6FD0602D740E100F2FEB209, at: 6, frame: true, xat: 18, also: [{name: KRANH, add: -17}]}
+- {name: KRFKLN, pattern: 9A390D20E6FC4D1CE6FD0602D740E100F2FEB209, at: 6, frame: true, xat: 18}
 - {name: ZKWLAFWL, pattern: C2FCXXXX5C8CE6FD0080F0E4F2FF7AA2}
 - {name: KFWPLGTA, pattern: E6FCCC09E6FD0602E6FE1401E6FF0402, frame: true}
 # AA. Same 0D0C / F2FE9EF8 shape as 23g; body DAMOS-less at 0x2856a.
@@ -322,11 +313,9 @@ mapsigs:
 # DPUPS also hits AK-0003. The 43F8070F prefix is shared; the 75FA word moved.
 - {name: DPUPS, pattern: 43F8070FFD03E11A75FAXXXX}
 - {name: TMNSMN, pattern: 43F8821EED05F3FAXX8A}
-- {name: KRALH, pattern: C2F5F31F2045C2F5B9F94054CD05}
-- {name: KRFKLN, pattern: 9A380DC0E6FC0820E6FD0602, at: 6, frame: true, xat: 18, also: [{name: KRANH, add: -17}]}
+- {name: KRFKLN, pattern: 9A380DC0E6FC0820E6FD0602, at: 6, frame: true, xat: 18}
 - {name: KFWPLGTA, pattern: F2F4XX8D8840F2F5XX8D8850C2F22EFA5C12C2F336FA00325C23D4C39C4DD4D39E4DE6FE3801, at: 28, deref: 1, dereffar: true, cols: 12, rows: 12, xat: 2, yat: 8}
 - {name: FBSTABGM, pattern: 'E6FC4A2FE6FD0902D740E100F2FE[30/F1]0C', frame: true, add: 10, cols: 4, xbits: 16}
-- {name: KFMIRL, pattern: E6FC902FE6FD0702F2FE9EF8F2FF0EA2DA83, at: 2, frame: true, add: 68, rows: 16, cols: 16, xbits: 16, ybits: 16}
 # AK-0003. Separate skeleton from AK-0004/AS-0003.
 # The word after LDMXNP is a scalar compare, not the Q0 curve.
 - {name: LDRQ0DY, pattern: DA82465D42F4XXXXBD02, at: 6, cols: 1, plain: true}
@@ -341,8 +330,7 @@ mapsigs:
 - {name: KFLDHBN, pattern: 'E6FCF013E6FD0A02{nmot:C2FE}D740E100C2FFF508', frame: true, add: 18, rows: 8, cols: 8}
 - {name: TMNSMN, pattern: 43F8881EED05F3FA6E8A}
 - {name: ZKWLAFWL, pattern: C2FC85145C8CE6FD0080F0E4F2FFB8A2}
-- {name: KRALH, pattern: C2F5FA1D2045C2F5B9F94054CD05E138}
-- {name: KRFKLN, pattern: 9A390D00E6FC2F1EE6FD0602D740E100F2FEBC09, at: 6, frame: true, xat: 18, also: [{name: KRANH, add: -17}]}
+- {name: KRFKLN, pattern: 9A390D00E6FC2F1EE6FD0602D740E100F2FEBC09, at: 6, frame: true, xat: 18}
 - {name: KFLAMKR, pattern: D740E100F2F4C4098840D740E100F2F5A8098850C2F234FA5C22D4C21A50D4D21C50E6FE7C02, at: 28, deref: 1, dereffar: true, cols: 6, rows: 6, xat: 6, yat: 16}
 - {name: KFLAFWL, pattern: D740E100F2F4C4098840D740E100F2F5DC098850C2F234FA5C22D4C21250D4D21450E6FE7C02, at: 28, deref: 1, dereffar: true, cols: 6, rows: 8, xat: 6, yat: 16}
 - {name: KFWPLGTA, pattern: F2F4XXXX8840F2F50C8D8850C2F22CFA5C12C2F334FA00325C23D4C34A4DD4D34C4DE6FE3801, at: 28, deref: 1, dereffar: true, cols: 12, rows: 12, xat: 2, yat: 8}

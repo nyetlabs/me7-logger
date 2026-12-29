@@ -54,9 +54,9 @@ mapsigs:
 - {name: KLDMASRL, pattern: C2F4XXXX66F480002D034AXXXXXX0D01XXXXF3F8XXXXF7F8XXXX8AXX1C, add: 9, cols: 5}
 - {name: KLDMASRL, pattern: 060242F474359D02XXXX0D0FF2F46A9D, at: 8, cols: 5}
 - {name: MLHFM, pattern: 7C145C14D454XXXXXXXXXXXXF2XXXXXXXXXXXXXXXXXXXXXXXXXXXXFF, at: 6}
-# [78/FD] is 78/7A (X22ka / 22m).
-- {name: KFMIRL, pattern: 'E6FCXXXXF2FD[78/FD]F8F2FEXXXXDA00DE73F084', add: 60, rows: 16, cols: 12, ybits: 16, xbits: 16}
-- {name: KFMIRL, pattern: 9AF402E0EA00XXXXF78EE29B, at: 6, rows: 16, cols: 12, ybits: 16, xbits: 16}
+# scanMirl. The packed header gives the shape.
+- {name: KFMIRL, open: '{etazwbm:C2FX}C2F4XXXX0BX4F2FXXXXX', pattern: 'E6FCXXXXF2FDXXXXF2FEXXXX{slot:14}', hdr: true, xbits: 16, ybits: 16}
+- {name: KFMIRL, open: '{etazwbm:C2FX}C2F4XXXX0BX4F2FXXXXX', pattern: E6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXXDA8XXXXX, frame: true, hdr: true, xbits: 16, ybits: 16}
 # [F1/FD] is F1/F3 (X22ka A/B / 22m).
 - {name: TVUB, pattern: ['E6FEXXXXC2FF[F1/FD]8ADA00', E6FEXXXXC2FF1486], cols: 5}
 # Direct B850 on 22m; CC00 pad before B850 on 22N AA/T.
@@ -138,9 +138,9 @@ mapsigs:
 # 0D08 prefix keeps one hit on X22ka A/B (bare D740 row hits three).
 - {name: CATR, pattern: 0D08D7400602F3F8XXXX69812D02, at: 8}
 - {name: FKHABMN, pattern: [43F8XXXXED05E6F45000, 43F8XXXXED0DE6F4]}
-# [89/FD] is 89/8B (X22ka / 22m).
-- {name: KRALH, pattern: ['C2F5XXXX2045C2F5[89/FD]F94054BD05', F3F8XXXXD740E100F3FA1A09]}
-- {name: KRANH, pattern: E004F6F4XXXX06F0080098809890DB008860F3F8XXF8D740060243F8XXXXFD04E11A75FAXXXX0D12D7400602F3F8XXXXD740, at: 46}
+# Knock hysteresis: KRANH is compared with nmot, KRALH with rl in the same function.
+- {name: KRANH, pattern: 'C2F5XXXX2045{nmot:C2F5}4054CD05E148'}
+- {name: KRALH, open: 'C2F5XXXX2045{nmot:C2F5}4054CD05E148', pattern: 'C2F5XXXX2045{rl:C2F5}4054[8D/8F]05'}
 - {name: LDEIAP, pattern: D740060243F8XXXXBD2543FC, at: 6}
 - {name: LDHIA, pattern: FD34D7400602F3F8XXXXD740, at: 8}
 - {name: UMDYLDR, pattern: D740060243F8XXXXBD016F4B, at: 6}
@@ -250,21 +250,18 @@ mapsigs:
 # the RAM words whose setup stored the row and column headers.
 - {name: KFMRES, pattern: 0D0CE6FCXXXXE6FDXXXXF2FEF489F2FFEA89DA00CC2A, at: 4, xat: 16, yat: 12}
 - {name: KFMRESK, pattern: 9D0DE6FCXXXXE6FDXXXXF2FEF489F2FFEA89DA00CC2A, at: 4, xat: 16, yat: 12}
-# scanKfzwop. The first slot-17 call is KFZWOP2, and the next one is KFZWOP.
+# The call scaled by the blend weight (fnwue or derived) is KFZWOP2; 255-weight is KFZWOP.
 # F2 FF is the load column and F2 FE is the rpm row.
-- {name: KFZWOP2, pattern: E6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXXDA00242BXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX0100E4800200E6FC, xat: 14, yat: 10}
-- {name: KFZWOP, pattern: 0100E4800200E6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXXDA00242B, at: 8, xat: 20, yat: 16}
-- {name: KFZWOP, pattern: F6F422A5E6FCXXXXE6FDXXXXF2FE0A8AF2FF1EA5DA00242B, at: 6, xat: 18, yat: 14}
-- {name: KFZWOP2, pattern: F1E8E6FCXXXXE6FDXXXXF2FE0A8AF2FF1EA5DA00242B, at: 4, xat: 16, yat: 12}
+- {name: KFZWOP, pattern: '1B45F2F40EFEB840F4800100E4800200E6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', at: 18, xat: 30, yat: 26}
+- {name: KFZWOP2, open: '1B45F2F40EFEB840F4800100E4800200E6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', pattern: 'E6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}', xat: 14, yat: 10}
+# Adjacent calls: the second takes the weight.
+- {name: KFZWOP, pattern: 'E6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}F1E8E6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}E4800400', xat: 14, yat: 10}
+- {name: KFZWOP2, pattern: 'E6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}F1E8E6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXX{slot:17}E4800400', at: 24, xat: 36, yat: 32}
 - {name: KFZW, pattern: 3D0FE6FCXXXXE6FDXXXXF2FE0E8AF2FF1E8ADA00242B, at: 4, xat: 16, yat: 12}
 - {name: KFZW2, pattern: 3D10E6FCXXXXE6FDXXXXF2FE0E8AF2FF1E8ADA00242B, at: 4, xat: 16, yat: 12}
 - {name: KFZWWLNM, pattern: 'C088E6FCXXXXE6FDXXXXF2FE[EC/ED][89/FD]F2FF[00/D3][88/F9]DA00242B', at: 4, xat: 16, yat: 12}
 - {name: KFMRES, pattern: [0D0CE6FCXXXXE6FD8831, 0D0BE6FCXXXXE6FD0230], at: 4}
 - {name: KFMRESK, pattern: 9D0DE6FCXXXXE6FD, at: 4}
-# R. The 22A5 call is a curve. KFZWOP is the later map, callee DA00B878.
-- {name: KFZWOP, pattern: 0100E4800200E6FCC217E6FD126AF2FE7E8CF2FF2CA6DA00B878, at: 8, xat: 20, yat: 16}
-- {name: KFZWOP, pattern: 22A5E6FCXXXX, at: 4}
-- {name: KFZWOP2, pattern: 'F1E8E6FCXXXXE6FD[54/F5]69', at: 4}
 # Curve lookup: r12 is the count byte, and the body follows the five axis bytes.
 # The curve interpolation is 0x246E or 0x716A.
 - {name: KLDMASRL, pattern: [C2F4XXXX68442D1FC2F4XXXX66F410002D0DE6FCXXXXC2FDXXXXDA006E24, C2F4XXXX68442D1FC2F4XXXX66F410002D0DE6FCXXXXC2FDXXXXDA006A71], at: 20, add: 6, cols: 5}
@@ -281,11 +278,6 @@ mapsigs:
 - {name: MLHFM, pattern: 8850E6FCXXXXE6FD0902E6FE6C32, at: 4, add: 4}
 - {name: KFMSNWDK, pattern: C2A0XXXXE116, add: 11}
 - {name: WDKUGDN, pattern: E6FCXXXXF2FDB889}
-- {name: KFMIRL, pattern: [0D09E6FCXXXXF2FDXXF8F2FE, B89FE6FCXXXXF2FD], at: 4, add: 68, rows: 16, cols: 16, ybits: 16, xbits: 16}
-# scanMirl arm 2. The body is 68 bytes past the frame.
-- {name: KFMIRL, pattern: 'E6FCXXXXE6FD0702F2FEXXF8F2FFXX[A0/FE]DA83', at: 2, frame: true, add: 68, rows: 16, cols: 16, xbits: 16, ybits: 16}
-# The F048 tails are the pointer table.
-- {name: KFMIRL, pattern: 'F048004A08049860987098809890DB00[C2/CF]F4[C0/C9][80/C0]', add: 28, rows: 16, cols: 16, ybits: 16, xbits: 16}
 - {name: FBSTABGM, pattern: 42F4XXXXDD05D740070242F4782EAD02DF3D, add: 14, cols: 4, xbits: 16}
 # KFVPDKSD/SE: F048…BC58 and D4F9E6FC are code false positives (mem 577C).
 # Real bodies are in family shards (24egks LDRPLS E6FC/F2FE frames).
@@ -304,7 +296,7 @@ mapsigs:
 - {name: DWKRMSN, pattern: [C2F4XXXX68412D1BF2F46E97, C2F4XXXX68412D1BF2F48897], add: 1}
 # Same F3 F8 site on 22m/S, X22ka A/B, and 22N/AA.
 - {name: DWKRMSN, pattern: 3D14D7400602F3F8XXXX49813D0E, at: 8, add: 1, cols: 16}
-- {name: KRFKLN, pattern: F3F8XXXXD7400602F3FAFB1B, add: 17, also: [{name: KRANH}], absent: F4A4FF4CEA209876}
+- {name: KRFKLN, pattern: F3F8XXXXD7400602F3FAFB1B, add: 17, absent: F4A4FF4CEA209876}
 - {name: KFLDIOPU, pattern: DD1CD7400602C2F7XXXX, at: 8, add: 1, also: [{name: KFWPLGTA, add: 65}]}
 - {name: LDIATA, pattern: F3F8XXXXD7400602F3FCB91F, add: 1, also: [{name: LDHIA}]}
 - {name: TLDIAPN, pattern: 43F8XXXX9D040981F7F806A3, add: 1}
@@ -376,7 +368,6 @@ mapsigs:
 - {name: KFKHFM, pattern: CD0DF3F4XXXXF7F471F8F3F4D40A, at: 4, add: 77, rows: 14, cols: 14}
 - {name: SNM16OPUW, pattern: XX8DE6FCXXXXF2FD02F8F2FE968D, at: 4, add: 2}
 - {name: KFMSNWDK, pattern: 80DFF2F3F8F842F368A09D10E003F062F073F2F4XXXX, at: 20, add: 88, rows: 16, cols: 6, ybits: 16, xbits: 16}
-- {name: KFMIRL, pattern: XX37E6FCXXXXF2FDXXA6DA00D071, at: 4, add: 96, rows: 16, cols: 16, ybits: 16, xbits: 16}
 - {name: TVUB, pattern: 4EA2DB008860C2F409F98840C2F400F88840E6F4XXXX, at: 20, add: 96, cols: 5}
 - {name: FBSTABGM, pattern: 070242F4XXXX3D04E08574F540A3, at: 4, add: 58, cols: 4, xbits: 16}
 - {name: FWFTBRTA, pattern: 0602C2F4XXXXF6F460A0DB00E6FCXXXX, at: 4, add: 94, cols: 14}
@@ -401,7 +392,6 @@ mapsigs:
 - {name: CDLSHV, pattern: FFFB64F4BC8CD7400602C2F4XXXX68412D05, at: 12}
 - {name: CDSLS, pattern: AC0168412D04E04474F4BA8C0D04E6F4FBFF64F4BA8CD7400602C2F4XXXX, at: 28, add: 4}
 - {name: CDTES, pattern: 0602C2F4AC0168412D04E04474F4BA8C, at: 4, add: 1}
-- {name: KRALH, pattern: 2A46C2F4A0F7E0154C54D7400602C2F4XXXX, at: 16, add: 68}
 - {name: TDLDRA, pattern: 4E3C43F800F89D0CD7400602C2F4XXXX, at: 14, add: 1, also: [{name: TDLDRA2, add: 2}]}
 - {name: TULV1, pattern: 060243F8XXXX9D040981F7F88CA60D0B, at: 4}
 - {name: ZKWLAFWL, pattern: C2FCXXXX5C8CE6FDFF7F}

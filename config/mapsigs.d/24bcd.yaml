@@ -92,19 +92,6 @@ mapsigs:
 - {name: KFZW, pattern: [3D0FE6FCXXXXE6FD8631, 3D0FE6FCXXXXE6FD3235], at: 4}
 - {name: KFZW2, pattern: '3D10E6FCXXXXE6FD[86/AF][30/FE]', at: 4}
 - {name: KFZW2, pattern: [3D10E6FCXXXXE6FDC230, 3D10E6FCXXXXE6FD3235], at: 4, xat: 16, yat: 12}
-- {name: KFZWOP, pattern: [0200E6FCXXXXE6FDD06A, 0200E6FCXXXXE6FD3A67], at: 4}
-- {name: KFZWOP, pattern: '0200E6FCXXXXE6FD[10/19]69', at: 4}
-- {name: KFZWOP, pattern: 0200E6FCXXXXE6FD306D, at: 4}
-- {name: KFZWOP2, pattern: [B2A5E6FCXXXXE6FDD06A, 84A5E6FCXXXXE6FD3A67], at: 4}
-- {name: KFZWOP2, pattern: [7AA6E6FCXXXXE6FD1269, 96A6E6FCXXXXE6FDF469], at: 4}
-- {name: KFZWOP2, pattern: ACA6E6FCXXXXE6FD306D, at: 4}
-- {name: KRALH, pattern: 'X6[A1/FD]0D12D7400602F3F8XXXX', at: 10}
-- {name: KRALH, pattern: [43F8XXXX9D11F3FA8B8A49A1, C2F5XXXX2045C2F5B3F94054CD05]}
-# NL/CJ: F3FA1B09 (25a uses the same tail; 24BCD does not load 25a).
-- {name: KRALH, pattern: F3F8XXXXD740E100F3FA1B09}
-- {name: KRANH, pattern: [E717D7400602C2F5XXXX, 5B18D7400602C2F5XXXX], at: 8}
-- {name: KRANH, pattern: [9D18D7400602C2F5XXXX, A819D7400602C2F5XXXX], at: 8}
-- {name: KRANH, pattern: 8A61F7F87A8AE6FCXXXX, at: 8, frame: true}
 - {name: KRFKLN, pattern: '[83/E3]8A9A3A0DX0E6FCXXXX', at: 8, frame: true}
 - {name: KRFKLN, pattern: [B78A9A390DC0E6FCXXXX, C08A9A390D80E6FCXXXX], at: 8, frame: true}
 - {name: KRFKLN, pattern: 668A9A390D50E6FCXXXX, at: 8, frame: true}
@@ -179,10 +166,6 @@ mapsigs:
 - {name: KFFWTBR, pattern: XX0ADB00889088808870E6FCXXXX, at: 12, frame: true, add: 20, cols: 8, rows: 10}
 - {name: KFLDRXO, pattern: '[C8/E9]B98AF55300E6FCXXXX', at: 8, frame: true, add: 14, cols: 4, rows: 8}
 - {name: KFLF, pattern: '8840E6FCXXXXE6FDXXXX{nmot:C2FE}C2FFB3F9', at: 4, frame: true, add: 30, rows: 12, cols: 16}
-# 1ML A-0002. FUN_0073de header 0x4F5E, nmot_w and misopl1_w. The 0C9F arm hits a curve.
-- {name: KFMIRL, pattern: E6FC5E4FF2FD9CF8F2FEBA9EDA00DE73F084, at: 2, add: 68, cols: 16, rows: 16, xbits: 16, ybits: 16}
-- {name: KFMIRL, pattern: [E49EE6FCXXXXF2FD9EF8, 0C9FE6FCXXXXF2FD], at: 4, add: 68, cols: 16, rows: 16, xbits: 16, ybits: 16}
-- {name: KFMIRL, pattern: C09FE6FCXXXXF2FD, at: 4, add: 68, cols: 16, rows: 16, xbits: 16, ybits: 16}
 - {name: KFVPDKLD, pattern: ['E10CE6FCXXXXE6FDXXXX{nmot:C2FE}', '9CA4E6FCXXXXE6FDXXXX{nmot:C2FE}', 'B6A4E6FCXXXXE6FDXXXX{nmot:C2FE}', 'BAA4E6FCXXXXE6FDXXXX{nmot:C2FE}', '98A4E6FCXXXXE6FDXXXX{nmot:C2FE}'], at: 4, frame: true, add: 24, cols: 12, rows: 10}
 - {name: KFVPDKSD, pattern: E6FCXXXXE6FDXXXXF2FEXX8CF2FFXX8CDA83XXXXF084, at: 2, rows: 12, cols: 12, xbits: 16, ybits: 16, xat: 10, yat: 14}
 - {name: KFVPDKSE, pattern: E6FCXXXXE6FDXXXXF2FEXX8CF2FFXX8CDA83XXXXE6F20080, at: 2, rows: 12, cols: 12, xbits: 16, ybits: 16, xat: 10, yat: 14}
@@ -338,24 +321,19 @@ mapsigs:
 # LQ copies of the LP rows. The immediates differ and each pattern occurs once.
 - {name: KFMIOP, pattern: F0F4E6FCXXXXE6FD4E69, at: 4}
 - {name: KFZW, pattern: 3D0FE6FCXXXXE6FD5631, at: 4}
-- {name: KFZWOP, pattern: 0200E6FCXXXXE6FD4E69, at: 4}
 - {name: LDPBN, pattern: 7C148840E6FCXXXXE6FD0602F2FEAE8C, at: 6, frame: true}
 - {name: NLDIAPU, pattern: B980E6FCXXXXE6FDXXXXD740E100C2FE6208, at: 4, frame: true, add: 3, cols: 2}
 - {name: LDHIA, pattern: C2FEXXXXD7400602C2FF7F19}
-- {name: KRALH, pattern: C2F548182045C2F5B9F94054CD05}
 - {name: KFFLLDE, pattern: 8820E6FCXXXXE6FDXXXXE6FE0A37, at: 4, frame: true}
 - {name: KFMIZUOF, pattern: C4A6E6FCXXXXE6FD8E00, at: 4}
-- {name: KFZWOP2, pattern: 78A6E6FCXXXXE6FD4E69, at: 4}
 - {name: LDIATA, pattern: E6FCXXXXE6FDXXXXF2FED88CDA82, frame: true}
 - {name: FWFTBRTA, pattern: D2F9D740E100F7F86908E6FCXXXX, at: 12, frame: true, add: 15, cols: 14}
 - {name: KFLDIMX, pattern: 38A48840F2F5BE8C8850E6FCXXXX, at: 12, frame: true}
 - {name: KFLDRL, pattern: 3AA48840F2F5BE8C8850E6FCXXXX, at: 12, frame: true}
 - {name: KRFKLN, pattern: B78A9A390D80E6FCXXXX, at: 8, frame: true}
 - {name: DLAMTANS, pattern: 5C548840C2F4D2F98840E6F4XXXX, at: 12, frame: true, cols: 4}
-- {name: KFMIRL, pattern: AC9FE6FCXXXXF2FD, at: 4, add: 68, cols: 16, rows: 16, xbits: 16, ybits: 16}
 - {name: TABGBTS, pattern: '42F4XXXXFD04E11875F8[16/B6][88/FC]'}
 - {name: DWKRMSN, pattern: D740E100F7F8CC08E6FC0818, at: 10, frame: true}
-- {name: KRANH, pattern: 4C18D7400602C2F5XXXX, at: 8}
 - {name: FBSTABGM, pattern: 'F094E6FCXXXXE6FD[01/F1]02D740E100F2FE[22/E7][08/F8]', at: 4, frame: true, add: 10, cols: 4, xbits: 16}
 - {name: KFLDRAPP, pattern: '13B0E6FCXXXXE6FDXXXX{nmot:C2FE}C2FFBC89', at: 4, frame: true, add: 18, rows: 8, cols: 8}
 # DH copies. Each new pattern is the sibling row with that image's immediates.
@@ -368,7 +346,6 @@ mapsigs:
 - {name: LDHIA, pattern: C2FEXXXXD7400602C2FF451D}
 - {name: NLDIAPU, pattern: B980E6FCXXXXE6FDXXXXD740E100C2FE7008, at: 4, frame: true, add: 3, cols: 2}
 - {name: FWFTBRTA, pattern: 5B8AD740E100F7F87708E6FCXXXX, at: 12, frame: true, add: 15, cols: 14}
-- {name: KRALH, pattern: C2F5XXXX2045C2F5B7F94054CD05}
 - {name: KFFWTBR, pattern: 8870E6FCXXXXE6FDXXXXC2FEB7F9, at: 4, frame: true, add: 20, cols: 8, rows: 10}
 - {name: KFLDIMX, pattern: F2F5C88C8850E6FCXXXXE6FD0902E6FEBA25, at: 8, frame: true, yat: 2}
 - {name: KFLDRAPP, pattern: '13B0E6FCXXXXE6FD0602{nmot:C2FE}C2FFC389', at: 4, frame: true, add: 18, rows: 8, cols: 8}
@@ -384,7 +361,6 @@ mapsigs:
 - {name: KFMIZUFIL, pattern: 0D0BE6FCXXXXE6FD9800F2FE948C, at: 4, xat: 12, yat: 16}
 - {name: KFMIZUOF, pattern: A6A7E6FCXXXXE6FD9800, at: 4, xat: 14}
 - {name: KFFLLDE, pattern: '8820E6FCXXXXE6FD0A02E6FE[8E/8F][18/F9]', at: 4, frame: true, xat: -8, yat: -2}
-- {name: KRALH, pattern: C2F5D41E2045C2F5BDF94054CD05E138}
 # KFLDHBN header is 08 08 then the same 8-bit axes CM scores with add 18.
 - {name: KFLDHBN, pattern: 'E6FCA63BE6FD0902{nmot:C2FE}D740E100C2FFE608', frame: true, add: 18, rows: 8, cols: 8}
 - {name: KFLDHBN, pattern: E6FCD616E6FD0A02C2FEA6F8D740E100C2FF1C18, frame: true, add: 18, rows: 8, cols: 8}
@@ -397,8 +373,7 @@ mapsigs:
 - {name: LDPBN, pattern: '7C[14/FE]88[40/EF]E6FCXXXXE6FD0602F2FE[12/1B]8C', at: 6, frame: true, xat: 14}
 - {name: KFLDRAPP, pattern: 13D0E6FCXXXXE6FD0602C2FEA6F8C2FF4688, at: 4, frame: true, add: 18, rows: 8, cols: 8}
 - {name: FWFTBRTA, pattern: F7F87517E6FCXXXX, at: 6, frame: true, add: 15, cols: 14}
-# KRANH is 17 bytes before that body.
-- {name: KRFKLN, pattern: '9A[38/FE]0D[00/EF]E6FC[E1/E5][1A/FB]E6FD0602', at: 6, frame: true, xat: 18, also: [{name: KRANH, add: -17}]}
+- {name: KRFKLN, pattern: '9A[38/FE]0D[00/EF]E6FC[E1/E5][1A/FB]E6FD0602', at: 6, frame: true, xat: 18}
 - {name: DLAMTANS, pattern: 5C548840C2F42C898840E6F46939, at: 12, frame: true, cols: 4}
 - {name: DWKRMSN, pattern: D7400602C2F4XXXX68412D1BF2F4XXXX, at: 6, add: 1, xat: 14}
 # Body starts 20 0F 56 12, the same curve CM scores with add 34.
@@ -436,18 +411,14 @@ mapsigs:
 - {name: KFMIZUOF, pattern: 3EA6E6FC7D17E6FD8E00, at: 4}
 - {name: KFNLLNST, pattern: 80098850E6FC561B, at: 6, frame: true}
 - {name: KFTARX, pattern: 0D12F2F4DCA38840F2F5948C8850E6FC562F, at: 16, frame: true}
-- {name: KFZWOP, pattern: 0200E6FC8515E6FD4C68, at: 4}
-- {name: KFZWOP2, pattern: F2A5E6FC3516E6FD4C68, at: 4}
 - {name: CATR, pattern: 01900D08D7400602F3F8FA13, at: 10}
 - {name: CWDLSAHK, pattern: F3F873076984EA205020}
 - {name: DPUPS, pattern: CD8A43F8600DFD03, at: 4}
 - {name: KFMRESK, pattern: AC149D0CE6FC5314, at: 6}
-- {name: KRANH, pattern: 0518D7400602C2F50618, at: 8}
 - {name: NFSM, pattern: 436EE6FC891BE6FD, at: 4, frame: true}
 - {name: TABGSS, pattern: 42F4F8108D013F35}
 - {name: TMNSMN, pattern: 468A43F8F217ED05, at: 4}
 - {name: FKKVS, pattern: 8A9F8840C2F59CF88850E6F4A40B, at: 12, frame: true, rows: 16, cols: 16, xbits: 16}
-- {name: KFMIRL, pattern: 2A9FE6FC3250F2FD9EF8, at: 4, add: 68, cols: 16, rows: 16, xbits: 16, ybits: 16}
 - {name: DWKRMSN, pattern: 6661D740E100F7F8BF08E6FCC117, at: 12, frame: true}
 - {name: KRFKLN, pattern: 9B8A9A3B0DC0E6FC3718, at: 8, frame: true}
 - {name: LDPBN, pattern: 820BE6FCB619E6FD0602F2FE888C, at: 4, frame: true, xat: 12}

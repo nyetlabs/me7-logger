@@ -61,14 +61,16 @@ type Call struct {
 // model stores the file offset. Rows and Cols are the table body. Both zero
 // is a constant.
 type Map struct {
-	Name    string
-	Addr    uint32
-	Bits    int
-	Signed  bool
-	Rows    int
-	Cols    int
-	Unit    string
-	Comment string
+	Name   string
+	Addr   uint32
+	Bits   int
+	Signed bool
+	Rows   int
+	Cols   int
+	Unit   string
+	// Interp is the map_interp needle that located the map. It is not
+	// published. Empty when a mapsig row decoded axes for that body.
+	Interp string
 	// Pattern is the mapsig row that stored the name. Empty when a caller
 	// stored it and no mapsig row hit the same body.
 	Pattern string

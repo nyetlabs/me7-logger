@@ -102,7 +102,7 @@ Flags use pflag (`internal/cli`): a long name takes two hyphens (`--names`), its
 
 After maps are located, the signature rows run again. A row may use `after` or `in` with a located map name. The range is that map's pattern hit, not the calibration body. A name already stored stays.
 
-Prepended axis counts become rows and columns only when they account for every byte up to the body. Never invent a count of 1. Only named maps reach the XDF.
+Prepended axis counts become rows and columns only when they account for every byte up to the body. A row with `hdr: true`, equal `xbits` and `ybits`, and no `cols` points at such a header: its counts give the shape and body offset, and a bad count or an axis that does not rise skips the row. Never invent a count of 1. Only named maps reach the XDF.
 
 `config/categories.json` files each tuner XDF map under a category (xdfkit `docs/corpus.md`). `me7parity corpus --submit` writes that file into the corpus checkout (`docs/parity.md`). A test fails when a detected map has no category.
 

@@ -345,7 +345,7 @@ func TestOpenMetBy(t *testing.T) {
 	}
 	families := []family{
 		{names: []string{"NFSM", "NFS2M", "NFS2M_0_A"}},
-		{names: []string{"KFPED", "KFPED_0_A", "KFPED_1_A"}, pair: true},
+		{names: []string{"KFPED", "KFPED_0_A", "KFPED_1_A"}, rule: config.RuleBoth},
 		{names: []string{"NLL2M", "NLL2M_0_A", "NLL2M_1_A"}},
 		{names: []string{"NLLM", "NLLM_0_A"}},
 	}
@@ -537,15 +537,17 @@ func TestNameGrade(t *testing.T) {
 			return loc || abs, loc
 		})
 	}
-	for _, tc := range []struct{ loc, abs, want string }{
-		{"dv", "", "D"}, {"d", "", "D"}, {"v", "", "D"}, {"", "dv", "D"}, {"", "d", "-"}, {"", "", "-"},
+	for _, tc := range []struct{ rule, loc, abs, want string }{
+		{"any", "dv", "", "D"}, {"any", "d", "", "D"}, {"any", "v", "", "D"}, {"any", "", "dv", "D"}, {"any", "", "d", "-"}, {"any", "", "", "-"},
+		{"base", "dv", "", "D"}, {"base", "d", "", "D"}, {"base", "v", "", "-"}, {"base", "", "d", "D"}, {"base", "v", "d", "D"}, {"base", "", "v", "-"}, {"base", "", "", "-"},
 	} {
+		fam[0].rule = tc.rule
 		if got := grade(tc.loc, tc.abs); got != tc.want {
-			t.Errorf("family loc %q abs %q: %s, want %s", tc.loc, tc.abs, got, tc.want)
+			t.Errorf("%s loc %q abs %q: %s, want %s", tc.rule, tc.loc, tc.abs, got, tc.want)
 		}
 	}
 	pairOf := map[string]string{"p": "D", "a": "D", "b": "D", "c": "C"}
-	pair := []family{{tier: "D", names: []string{"p", "a", "b"}, pair: true}}
+	pair := []family{{tier: "D", names: []string{"p", "a", "b"}, rule: config.RuleBoth}}
 	pairGrade := func(located, absent string) string {
 		return nameGrade(pairOf, nil, pair, func(n string) (bool, bool) {
 			loc := strings.Contains(located, n)
@@ -624,10 +626,10 @@ func TestSetFamilies(t *testing.T) {
 	for _, f := range lists.any {
 		by[f.names[0]] = f
 	}
-	if !by["KFPED"].pair || by["KFPED"].tier != "S" || by["KFPEDR"].tier != "S" {
+	if by["KFPED"].rule != config.RuleBoth || by["KFPED"].tier != "S" || by["KFPEDR"].tier != "S" {
 		t.Fatalf("pedal %+v %+v", by["KFPED"], by["KFPEDR"])
 	}
-	if by["KFZW2"].pair || by["KFZW2"].tier != "D" || by["KFZWOP"].tier != "D" || by["NLLM"].tier != "C" || by["NLL2M"].tier != "S" || by["NFSM"].tier != "C" || by["VMAXNB"].tier != "D" {
+	if by["KFZW2"].rule != config.RuleAny || by["KFZWOP"].rule != config.RuleBase || by["KFZW2"].tier != "D" || by["KFZWOP"].tier != "D" || by["NLLM"].tier != "C" || by["NLL2M"].tier != "S" || by["NFSM"].tier != "C" || by["VMAXNB"].tier != "D" {
 		t.Fatalf("any %+v", by)
 	}
 }

@@ -18,8 +18,17 @@ import (
 )
 
 // The 23g prologues name the same caller slots as 22m. A map keeps one address.
+// KRANH sits 4 or 5 bytes after KRALH, and KFZWOP2 follows a located KFZWOP.
 func TestFCallersKeepOneAddress(t *testing.T) {
 	tuner := tunerNames(t)
+	shared := []string{"KFZWOP", "KFZWOP2", "KRALH", "KRANH", "KFMIRL"}
+	pinned := map[string][5]uint32{
+		"4B0906018P-0006":  {0x1591B, 0, 0x19391, 0x19396, 0x11968},
+		"4D0907559E-0002":  {0x115B4, 0x11664, 0x196CC, 0x196D1, 0x151A4},
+		"4B0906018CH-0001": {0x1198A, 0x11A3A, 0x197F1, 0x197F5, 0x156E0},
+		"4B0906018DC-0001": {0x119A3, 0x11A53, 0x1980C, 0x19810, 0x15716},
+		"8N0906018BC-0002": {0x11568, 0x11618, 0x19872, 0x19877, 0x151B0},
+	}
 	for _, path := range parityImages(t) {
 		stem := strings.TrimSuffix(filepath.Base(path), ".bin")
 		img := readBin(t, path)
@@ -28,10 +37,12 @@ func TestFCallersKeepOneAddress(t *testing.T) {
 			t.Fatal(err)
 		}
 		addrs := map[string]map[uint32]struct{}{}
+		at := map[string]uint32{}
 		for _, m := range res.Maps {
 			if m.Name == "" {
 				continue
 			}
+			at[m.Name] = opcode.FileOffset(m.Addr)
 			if addrs[m.Name] == nil {
 				addrs[m.Name] = map[uint32]struct{}{}
 			}
@@ -40,6 +51,19 @@ func TestFCallersKeepOneAddress(t *testing.T) {
 		for _, n := range tuner {
 			if len(addrs[n]) > 1 {
 				t.Errorf("%s %s addresses %d", stem, n, len(addrs[n]))
+			}
+		}
+		if d := at["KRANH"] - at["KRALH"]; at["KRANH"] != 0 && at["KRALH"] != 0 && d != 4 && d != 5 {
+			t.Errorf("%s KRANH %#x KRALH %#x", stem, at["KRANH"], at["KRALH"])
+		}
+		if z := at["KFZWOP2"]; z != 0 && (at["KFZWOP"] == 0 || z <= at["KFZWOP"]) {
+			t.Errorf("%s KFZWOP2 %#x KFZWOP %#x", stem, z, at["KFZWOP"])
+		}
+		if want, ok := pinned[stem]; ok {
+			for i, n := range shared {
+				if at[n] != want[i] {
+					t.Errorf("%s %s %#x, want %#x", stem, n, at[n], want[i])
+				}
 			}
 		}
 	}

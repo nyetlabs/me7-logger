@@ -369,23 +369,11 @@ functions:
       - needle_hex: "{push:986} E6 FC XX XX F2 FD 9C F9"
       - needle_hex: "{push:986} E6 FC XX XX F2 FD AA F9"
 
-  # 06A906032S.
-  # The 0x3C call interpolates KFZWOP.
-  # The KFZWOP2 body is not loaded.
-  - name: MDBAS_kfzwop_s
-    needle_hex: "{push:986} E6 FC 36 34 F2 FD 9C F9"
-
   # 25A entry.
   # 0x28 is KFMIOP.
   # 0x40 passes the KFZWOP body, which the 22m row names KFZWOP2.
   - name: MDBAS_kfzwop_b
     needle_hex: "{push:9876} {sub:6} E6 FC XX XX F2 FD"
-
-  # DC entry.
-  # 0x40 is KFZWOP2 and 0x6C is KFZWOP.
-  # Both use the twin interpolator.
-  - name: MDBAS_kfzwop_dc
-    needle_hex: "{push:9876} {sub:4} E6 FC 44 65 F2 FD BA F9"
 
   - name: LAMFAW_lamkr
     needles:

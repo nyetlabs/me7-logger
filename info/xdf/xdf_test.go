@@ -55,7 +55,7 @@ func TestESKONFDisplay(t *testing.T) {
 
 func TestModelConstantAndTable(t *testing.T) {
 	m, _ := Model([]record.Map{
-		{Name: "CONST", Addr: 0x810010, Bits: 16, Unit: "ms", Comment: "constant"},
+		{Name: "CONST", Addr: 0x810010, Bits: 16, Unit: "ms", Interp: "map_interp_curve8"},
 		{
 			Name: "MAP", Addr: 0x820000, Bits: 8, Signed: true, Rows: 2, Cols: 3, Unit: "°KW",
 			X: &record.Axis{Count: 3, Unit: "rpm"},
@@ -63,7 +63,7 @@ func TestModelConstantAndTable(t *testing.T) {
 		},
 		{Addr: 0x830000, Bits: 8},
 	}, nil, "t", 0)
-	if m.Objects[0].Comment != "constant" || m.Objects[0].Description != config.Description("CONST") {
+	if m.Objects[0].Comment != "" || m.Objects[0].Description != config.Description("CONST") {
 		t.Fatalf("text %+v", m.Objects[0])
 	}
 	got, text := roundTrip(t, m)
@@ -71,7 +71,7 @@ func TestModelConstantAndTable(t *testing.T) {
 		t.Fatalf("%d objects", len(got.Objects))
 	}
 	c, k := got.Objects[0], got.Objects[1]
-	if c.ID != "CONST" || c.Shape != "value" || c.Address != 0x10010 || c.Data.Bits != 16 || c.Data.Endian != "little" || c.Value.Units != "ms" || !strings.Contains(c.Description, "constant") {
+	if c.ID != "CONST" || c.Shape != "value" || c.Address != 0x10010 || c.Data.Bits != 16 || c.Data.Endian != "little" || c.Value.Units != "ms" {
 		t.Fatalf("constant %+v", c)
 	}
 	if k.ID != "MAP" || k.Shape != "2d" || k.Address != 0x20000 || k.Rows != 2 || k.Cols != 3 || !k.Data.Signed {

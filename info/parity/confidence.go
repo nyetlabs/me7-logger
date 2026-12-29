@@ -85,10 +85,10 @@ func (c Conf) HoldsFile() bool {
 	return c.UnderMark() && c.Cells >= largeBody
 }
 
-// JoinComment is the needle plus a hard-body phrase and gap notes.
+// JoinComment is a kept comment plus a hard-body phrase and gap notes.
 // A peer cell diff stays off the comment. A previous result is not doubled.
-func JoinComment(needle string, c Conf, gaps []string) string {
-	parts := strings.Split(baseComment(needle), ": ")
+func JoinComment(kept string, c Conf, gaps []string) string {
+	parts := strings.Split(baseComment(kept), ": ")
 	if parts[0] == "" {
 		parts = nil
 	}

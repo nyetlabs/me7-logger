@@ -5,14 +5,14 @@ Guidance for `testdata/parity/names/tuner.yaml` (parity scoring only; not a user
 Names are filed under the section of <https://s4wiki.com/wiki/Tuning> that tunes them. When a name appears in several sections, it goes to the lowest stage that needs it.
 
 - `tuner.yaml` maps an axis count to Bosch names.
-- An `any` entry is one slot met by any of its forms.
+- An `any` entry is one slot met by any of its forms, or when every form is absent.
+- A `base` entry is one slot met only by its first name. KFZWOP covers KFZWOP2; KFZWOP2 does not cover KFZWOP.
 - The report `tier` is the highest complete tier, counted up from D.
 - A complete grade needs a detected layout block, or an override when detection fails.
-- A tier is complete when every name outside an `any` family is located or listed in `absent.yaml`.
+- A tier is complete when every name outside a family is located or listed in `absent.yaml`.
 - Absents and engine geometry come from that block.
 - A curve or map is located only when each listed axis is set and each image axis is monotonic.
 - A listed curve also hits as a one-cell scalar when that is the located body.
-- A family is met when one form is located, or every form is absent.
 - A `turbo` name in `absent.yaml` is met on a block that is not turbo, and still misses in the maps percent.
 
 | Stage | Tier | Scope |

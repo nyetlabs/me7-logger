@@ -387,6 +387,12 @@ func BlankScale(v model.Value) bool {
 	return closeF(c.Factor, 1) && closeF(c.Offset, 0) && !c.Reciprocal && v.Units == ""
 }
 
+// SameConversion ignores rounding and units.
+func SameConversion(a, b model.Value) bool {
+	return sameScale(sample{factor: a.Conversion.Factor, offset: a.Conversion.Offset, recip: a.Conversion.Reciprocal},
+		sample{factor: b.Conversion.Factor, offset: b.Conversion.Offset, recip: b.Conversion.Reciprocal})
+}
+
 // rpmLoadMajority picks a scale when the defs only disagree by swapping the
 // rpm axis with a percent axis from rpm_swap. The 8-bit rpm scale is factor
 // 40. The 16-bit rpm scale is factor 0.25. The larger set wins. An even

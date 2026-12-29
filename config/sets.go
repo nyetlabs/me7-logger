@@ -10,6 +10,7 @@ import (
 // RuleEither: one address covers any name.
 // RuleBoth: every later name covers the plain name. One does not.
 // RuleAny: one located form closes the tuner slot.
+// RuleBase: only the first name closes the tuner slot.
 type Set struct {
 	Rule  string   `yaml:"rule"`
 	Names []string `yaml:"names"`
@@ -19,6 +20,7 @@ const (
 	RuleEither = "either"
 	RuleBoth   = "both"
 	RuleAny    = "any"
+	RuleBase   = "base"
 )
 
 // Sets reads sets.yaml. A name is in one set.
@@ -30,7 +32,7 @@ func Sets() ([]Set, error) {
 	seen := map[string]bool{}
 	for _, s := range doc.Sets {
 		switch s.Rule {
-		case RuleEither, RuleAny:
+		case RuleEither, RuleAny, RuleBase:
 			if len(s.Names) < 2 {
 				return nil, fmt.Errorf("%s: %s needs two names", SetsFile, s.Rule)
 			}

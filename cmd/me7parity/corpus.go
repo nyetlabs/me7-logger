@@ -1240,7 +1240,8 @@ func (e scaleExpect) scale(name, role string, bits int) bool {
 
 // relayout gives each object of out the shape, storage, and axis addresses
 // of the located object with its key and address. Previous conversion,
-// units, precision, and view stay on axes that already existed. A new
+// units, precision, and view stay on axes that already existed, and follow
+// their address when transposed. A new
 // axis keeps the locator scale without min/max. Wrong handmade scales are
 // fixed in the handmade def, not here. A non-empty ESKONF comment
 // replaces the stored one. Other comments stay.
@@ -1256,13 +1257,33 @@ func relayout(out, located *model.Model) *model.Model {
 		if objKey(o) != "ESKONF" || !overlapsOther(out.Objects, &shaped, o) {
 			o.Shape, o.Rows, o.Cols, o.Data = src.Shape, src.Rows, src.Cols, src.Data
 		}
-		o.X = takeAxis(o.X, src.X)
-		o.Y = takeAxis(o.Y, src.Y)
+		x, y := o.X, o.Y
+		if transposed(o, src) {
+			x, y = y, x
+		}
+		o.X = takeAxis(x, src.X)
+		o.Y = takeAxis(y, src.Y)
 		if objKey(o) == "ESKONF" && src.Comment != "" {
 			o.Comment = src.Comment
 		}
 	}
 	return out
+}
+
+// transposed reports that src swaps the axis addresses of o. It is false
+// when the locator scales agree with the previous slots, because that swap
+// corrects the addresses alone.
+func transposed(o, src *model.Object) bool {
+	for _, a := range []*model.Axis{o.X, o.Y, src.X, src.Y} {
+		if a == nil || a.Address == nil {
+			return false
+		}
+	}
+	if *o.X.Address != *src.Y.Address || *o.Y.Address != *src.X.Address {
+		return false
+	}
+	return config.SameConversion(o.X.Value, o.Y.Value) ||
+		!config.SameConversion(o.X.Value, src.X.Value) || !config.SameConversion(o.Y.Value, src.Y.Value)
 }
 
 // takeAxis is the located axis with previous value and view when prev

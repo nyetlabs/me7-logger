@@ -58,6 +58,7 @@ A finding is not applied.
 - `config/sets.yaml` groups forms of one map.
 - An `any` set is one name (one form located, or every form absent).
 - A `both` set is the plain name, or every later form when the plain name is absent.
+- A `base` set needs its first name located or absent. Later names are optional.
 - A tier is complete when every name hits or is listed in `names/absent.yaml`, including a `turbo` name on a block that is not turbo.
 - A tier hit also needs a unit or an agreed conversion on the cell and each image axis.
 - A `turbo` name listed absent still misses in the maps percent.
@@ -114,14 +115,14 @@ A finding is not applied.
 
 - Stamp digests cover the document without `stamp` (`stamp.tool` alone does not change the file). An identical row is still stored when digests differ (`forced`); origin stays.
 - A detected definition that is not verified is regenerated: the located model for that bin replaces it, so a stale conversion and a name generate no longer finds go.
-- Handmade objects keep previous conversion and units on the body and on axes that already existed, and take the locator shape, storage, and axis addresses.
+- Handmade objects keep previous conversion and units on the body and on axes that already existed, and take the locator shape, storage, and axis addresses. When the locator swaps the two axis addresses, each scale follows its address, unless the locator scales agree with the previous slots.
 - A handmade move or add is left out when that span already belongs to another name in the file. That skip is not a delta. An ESKONF shape that would cover another stored name stays as it was.
 - `--submit` leaves a file in place when the stored bytes would stay.
 - New axes take the locator scale. Corpus defs keep min/max from `units.yaml` (and ApplyScales propagates them). Only undocumented full raw spans (e.g. 2^20-wide) are omitted.
 - Wrong handmade scales are fixed in the handmade def.
 - A raw value (factor 1, no offset, no units) takes the agreed DAMOS/A2L conversion for that name, role, and width (`config/units.yaml`).
 - Clock names take the image clock factor. `_1_A` with no sample takes `_0_A` for that role and width.
-- Description becomes the name table; comment becomes the locating needle.
+- Description becomes the name table. A generated comment holds only the ESKONF legend and the notes below.
 - An unreadable body appends `body unreadable`. A zero body appends `zero body` when a peer body is not zero. A peer cell diff stays off the comment.
 - Missing axes add `missing x axis` / `missing y axis`. A one-cell 1d is a scalar and needs none.
 - Expected but missing scales add `no scale` / `no x scale` / `no y scale` (codewords, config bytes, error classes, and ESKONF never get a scale note).

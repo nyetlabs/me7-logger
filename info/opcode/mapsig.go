@@ -185,8 +185,13 @@ func mapHits(img []byte, dpp [4]uint16, rows []MapSig, known map[string]uint32, 
 			hit = FlashBase + uint32(at)
 			ptr = PtrAt(img, ptrOff(hit, row.At), dpp)
 		}
+		if row.Hdr && row.Cols == 0 {
+			if row.Add, row.Rows, row.Cols = packedHdr(img, ptr, row.XBits/8); row.Add == 0 {
+				continue
+			}
+		}
 		addr, header := shift(img, ptr, row.Add)
-		if addr == 0 || row.Hdr && !countHdr(img, addr, row.Cols) {
+		if addr == 0 || row.Hdr && row.Rows == 0 && !countHdr(img, addr, row.Cols) {
 			continue
 		}
 		if row.Also {
@@ -458,6 +463,33 @@ func inFlash(img []byte, addr uint32) (uint32, bool) {
 func countHdr(img []byte, addr uint32, cols int) bool {
 	i := int(addr-FlashBase) - cols - 1
 	return i >= 0 && int(img[i]) == cols
+}
+
+// packedHdr reads the row and column counts at ptr, each w bytes like the
+// axis points after them. add is the distance to the body, or 0 when a
+// count is out of range or an axis does not rise.
+func packedHdr(img []byte, ptr uint32, w int) (add, rows, cols int) {
+	off := int(ptr - FlashBase)
+	if _, ok := inFlash(img, ptr); !ok || off%w != 0 || off+2*w > len(img) {
+		return 0, 0, 0
+	}
+	at := func(i int) int {
+		if w == 2 {
+			return int(binary.LittleEndian.Uint16(img[off+i*w:]))
+		}
+		return int(img[off+i])
+	}
+	rows, cols = at(0), at(1)
+	n := 2 + rows + cols
+	if rows < 2 || rows > 24 || cols < 2 || cols > 24 || off+n*w >= len(img) {
+		return 0, 0, 0
+	}
+	for i := 3; i < n; i++ {
+		if i != 2+rows && at(i) <= at(i-1) {
+			return 0, 0, 0
+		}
+	}
+	return n * w, rows, cols
 }
 
 // skipAbsent is a row whose absent pattern is missing or already in the image.

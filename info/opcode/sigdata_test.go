@@ -409,6 +409,27 @@ mapsigs:
 	}
 }
 
+func TestMapSigPackedHdr(t *testing.T) {
+	doc, err := ParseSigs([]byte(`
+mapsigs:
+- {name: BASE, pattern: "D7400002AABBXXXX", at: 6, hdr: true, xbits: 16, ybits: 16}
+- {name: BASE, pattern: "D7400002AABBXXXX", at: 6, add: 2}
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	img := make([]byte, 64)
+	copy(img, []byte{0xD7, 0x40, 0x00, 0x02, 0xAA, 0xBB, 0x10, 0x00})
+	copy(img[0x10:], []byte{2, 0, 3, 0, 5, 0, 6, 0, 1, 0, 2, 0, 3, 0})
+	if got := MapAddrs(img, StandardDPP, doc.Maps); len(got) != 1 || got[0].Addr != 0x80001E || got[0].Rows != 2 || got[0].Cols != 3 {
+		t.Fatalf("%+v", got)
+	}
+	img[0x1C] = 2
+	if got := MapAddrs(img, StandardDPP, doc.Maps); len(got) != 1 || got[0].Addr != 0x800012 {
+		t.Fatalf("flat axis %+v", got)
+	}
+}
+
 func TestMapSigAnchorAbsent(t *testing.T) {
 	body := []byte(`
 mapsigs:

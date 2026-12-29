@@ -146,13 +146,8 @@ maps:
   at: '0x40'
   interp: map_interp_table8
 - name: KFZWOP
-  caller: MDBAS_kfzwop_s
-  # 06A906032S. Same slot is KFZWOP2 on the other short-push images.
-  at: '0x3C'
-  interp: map_interp_table8_twin
-- name: KFZWOP2
   caller: MDBAS_kfzwop
-  # X22 S/Q: shorter push; CALLS lands on table8_twin.
+  # X22 S/Q: shorter push; the lone call is KFZWOP and KFZWOP2 is not read.
   at: '0x3C'
   interp: map_interp_table8_twin
 - name: KFMIOP
@@ -164,14 +159,6 @@ maps:
   caller: MDBAS_kfzwop
   at: '0x68'
   interp: map_interp_table8
-- name: KFZWOP2
-  caller: MDBAS_kfzwop_dc
-  at: '0x40'
-  interp: map_interp_table8_twin
-- name: KFZWOP
-  caller: MDBAS_kfzwop_dc
-  at: '0x6C'
-  interp: map_interp_table8_twin
 - name: KFLAMKRL
   caller: LAMFAW_lamkr
   # 0x26A is N/Q; 0x1D0 is X22ka A/B; 0x246 is DF.

@@ -91,6 +91,7 @@ type MapSig struct {
 	// Absent skips the row when this pattern occurs in the image.
 	Absent string
 	// Hdr skips the hit unless the byte in front of its Cols-byte axis is Cols.
+	// With no Cols, the pointer is a packed map header that supplies Add, Rows, and Cols.
 	Hdr bool
 	// Frame is the 6-byte framePtr at At. Far is the 4-byte readFar there.
 	// Deref reads that many further words. DerefAt is added to the address
@@ -253,6 +254,12 @@ func shapeOK(row MapSig) error {
 	}
 	if row.Rows > 0 && row.YBits != 8 && row.YBits != 16 {
 		return fmt.Errorf("mapsig %s: ybits is 8 or 16", row.Name)
+	}
+	if row.Hdr && row.Cols == 0 {
+		if row.XBits != row.YBits || row.XBits != 8 && row.XBits != 16 || row.Add != 0 {
+			return fmt.Errorf("mapsig %s: hdr without cols needs equal xbits and ybits and no add", row.Name)
+		}
+		return nil
 	}
 	if row.Cols == 0 && (row.XBits != 0 || row.YBits != 0) {
 		return fmt.Errorf("mapsig %s: axis width needs the point count", row.Name)

@@ -921,7 +921,7 @@ const (
 // other names of each layout block, in file order, without tuner names.
 // dims is the axis count of every name; tuner.yaml wins a conflict.
 // tier is the finder tier of each tuner name. any is the families from
-// config/sets.yaml whose rule is any or both: one tier slot.
+// config/sets.yaml whose rule is any, both, or base: one tier slot.
 type nameLists struct {
 	tuner   []string
 	byBlock map[string][]string
@@ -1003,10 +1003,11 @@ type listName struct {
 
 // family is one tier slot. It is met when one name is located.
 // A pair slot is the plain name, or both variants with the plain name absent.
+// A base slot is met by its first name alone. rule is the config.Set rule.
 type family struct {
 	tier  string
 	names []string
-	pair  bool
+	rule  string
 }
 
 // loadNameList reads one list and its block. names maps an axis count (0, 1,
@@ -1068,7 +1069,7 @@ func loadNameList(path string) ([]listName, string, map[string]string, error) {
 	return out, doc.Block, tier, nil
 }
 
-// familiesOf is the any and both sets that this tuner list scores.
+// familiesOf is the any, both, and base sets that this tuner list scores.
 // A set whose names are absent from the list is not a slot here.
 // A set split across tiers or axis counts is an error.
 func familiesOf(sets []config.Set, tier map[string]string, dims map[string]int) ([]family, error) {
@@ -1095,7 +1096,7 @@ func familiesOf(sets []config.Set, tier map[string]string, dims map[string]int) 
 				return nil, fmt.Errorf("sets: %s tier or axes differ", s.Names[0])
 			}
 		}
-		out = append(out, family{tier: t, names: append([]string(nil), s.Names...), pair: s.Rule == config.RuleBoth})
+		out = append(out, family{tier: t, names: append([]string(nil), s.Names...), rule: s.Rule})
 	}
 	return out, nil
 }
@@ -1503,8 +1504,12 @@ func ramStageMet(s ramStage, located map[string]map[uint32]struct{}, skip map[st
 // plain name is not located. One variant does not meet it, and the plain
 // name does not meet it when either variant is located.
 func familyMet(f family, hit func(string) (bool, bool)) bool {
-	if f.pair {
+	switch f.rule {
+	case config.RuleBoth:
 		return pairMet(f, hit)
+	case config.RuleBase:
+		counts, _ := hit(f.names[0])
+		return counts
 	}
 	allAbsent := len(f.names) > 0
 	for _, n := range f.names {
@@ -1553,7 +1558,11 @@ func metBy(f family, hit func(string) (bool, bool)) string {
 		return ""
 	}
 	var on []string
-	for _, n := range f.names {
+	names := f.names
+	if f.rule == config.RuleBase {
+		names = names[:1]
+	}
+	for _, n := range names {
 		if _, located := hit(n); located {
 			on = append(on, n)
 		}

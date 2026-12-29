@@ -541,6 +541,32 @@ func TestMergeKeptRelayout(t *testing.T) {
 	}
 }
 
+func TestRelayoutTransposed(t *testing.T) {
+	obj := func(x, y model.Addr, fx, fy float64) *model.Object {
+		o := pubObj("KFZWOP", 0x100, 0.75, "grad KW")
+		ax := func(a model.Addr, f float64) *model.Axis {
+			return &model.Axis{Source: "image", Address: &a, Value: model.Value{Conversion: model.Conversion{Factor: f}}}
+		}
+		o.X, o.Y = ax(x, fx), ax(y, fy)
+		return o
+	}
+	for _, tc := range []struct {
+		src  *model.Object
+		want float64
+	}{
+		{obj(0x20, 0x10, 0.5, 0.25), 0.5},
+		{obj(0x20, 0x10, 1, 1), 0.5},
+		{obj(0x20, 0x10, 0.25, 0.5), 0.25},
+		{obj(0x10, 0x20, 0.5, 0.25), 0.25},
+	} {
+		o := obj(0x10, 0x20, 0.25, 0.5)
+		relayout(modelOf(o), modelOf(tc.src))
+		if o.X.Value.Conversion.Factor != tc.want || o.Y.Value.Conversion.Factor != 0.75-tc.want {
+			t.Fatalf("src %+v: x %+v y %+v", tc.src.X.Value, o.X.Value, o.Y.Value)
+		}
+	}
+}
+
 func TestMergeKeptESKONFComment(t *testing.T) {
 	prev := modelOf(pubObj("ESKONF", 0x100, 1, "-"), pubObj("KFZW", 0x200, 0.75, "grad KW"))
 	prev.Provenance = &model.Provenance{Origin: "handmade"}

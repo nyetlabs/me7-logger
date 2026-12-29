@@ -27,6 +27,8 @@ Checkout paths for the toolkit stay in local agent rules.
 
 - `xat` / `yat` read an **`F2`** operand (axis-point table setup). A **`C2`**
   byte load is not that word.
+- `hdr: true` with `xbits`/`ybits` and no `cols` reads the shape from the
+  packed header at the pointer. Prefer it to a fixed `add` and shape.
 - A call-frame **tail** that occurs more than once names the wrong site. Prefer
   a unique tail or an `open` window.
 - The C166 decompiler can reject a function whose `E6` page immediate becomes

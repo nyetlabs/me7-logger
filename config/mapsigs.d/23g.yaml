@@ -11,8 +11,6 @@ mapsigs:
 - {name: FBSTABGM, pattern: 070242F4XXXX3D04E08574F53CA3, at: 4, add: 58, cols: 4, xbits: 16, also: [{name: SRL12GKUW, add: 114}]}
 # 23g. The caller names LDPBN on F. K and Q use this call.
 - {name: LDPBN, pattern: E6FCXXXXE6FD0602F2FE868DDA80XXXXF0945C89, frame: true, xat: 10, also: [{name: LDORXN, add: -8}, {name: LDRAPP, add: 145}, {name: NLLM, add: 648}]}
-# 23g K and Q. The prefix is 7455 and the second C2 word is 8118.
-- {name: KRALH, pattern: 7455C2F4A0F7E0154C54D7400602C2F48118, at: 16, add: 68}
 # 23g K and Q. The F7 word is 76A6. F keeps 70A6 on the row above.
 - {name: KFLDHBN, pattern: 060243F8XXXX9D040981F7F876A60D01BE4F, at: 4, add: 54, rows: 8, cols: 8}
 # 23g K and Q. The F2 word is EA0A and the two 42 F4 words are E60B and E40B.

@@ -63,7 +63,7 @@ func Locate(data []byte, ns []needle.Needle, dpp [4]uint16, calls []record.Call)
 			}
 			return
 		}
-		m := record.Map{Name: name, Addr: addr, Comment: interp}
+		m := record.Map{Name: name, Addr: addr, Interp: interp}
 		if xOK {
 			m.Cols = x.Count
 			m.X = &x
