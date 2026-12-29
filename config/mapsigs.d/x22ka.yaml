@@ -17,10 +17,6 @@ mapsigs:
 # LLR inlines the 0D0B/9D0C frame; table8_b prologue is not in this bin.
 - {name: KFMRESK, pattern: 9D0CE6FCXXXXE6FD3400F2FEXXXXF2FFXXXXDA005678, at: 4, xat: 16, yat: 12}
 - {name: KFMRES, pattern: 0D0BE6FCXXXXE6FD3400F2FEXXXXF2FFXXXXDA005678, at: 4, xat: 16, yat: 12}
-# Class bits. CDLATV/CDHSHE lists are in 10-common. CDLASH here: no DFFF, at:10.
-- {name: CDLASH, pattern: 64F4988DD7400602C2F4XXXX68412D05E6F44000, at: 10}
-- {name: CDLSH, pattern: FFFB64F49A8DD7400602C2F4XXXX68412D05E6F41000, at: 12}
-- {name: CDLSHV, anchor: CDLSH, add: 1}
 # CWDLSAHK bit 2 before dmrlash_w = 0 (G 0x83EF08).
 - {name: CWDLSAHK, pattern: DA83XXXX0802D7400602F3F8XXXX69843D04, at: 12}
 # RLSALUN: ASE call as on G/M, to the 0x8077B6 curve8 the common needle misses.

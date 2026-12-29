@@ -19,6 +19,8 @@ sets:
   - {rule: any, names: [KFZW2, KFZW2_0_A, KFZW2_1_A]}
   # Every image with KFZWOP2 has KFZWOP. Older code reads only KFZWOP.
   - {rule: base, names: [KFZWOP, KFZWOP2]}
+  # Every image with CLAATS2 has CLAATS. 24D has only CLAATS.
+  - {rule: base, names: [CLAATS, CLAATS2]}
   - {rule: any, names: [NFSM, NFS2M, NFS2M_0_A, NFS2M_1_A]}
   - {rule: any, names: [NLLM, NLLM_0_A, NLLM_1_A, NLLM_2_A, NLLM_3_A]}
   - {rule: any, names: [NLL2M, NLL2M_0_A, NLL2M_1_A, NLL2M_2_A, NLL2M_3_A]}

@@ -36,17 +36,6 @@ mapsigs:
 - {name: TVUB, pattern: E6FEXXXXC2FFXX8ADA00427B, cols: 5, xbits: 8}
 # C: CWDLSAHK (F3F8…6981 / Q F3FA…69A1). Common F3FA-only misses the F3F8 form.
 - {name: CWDLSAHK, pattern: F3FXXXXX69XX2D02XXXX0D089AXX06XXF2F4XXXX8AF40290258F, at: 2}
-# C: class bits. Open sits after DB00 (DB00-as-open closes the window on itself).
-# Two chains share the window; first:true keeps the earlier site. XXBB is 8EBB/68BB.
-# S stores the 3C8D chain. The earlier 3A8D chain is CDHSH, CDLASH, and CDLATV.
-- {name: CDHSHE, pattern: 64F43C8DD7400602C2F4XXXX68412D05E6F48000, at: 10}
-- {name: CDLASH, pattern: 64F43C8DD7400602C2F4XXXX68412D05E6F44000, at: 10}
-- {name: CDLATV, pattern: 64F43C8DD7400602C2F4XXXX68412D05E6F42000, at: 10}
-- {name: CDHSHE, after: CDHSH, pattern: C2F4XXXX68412D05E6F48000, at: 2}
-- {name: CDLSHV, open: 28028400XXBBE6FC, first: true, pattern: FBFF64F4XX8DD7400602C2F4XXXX68412D04E084, at: 12, absent: 64F43C8DD7400602C2F4A20168412D05E6F41000}
-- {name: CDLSH, open: 28028400XXBBE6FC, first: true, pattern: FFFB64F4XX8DD7400602C2F4XXXX68412D05E6F41000, at: 12}
-- {name: CDLATV, open: 28028400XXBBE6FC, first: true, pattern: EFFF64F4XX8DD7400602C2F4XXXX68412D05E6F42000, at: 12}
-- {name: CDLASH, open: 28028400XXBBE6FC, first: true, pattern: DFFF64F4XX8DD7400602C2F4XXXX68412D05E6F44000, at: 12}
 # C: NLLM. P count is even (0618…); Q count is odd (18… + add -1).
 - {name: ap_nllm, pattern: 06182C405B83AB06, table: true}
 - {name: ap_nllm, pattern: 182C405B83AB06, table: true, add: -1}

@@ -64,7 +64,7 @@ absent:
     - KFVPLGU # no DA 00 42 76 reader
   # Not in the 4B0906018CM DAMOS export.
   # 4B0907551 S/T and 8D N are in 22m.
-  # CDLSHV / NLLM*: not absent.
+  # NLLM*: not absent.
   # generate hits them on CM.
   # CM DAMOS omits the plain NLLM names but lists no excuse to paper the generate hits.
   # SNM16OPUW: not absent.
@@ -73,6 +73,7 @@ absent:
   # No CM/CH DAMOS for these stems.
   # readers/cal blobs below are absent.
   24b0:
+    - CDLSHV # not in X24b8 DAMOS; CDLSH+1 is CDLSV
     - CDLDP # CWGC not located; no trusted defs
     - CLAHSHE2 # CLAHSH + CLAHSHE located; *2 DTC code not in FCM table
     - CLALSH2 # CLALSH located; *2 DTC code not in FCM table
@@ -102,6 +103,7 @@ absent:
     - VMAXNB_0_A # no D45X…CC00 flash pair
     - VMAXNB_1_A # no D45X…CC00 flash pair
   24bH:
+    - CDLSHV # not in CM A2L; CDLSH+1 is CDLSV
     - CLAHSHE2 # CLAHSH + CLAHSHE located; *2 DTC code not in CM FCM table
     - CLALSH2 # CLALSH located; *2 DTC code not in CM FCM table
     - CLRHK # not in CM DAMOS; no 67 F8 11 00 reader
@@ -117,9 +119,9 @@ absent:
     - TABGSS2 # TABGSS located; TABGSS2 not in CM DAMOS
     - CDSLVE # not in CM A2L
   # Not in every 06A/8N DAMOS in this block.
-  # CDLSHV, CLAATS2, RLSALULL are not absent.
-  # HN/HJ/LQ/AL DAMOS list them and generate hits them.
+  # RLSALULL is not absent.
   24BCD:
+    - CDLSHV # not in HF/HJ/LP/BB DAMOS; CDLSH+1 is CDLSV
     - CLAHSHE2 # CLAHSH + CLAHSHE located; *2 code not in HF/HN FCM / DAMOS
     - CLALSH2 # CLALSH located; *2 code not in HF/HN FCM / DAMOS
     - CLRHK # not in HF/HN/BB DAMOS; no 67 F8 11 00 reader
@@ -159,6 +161,7 @@ absent:
   # NMAXF / SNM16OPUW differ by DAMOS, so do not re-merge.
   # CLRH* / RLSALU* omitted from these exports.
   24E:
+    - CDLSHV # not in X24ex A2L; CDLSH+1 is CDLSV
     - DLBTS # KFLBTS_0_A + TABGBTS located; lambts non-store arm
     - KFVPLGU # no DA 00 42 76 reader
     - CLRHK # not in DC DAMOS; no 67 F8 11 00 reader
@@ -174,6 +177,7 @@ absent:
     - KFNWWL # not in CM/DH A2L; KFNWWLE/KFNWWLLE instead
     - KIFZGHG # plain name not in CM/DH A2L; KIFZGHG_0_A + KIFZGHG_1_A instead
   24G:
+    - CDLSHV # not in DH A2L; CDLSH+1 is CDLSV
     - CATR # no B_atr or dlamatr_w; DC and R ATR twins miss; DH-0002 def omits CATR
     - DLBTS # KFLBTS_0_A + TABGBTS located; lambts non-store arm
     - KFVPLGU # no DA 00 42 76 reader
@@ -205,6 +209,7 @@ absent:
     - CLASLVE # not in DH A2L
     - CDSLVE # not in DH A2L
   24KS:
+    - CDLSHV # CDLSH+1 is the CDLSV check, as on DH; no CDLSHV check
     - DLBTS # KFLBTS_0_A + TABGBTS located; lambts non-store arm
     - KFVPLGU # no DA 00 42 76 reader
     - CLRHK # not in DQ/AK/AS DAMOS; no 67 F8 11 00 reader
@@ -250,6 +255,7 @@ absent:
   # LDRLMX_ldhbn is short (two DA00AE6C calls).
   # KFLDHBN/LDPBN/LDRXN need mapsigs, not maps.yaml ats.
   F22: &x22-absent
+    - CDLSHV # not in S DAMOS; CDLSH+1 is CDLSV
     - KFVPLGU # not in S DAMOS; DA004276 site is a curve, not the boost-ratio map
     - VMAXNB # NMAX + NMAXF located; not in S DAMOS
     - VMAXNB_0_A # NMAX + NMAXF located; not in S DAMOS
@@ -279,6 +285,7 @@ absent:
     - KFWPLGTA # not in S DAMOS; LDRPID opens on KFLDIOPU
     - RLSALULL # not in S DAMOS; ASE reads only RLSALUN
   X22ka:
+    - CDLSHV # CDLSH+1 is the CDLSV check, as on 23g F; no CDLSHV check
     - KFLDRQ1 # LDRQ1DY + LDRQ1ST located; Q1 integrator is not the map
     - NASNOTKL # no twin of the G nasnottm store; 0x870008 is the DMDNSM call
     - CLRHKA # 0x87F4D4 compares tkatm with TKATMLRH; no CLRHKA select as G 0x88AB4E
