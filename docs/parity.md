@@ -92,6 +92,8 @@ A finding is not applied.
 
 `--submit` writes `defs/<stem>.json`, sets that row's `def` column, and writes `config/categories.json` into the corpus checkout. It does not commit, push, or upload. Columns: status, tier, delta, confidence.
 
+`make corpus-diff` lists the maps `--submit` changed, through `xdfkit diff --git` in the corpus checkout.
+
 - `--grades`: name, stage, concerns, and source for the download page (no submit).
   Peer cell diffs stay on the named report.
 - `--staged`: read each zip's definition instead of the corpus definition.

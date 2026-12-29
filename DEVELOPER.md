@@ -37,6 +37,7 @@ Stage new originals under `testdata/parity/incoming/` (gitignored except its REA
 - `me7parity onboard` scores them on the measurement list and prints the score.
 - `--submit` adds an image whose bin opens.
 - `me7parity corpus` lists every parity image and what `--submit` would store.
+- `make corpus-diff` shows the maps `--submit` changed (`xdfkit diff --git`).
 - Report columns and corpus status marks are in `docs/parity.md`.
 
 The corpus is a full [ecu-corpus](https://github.com/nyetlabs/ecu-corpus) clone when configured, otherwise the `./ecu-corpus` submodule (`CORPUS=` overrides). It does not commit.
@@ -207,7 +208,7 @@ Session and Connect (developer rules):
 ## Parity
 
 - Images: private [ecu-corpus](https://github.com/nyetlabs/ecu-corpus) submodule
-  (`make corpus`). Score config: `testdata/parity` (self-documented; internal only).
+  (`make corpus-bump`). Score config: `testdata/parity` (self-documented; internal only).
 - Users run `me7info` on their own ORI ([QUICKSTART.md](QUICKSTART.md)).
 - `XDFKIT_CORPUS` points elsewhere; `XDFKIT_REQUIRE_CORPUS=1` fails if missing.
 - `me7parity --data testdata/parity` scores from shipped config.

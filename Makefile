@@ -16,6 +16,7 @@
 #   make parity           build, then run the me7parity report
 #   make corpus           build, then run the me7parity corpus report
 #   make corpus-submit    build, then run me7parity corpus --sumbmit
+#   make corpus-diff      per-map changes in the corpus defs (needs xdfkit; REV='HEAD~1 HEAD', DIFF_OPTS=--all)
 #   make -C publish       fetch ecu-shape vehicles.yaml, then stage corpus zips (needs ../xdfkit)
 #
 # Version comes from git tags only. Do not edit a version by hand.
@@ -25,7 +26,7 @@ SHELL := /bin/bash
 VERSION ?= $(patsubst v%,%,$(shell git describe --tags --match 'v[0-9]*' --dirty --always 2>/dev/null))
 STATICCHECK := honnef.co/go/tools/cmd/staticcheck@latest
 
-.PHONY: all lint test bench-test build version package install uninstall bump corpus-bump xdfkit-bump check-pinned parity corpus clean help
+.PHONY: all lint test bench-test build version package install uninstall bump corpus-bump xdfkit-bump check-pinned parity corpus corpus-diff clean help
 
 # Archive name uses macos; the Go port is darwin.
 # Darwin links IOKit, so those archives are built on a Mac. Other targets stay cgo off.
@@ -151,6 +152,10 @@ corpus: build
 corpus-submit: build
 	./build/me7parity$(EXE) corpus --submit
 
+XDFKIT ?= xdfkit
+corpus-diff:
+	@cd "$(or $(CORPUS),../ecu-corpus)" && $(XDFKIT) diff --git $(DIFF_OPTS) $(REV) -- defs
+
 # install does not build, so sudo make install runs no go build as root.
 install:
 	@for p in $(PROGRAMS); do test -x build/$$p$(EXE) || { echo "build/$$p$(EXE) missing: run make build first" >&2; exit 1; }; done
@@ -175,4 +180,4 @@ clean:
 	rm -rf build dist
 
 help:
-	@sed -n '2,19p' Makefile
+	@sed -n '2,20p' Makefile
