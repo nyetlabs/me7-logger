@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/spf13/pflag"
@@ -34,7 +35,7 @@ func main() {
 	var err error
 	switch os.Args[1] {
 	case "-F", "--format":
-		err = cmdConvert(nil, os.Args[1:], true)
+		err = cmdConvert(nil, os.Args[1:])
 	case "probe":
 		err = cmdProbe(os.Args[2:])
 	case "place":
@@ -50,7 +51,7 @@ func main() {
 			usage()
 			os.Exit(2)
 		}
-		err = cmdConvert([]string{os.Args[1]}, os.Args[2:], false)
+		err = cmdConvert([]string{os.Args[1]}, os.Args[2:])
 	}
 	if err != nil {
 		if errors.Is(err, pflag.ErrHelp) {
@@ -108,7 +109,7 @@ func commandPage(summary bool) string {
 
 func commandBlurb(name string) string {
 	for _, c := range commands {
-		if c.use == name || strings.HasPrefix(c.use, name+" ") {
+		if strings.HasPrefix(c.use, name+" ") {
 			return c.text
 		}
 	}
@@ -118,26 +119,21 @@ func commandBlurb(name string) string {
 // wrap breaks s on spaces so each line's text is at most width characters,
 // and prefixes every line with indent.
 func wrap(s string, width int, indent string) string {
-	words := strings.Fields(s)
-	if len(words) == 0 {
-		return ""
-	}
 	var b strings.Builder
 	col := 0
-	for _, w := range words {
-		if col > 0 && col+1+len(w) > width {
-			b.WriteByte('\n')
-			col = 0
-		}
-		if col == 0 {
-			b.WriteString(indent)
+	for _, w := range strings.Fields(s) {
+		if col > 0 && col+1+len(w) <= width {
+			b.WriteByte(' ')
 			b.WriteString(w)
-			col = len(w)
+			col += 1 + len(w)
 			continue
 		}
-		b.WriteByte(' ')
+		if col > 0 {
+			b.WriteByte('\n')
+		}
+		b.WriteString(indent)
 		b.WriteString(w)
-		col += 1 + len(w)
+		col = len(w)
 	}
 	return b.String()
 }
@@ -147,14 +143,13 @@ func cmdHelp(args []string) error {
 		help()
 		return nil
 	}
-	if len(args) != 1 {
-		usage()
-		os.Exit(2)
-	}
 	var fs *pflag.FlagSet
 	switch {
+	case len(args) != 1:
+		usage()
+		os.Exit(2)
 	case isFormat(args[0]):
-		fs = newConv(args[0], false).fs
+		fs = newConv(args[0]).fs
 	case args[0] == "probe":
 		fs, _, _ = newProbe()
 	case args[0] == "place":
@@ -193,16 +188,16 @@ type conv struct {
 	formats          *[]string
 }
 
-func newConv(name string, list bool) conv {
+// newConv is the flag set for one format command, or for the -F list form.
+func newConv(name string) conv {
+	list := name == "-F"
 	syn := "[flags] <image.bin>"
 	outHelp := "output `<file>`, - for stdout (default ./<image>" + formatSuffix[name] + ")"
-	blurbName := name
 	if list {
 		syn = "<list> [flags] <image.bin>"
 		outHelp = "output `<file>`, - for stdout (one format only)"
-		blurbName = "-F"
 	}
-	fs := cli.NewFlagSet("me7info", name, syn, "")
+	fs := cli.NewFlagSet("me7info", name, "", "")
 	c := conv{fs: fs, d: locate.Flags(fs)}
 	if list {
 		c.formats = fs.StringSliceP("format", "F", nil, "formats `<list>`: "+formatWords)
@@ -213,18 +208,13 @@ func newConv(name string, list bool) conv {
 		c.clock = fs.Int("clock", 0, "CPU clock `<MHz>`: 20, 24, 32, or 40; 0 reads it from the image, else config/units.yaml")
 		c.conn = fs.String("connect", "", "override Connect with `<mode>`, for example SLOW-0x11")
 	}
-	groupedUsage(fs, "me7info "+name+" "+syn, commandBlurb(blurbName))
+	groupedUsage(fs, "me7info "+name+" "+syn, commandBlurb(name))
 	return c
 }
 
 // commonFlag is a flag shared by the image commands: the definition files and -o.
 func commonFlag(name string) bool {
-	switch name {
-	case "core", "names", "meas", "map", "alias", "output":
-		return true
-	default:
-		return false
-	}
+	return slices.Contains([]string{"core", "names", "meas", "map", "alias", "output"}, name)
 }
 
 // usageHead is the Usage line for a flag set. -h prints the paragraph;
@@ -256,13 +246,9 @@ func writeUsage(fs *pflag.FlagSet, head, blurb string) {
 	}
 }
 
+// askedHelp catches "-F --help", which pflag would take as the format.
 func askedHelp(args []string) bool {
-	for _, a := range args {
-		if a == "-h" || a == "--help" {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(args, "-h") || slices.Contains(args, "--help")
 }
 
 func flagUsages(fs *pflag.FlagSet, common bool) string {
@@ -282,15 +268,13 @@ func checkFormats(list []string, out string) error {
 	if len(list) == 0 {
 		return errors.New("wants a format: " + formatWords)
 	}
-	seen := make(map[string]struct{}, len(list))
-	for _, f := range list {
+	for i, f := range list {
 		if !isFormat(f) {
 			return fmt.Errorf("unknown format %q", f)
 		}
-		if _, ok := seen[f]; ok {
+		if slices.Contains(list[:i], f) {
 			return fmt.Errorf("duplicate format %q", f)
 		}
-		seen[f] = struct{}{}
 	}
 	if len(list) > 1 && out != "" {
 		return errors.New("-o applies to one format")
@@ -300,12 +284,7 @@ func checkFormats(list []string, out string) error {
 
 // ecuOnlyFlags rejects .ecu flags when the format list does not write an .ecu.
 func ecuOnlyFlags(list []string, scale string, clock int, conn string) error {
-	for _, f := range list {
-		if f == "ecu" {
-			return nil
-		}
-	}
-	if conn != "" || clock != 0 || scale != "auto" {
+	if !slices.Contains(list, "ecu") && (conn != "" || clock != 0 || scale != "auto") {
 		return errors.New("--5120, --clock, and --connect apply to an ecu output")
 	}
 	return nil
@@ -321,17 +300,18 @@ func formatPath(imgPath, format, flag string) string {
 	return stem + formatSuffix[format]
 }
 
-func cmdConvert(formats []string, args []string, list bool) error {
+// cmdConvert writes formats, or the -F list in args when formats is nil.
+func cmdConvert(formats []string, args []string) error {
 	name := "-F"
-	if !list {
+	if formats != nil {
 		name = formats[0]
 	}
-	c := newConv(name, list)
+	c := newConv(name)
 	imgPath, img, err := image(c.fs, args)
 	if err != nil {
 		return err
 	}
-	if list {
+	if formats == nil {
 		formats = *c.formats
 	}
 	if err := checkFormats(formats, *c.out); err != nil {
@@ -359,50 +339,56 @@ func cmdConvert(formats []string, args []string, list bool) error {
 	fmt.Fprintln(os.Stderr, config.LayoutLine(res.Layout, res.LayoutOverride))
 	var cats *model.CategoryTable
 	for _, f := range formats {
-		if err := writeFormat(f, *c.out, imgPath, img, res, &cats); err != nil {
+		if f != "ecu" && cats == nil {
+			if cats, err = config.LoadCategories(""); err != nil {
+				return err
+			}
+		}
+		b, err := encodeFormat(f, imgPath, img, res, cats)
+		if err != nil {
+			return err
+		}
+		if b == nil {
+			continue
+		}
+		path := formatPath(imgPath, f, *c.out)
+		if path == "-" {
+			_, err = os.Stdout.Write(b)
+		} else if err = os.WriteFile(path, b, 0o644); err == nil {
+			fmt.Fprintf(os.Stderr, "wrote %s\n", path)
+		}
+		if err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func loadCats(cats **model.CategoryTable) (*model.CategoryTable, error) {
-	if *cats != nil {
-		return *cats, nil
-	}
-	var err error
-	*cats, err = config.LoadCategories("")
-	return *cats, err
-}
-
-func writeFormat(format, out, imgPath string, img []byte, res *generate.Result, cats **model.CategoryTable) error {
-	path := formatPath(imgPath, format, out)
+// encodeFormat renders one format. It returns nil for an empty model.
+func encodeFormat(format, imgPath string, img []byte, res *generate.Result, cats *model.CategoryTable) ([]byte, error) {
 	if format == "ecu" {
-		if path == "-" {
-			_, err := os.Stdout.Write(res.File.Bytes())
-			return err
-		}
-		return generate.WriteECU(path, res.File)
+		return res.File.Bytes(), nil
 	}
-	c, err := loadCats(cats)
+	m, _, err := locate.Model(imgPath, img, res, cats, format == "xdf")
+	switch {
+	case err != nil:
+		return nil, err
+	case format == "labels":
+		return generate.LabelsTSV(res.Labels(img, m.Objects)), nil
+	case len(m.Objects) == 0:
+		return nil, nil
+	case format == "xdf" || format == "full":
+		return kitxdf.Write(m, img, filepath.Base(imgPath))
+	}
+	config.ApplyDisplay(m)
+	if format == "json" {
+		return canon.MarshalStamped(m, "me7info json")
+	}
+	f, err := m.KP(nil)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	switch format {
-	case "json":
-		_, err = locate.WriteModel(path, imgPath, img, res, c, "me7info json")
-		return err
-	case "kp":
-		return writeKP(path, imgPath, img, res, c)
-	case "labels":
-		m, _, err := locate.Model(imgPath, img, res, c, false)
-		if err != nil {
-			return err
-		}
-		return generate.WriteLabels(path, res.Labels(img, m.Objects))
-	default:
-		return writeXDF(path, imgPath, img, res, c, format == "xdf")
-	}
+	return f.Encode()
 }
 
 // image parses args and wants one flash image.
@@ -423,53 +409,8 @@ func image(fs *pflag.FlagSet, args []string) (path string, img []byte, err error
 	return
 }
 
-func writeKP(path, imgPath string, img []byte, res *generate.Result, cats *model.CategoryTable) error {
-	m, _, err := locate.Model(imgPath, img, res, cats, false)
-	if err != nil || len(m.Objects) == 0 {
-		return err
-	}
-	config.ApplyDisplay(m)
-	f, err := m.KP(nil)
-	if err != nil {
-		return err
-	}
-	b, err := f.Encode()
-	if err != nil {
-		return err
-	}
-	if path == "-" {
-		_, err = os.Stdout.Write(b)
-		return err
-	}
-	if err := os.WriteFile(path, b, 0o644); err != nil {
-		return err
-	}
-	fmt.Fprintf(os.Stderr, "wrote %s\n", path)
-	return nil
-}
-
-func writeXDF(path, imgPath string, img []byte, res *generate.Result, cats *model.CategoryTable, tuner bool) error {
-	m, _, err := locate.Model(imgPath, img, res, cats, tuner)
-	if err != nil || len(m.Objects) == 0 {
-		return err
-	}
-	b, err := kitxdf.Write(m, img, filepath.Base(imgPath))
-	if err != nil {
-		return err
-	}
-	if path == "-" {
-		_, err = os.Stdout.Write(b)
-		return err
-	}
-	if err := os.WriteFile(path, b, 0o644); err != nil {
-		return err
-	}
-	fmt.Fprintf(os.Stderr, "wrote %s\n", path)
-	return nil
-}
-
 func newProbe() (fs *pflag.FlagSet, d locate.Defs, maps *bool) {
-	fs = cli.NewFlagSet("me7info", "probe", "[flags] <image.bin>", "")
+	fs = cli.NewFlagSet("me7info", "probe", "", "")
 	d = locate.Flags(fs)
 	maps = fs.Bool("maps", false, "also count the calibration maps xdf and full would write")
 	groupedUsage(fs, "me7info probe [flags] <image.bin>", commandBlurb("probe"))
@@ -487,8 +428,12 @@ func cmdProbe(args []string) error {
 		return err
 	}
 	if dpp, offs, ok := opcode.FindDPP(img); ok {
+		parts := make([]string, len(offs))
+		for i, o := range offs {
+			parts[i] = fmt.Sprintf("0x%X", o)
+		}
 		fmt.Printf("dpp: DPP0=0x%04X DPP1=0x%04X DPP2=0x%04X DPP3=0x%04X (file+%s)\n",
-			dpp[0], dpp[1], dpp[2], dpp[3], fmtOffs(offs))
+			dpp[0], dpp[1], dpp[2], dpp[3], strings.Join(parts, " "))
 	} else {
 		fmt.Println("dpp: no full DPP0-3 init block found")
 	}
@@ -532,7 +477,7 @@ func cmdProbe(args []string) error {
 }
 
 func newPlace() (fs *pflag.FlagSet, out *string) {
-	fs = cli.NewFlagSet("me7info", "place", "[flags] <ref.json> <ref.bin> <dst.bin>", "")
+	fs = cli.NewFlagSet("me7info", "place", "", "")
 	out = fs.StringP("output", "o", "-", "model output `<file>`, - for stdout")
 	groupedUsage(fs, "me7info place [flags] <ref.json> <ref.bin> <dst.bin>", commandBlurb("place"))
 	return
@@ -590,12 +535,4 @@ func cmdPlace(args []string) error {
 		return err
 	}
 	return rep.Format(os.Stderr)
-}
-
-func fmtOffs(offs []int) string {
-	parts := make([]string, len(offs))
-	for i, o := range offs {
-		parts[i] = fmt.Sprintf("0x%X", o)
-	}
-	return strings.Join(parts, " ")
 }

@@ -1,15 +1,12 @@
-// Package locate registers the definition-file flags and writes the full
-// located model. The image commands, probe, and corpus share them.
+// Package locate registers the definition-file flags and builds the located
+// model. The image commands, probe, and corpus share them.
 package locate
 
 import (
-	"fmt"
-	"os"
 	"path/filepath"
 
 	"github.com/spf13/pflag"
 
-	"go.nyet.org/xdfkit/canon"
 	"go.nyet.org/xdfkit/model"
 
 	"go.nyet.org/me7-logger/config"
@@ -53,27 +50,4 @@ func Model(imgPath string, img []byte, res *generate.Result, cats *model.Categor
 	}
 	m.Categorize(cats, xdf.Other)
 	return m, conflicts, nil
-}
-
-// WriteModel writes the full located model as JSON. An empty model writes
-// nothing and returns false.
-func WriteModel(path, imgPath string, img []byte, res *generate.Result, cats *model.CategoryTable, stamp string) (bool, error) {
-	m, _, err := Model(imgPath, img, res, cats, false)
-	if err != nil || len(m.Objects) == 0 {
-		return false, err
-	}
-	config.ApplyDisplay(m)
-	b, err := canon.MarshalStamped(m, stamp)
-	if err != nil {
-		return false, err
-	}
-	if path == "-" {
-		_, err = os.Stdout.Write(b)
-		return err == nil, err
-	}
-	if err := os.WriteFile(path, b, 0o644); err != nil {
-		return false, err
-	}
-	fmt.Fprintf(os.Stderr, "wrote %s\n", path)
-	return true, nil
 }

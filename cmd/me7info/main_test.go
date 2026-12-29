@@ -34,32 +34,28 @@ func TestFormatPath(t *testing.T) {
 }
 
 func TestCheckFormats(t *testing.T) {
-	if err := checkFormats(nil, ""); err == nil || !strings.Contains(err.Error(), "wants a format") {
-		t.Fatalf("empty: %v", err)
-	}
-	if err := checkFormats([]string{"nope"}, ""); err == nil || !strings.Contains(err.Error(), "unknown") {
-		t.Fatalf("unknown: %v", err)
-	}
-	if err := checkFormats([]string{"ecu", "ecu"}, ""); err == nil || !strings.Contains(err.Error(), "duplicate") {
-		t.Fatalf("duplicate: %v", err)
-	}
-	if err := checkFormats([]string{"ecu", "xdf"}, "out.ecu"); err == nil || !strings.Contains(err.Error(), "-o") {
-		t.Fatalf("multi -o: %v", err)
-	}
-	if err := checkFormats([]string{"ecu", "xdf"}, "-"); err == nil {
-		t.Fatal("stdout with two formats")
-	}
-	if err := checkFormats([]string{"labels"}, "-"); err != nil {
-		t.Fatal(err)
-	}
-	if err := checkFormats([]string{"ecu", "xdf", "full"}, ""); err != nil {
-		t.Fatal(err)
+	for _, c := range []struct {
+		list     []string
+		out, err string
+	}{
+		{nil, "", "wants a format"},
+		{[]string{"nope"}, "", "unknown"},
+		{[]string{"ecu", "ecu"}, "", "duplicate"},
+		{[]string{"ecu", "xdf"}, "out.ecu", "-o"},
+		{[]string{"ecu", "xdf"}, "-", "-o"},
+		{[]string{"labels"}, "-", ""},
+		{[]string{"ecu", "xdf", "full"}, "", ""},
+	} {
+		err := checkFormats(c.list, c.out)
+		if (err == nil) != (c.err == "") || err != nil && !strings.Contains(err.Error(), c.err) {
+			t.Fatalf("%v %q: %v", c.list, c.out, err)
+		}
 	}
 }
 
 func TestFormatCommandHasNoFormatFlag(t *testing.T) {
 	for name := range formatSuffix {
-		fs := newConv(name, false).fs
+		fs := newConv(name).fs
 		if fs.Lookup("format") != nil || fs.ShorthandLookup("F") != nil {
 			t.Fatalf("%s registers -F", name)
 		}
@@ -67,38 +63,30 @@ func TestFormatCommandHasNoFormatFlag(t *testing.T) {
 }
 
 func TestFormatListParse(t *testing.T) {
-	c := newConv("-F", true)
-	if c.fs.Lookup("format") == nil || c.fs.ShorthandLookup("F") == nil {
-		t.Fatal("-F missing on the list form")
-	}
-	if err := c.fs.Parse([]string{"-F", "ecu", "-F", "xdf", "a.bin"}); err != nil {
-		t.Fatal(err)
-	}
-	if strings.Join(*c.formats, ",") != "ecu,xdf" {
-		t.Fatalf("repeated -F: %v", *c.formats)
-	}
-	if err := checkFormats(*c.formats, ""); err != nil {
-		t.Fatal(err)
-	}
-	c = newConv("-F", true)
-	if err := c.fs.Parse([]string{"--format", "full,json", "a.bin"}); err != nil {
-		t.Fatal(err)
-	}
-	if strings.Join(*c.formats, ",") != "full,json" {
-		t.Fatalf("comma list: %v", *c.formats)
+	for want, args := range map[string][]string{
+		"ecu,xdf":   {"-F", "ecu", "-F", "xdf", "a.bin"},
+		"full,json": {"--format", "full,json", "a.bin"},
+	} {
+		c := newConv("-F")
+		if err := c.fs.Parse(args); err != nil {
+			t.Fatal(err)
+		}
+		if strings.Join(*c.formats, ",") != want {
+			t.Fatalf("%v: %v", args, *c.formats)
+		}
 	}
 }
 
 func TestECUFlagsOnlyOnECU(t *testing.T) {
 	for _, name := range []string{"xdf", "full", "json", "kp", "labels"} {
-		fs := newConv(name, false).fs
+		fs := newConv(name).fs
 		for _, flag := range []string{"5120", "clock", "connect"} {
 			if fs.Lookup(flag) != nil {
 				t.Fatalf("%s registers --%s", name, flag)
 			}
 		}
 	}
-	for _, c := range []conv{newConv("ecu", false), newConv("-F", true)} {
+	for _, c := range []conv{newConv("ecu"), newConv("-F")} {
 		for _, flag := range []string{"5120", "clock", "connect"} {
 			if c.fs.Lookup(flag) == nil {
 				t.Fatalf("%s missing --%s", c.fs.Name(), flag)
@@ -118,7 +106,7 @@ func TestECUFlagsNeedECUOutput(t *testing.T) {
 		{[]string{"-F", "ecu,xdf", "--connect", "SLOW-0x00", "a.bin"}, true},
 	}
 	for _, tc := range cases {
-		c := newConv("-F", true)
+		c := newConv("-F")
 		if err := c.fs.Parse(tc.args); err != nil {
 			t.Fatal(err)
 		}
@@ -150,7 +138,7 @@ func TestHelpGroups(t *testing.T) {
 		t.Fatal("summary repeats the command name")
 	}
 	var b bytes.Buffer
-	xdf := newConv("xdf", false).fs
+	xdf := newConv("xdf").fs
 	xdf.SetOutput(&b)
 	xdf.Usage()
 	help := b.String()
@@ -166,12 +154,32 @@ func TestHelpGroups(t *testing.T) {
 		t.Fatalf("xdf usage:\n%s", b.String())
 	}
 	b.Reset()
-	ecu := newConv("ecu", false).fs
+	ecu := newConv("ecu").fs
 	ecu.SetOutput(&b)
 	ecu.Usage()
 	out := b.String()
 	if !strings.Contains(out, "Common flags:") || !strings.Contains(out, "--connect") || !strings.Contains(out, "ecu flags:") {
 		t.Fatalf("ecu help:\n%s", out)
+	}
+}
+
+func TestFormatListWritesAndReportsEach(t *testing.T) {
+	imgPath, _ := filepath.Abs(filepath.Join("..", "..", "testdata", "bench", "images", "8D0907551M-0002.bin"))
+	t.Chdir(t.TempDir())
+	log, _ := os.Create("stderr")
+	stderr := os.Stderr
+	os.Stderr = log
+	defer func() { os.Stderr = stderr; log.Close() }()
+	list := []string{"xdf", "ecu", "labels", "full", "json", "kp"}
+	if err := cmdConvert(nil, []string{"-F", strings.Join(list, ","), imgPath}); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := os.ReadFile("stderr")
+	for _, f := range list {
+		path := formatPath(imgPath, f, "")
+		if _, err := os.Stat(path); err != nil || !strings.Contains(string(got), "wrote "+path+"\n") {
+			t.Fatalf("%s: %v\n%s", f, err, got)
+		}
 	}
 }
 
@@ -185,12 +193,8 @@ func TestWriteKP(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	out := filepath.Join(t.TempDir(), "out.kp")
 	maps := []record.Map{{Name: "ZZTEST", Addr: 0x801000, Bits: 8}}
-	if err := writeKP(out, imgPath, img, &generate.Result{Maps: maps}, cats); err != nil {
-		t.Fatal(err)
-	}
-	b, err := os.ReadFile(out)
+	b, err := encodeFormat("kp", imgPath, img, &generate.Result{Maps: maps}, cats)
 	if err != nil {
 		t.Fatal(err)
 	}

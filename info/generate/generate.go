@@ -916,11 +916,3 @@ func level3SecurityAdd(img []byte) (uint32, bool) {
 	}
 	return add, found
 }
-
-// WriteECU writes the characteristics file.
-func WriteECU(path string, f *ecu.File) error {
-	if f == nil {
-		return fmt.Errorf("no ecu")
-	}
-	return os.WriteFile(path, f.Bytes(), 0o644)
-}

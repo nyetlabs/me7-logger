@@ -3,7 +3,6 @@ package generate
 import (
 	"cmp"
 	"fmt"
-	"os"
 	"slices"
 	"sort"
 	"strings"
@@ -91,10 +90,10 @@ func (r *Result) Labels(img []byte, objs []*model.Object) []Label {
 // needleComment is the TSV comment for one needle. Callers are every
 // function needle except the interpolators and the DPP block.
 func needleComment(function bool, name string) string {
-	if !function {
+	switch {
+	case !function:
 		return "me7info needle"
-	}
-	if strings.HasPrefix(name, "map_interp") || name == "set_dpp" {
+	case strings.HasPrefix(name, "map_interp") || name == "set_dpp":
 		return "me7info function"
 	}
 	return "me7info caller"
@@ -115,17 +114,11 @@ func mapComment(comment, unit string) string {
 	return strings.TrimSpace(comment)
 }
 
-// WriteLabels writes labels as the addr, name, size, comment TSV. Path "-"
-// is stdout.
-func WriteLabels(path string, labels []Label) error {
-	var b strings.Builder
-	b.WriteString("addr\tname\tsize\tcomment\n")
+// LabelsTSV renders labels as the addr, name, size, comment TSV.
+func LabelsTSV(labels []Label) []byte {
+	b := []byte("addr\tname\tsize\tcomment\n")
 	for _, lb := range labels {
-		fmt.Fprintf(&b, "0x%06X\t%s\t%d\t%s\n", lb.Addr, lb.Name, lb.Size, strings.Join(strings.Fields(lb.Comment), " "))
+		b = fmt.Appendf(b, "0x%06X\t%s\t%d\t%s\n", lb.Addr, lb.Name, lb.Size, strings.Join(strings.Fields(lb.Comment), " "))
 	}
-	if path == "-" {
-		_, err := os.Stdout.WriteString(b.String())
-		return err
-	}
-	return os.WriteFile(path, []byte(b.String()), 0o644)
+	return b
 }
