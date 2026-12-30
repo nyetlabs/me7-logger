@@ -206,6 +206,7 @@ var (
 	openScales map[scaleKey]bool
 	clockMHz   int
 	clockTick  map[int]float64
+	byteAxes   map[string]string
 )
 
 // BuildScales reads defs in dir and returns config/units.yaml. dir is an
@@ -1504,6 +1505,11 @@ func loadScales() {
 		return
 	}
 	codewordRules = parseCodewords(b)
+	var doc struct {
+		Axes map[string]string `yaml:"byte_axes"`
+	}
+	_ = yaml.Unmarshal(b, &doc)
+	byteAxes = doc.Axes
 	for _, h := range hands {
 		bits := handBits(h)
 		off := 0.0
@@ -1615,6 +1621,25 @@ func ApplyScales(m *model.Model) int {
 		}
 	}
 	return n
+}
+
+// ApplyByteAxes gives an 8-bit map listed in byte_axes the axis scales of
+// the map named there. DAMOS has that map only with 16-bit cells.
+func ApplyByteAxes(m *model.Model) {
+	scaleOnce.Do(loadScales)
+	for _, o := range m.Objects {
+		from := byteAxes[objName(o)]
+		if from == "" || o.Data.Bits != 8 {
+			continue
+		}
+		for role, a := range map[string]*model.Axis{"x": o.X, "y": o.Y} {
+			if a != nil && a.Data != nil {
+				if v, ok := Conversion(from, role, a.Data.Bits, 0); ok {
+					a.Value = v
+				}
+			}
+		}
+	}
 }
 
 // ApplyClock moves each value that carries the default clock factor onto

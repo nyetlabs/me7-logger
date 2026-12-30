@@ -33,6 +33,7 @@
 # rpm_swap    Defs that only disagree by swapping rpm with a percent axis.
 #             The larger set wins.
 #             tie: x keeps rpm on x when the sets match.
+# byte_axes   An 8-bit form of the key map takes both axis scales of the value map.
 # selector_*  Start bytes and end address of the result-type selector.
 # codewords   Scalar codeword pattern, width, and WinOLS base.
 #
@@ -101,6 +102,8 @@ rpm_swap:
   - {bits: 8, factor: 50/128, tie: x, names: [KFMIZUOF]}
   - {bits: 16, factor: [3/128, 100/0x10000], names: [KFZW, KFZWOP, KFZWOP2, KFMIOP, KFMIRL]}
 
+byte_axes: {KFTARX: KFLDHBN}
+
 selector_prefixes:
   - "D440120066F40F00"
   - "D440140066F40F00"
@@ -139,7 +142,8 @@ codewords:
 # A name the defs leave empty stays on the row that already lists it.
 # KRALH and KRANH share rpm steps 10, 20, 30 with DWKRMSN.
 # LDHIA shares LDIATA's intake-temperature axis.
-# 8-bit KFFLLDE, only on DC and CH, is that coolant series on both axes.
+# 8-bit KFFLLDE and KFTARX on 4B0906018-0004 scale by 1/128 in the LDRLMX code.
+# That KFTARX shares both KFLDHBN axes.
 # The KFDMD gear bytes are Y on 22m and X on DQ, so both roles stay factor 1.
 # 8-bit Grad C raw*3/4-48 is not always unsigned.
 # - Unsigned range is -48..143.25 C.
@@ -158,27 +162,27 @@ units:
 - {bits: 8, unit: "°C", factor: 3/4, offset: 48, min: -48, max: 143.25}
 - {bits: 8, unit: "°KW", factor: 3/4, signed: true, precision: 2, y: [KFPRG, KFURL]}
 - {bits: 8, unit: "-", factor: 1/128, precision: 4, z: [
-    DLAMFAW, DLAMTANS, DLBTS, FWFTBRTA, FZWWLRLN, KFFWL_0_A, KFFWL_1_A, KFFWTBR, KFKHFM,
-    KFLAFWL, KFLAMKR, KFLAMKRL, KFLBTS_0_A, KFNW, KFNWWL, KFVPLGU, KFWPLGTA]}
+    DLAMFAW, DLAMTANS, DLBTS, FWFTBRTA, FZWWLRLN, KFFLLDE, KFFWL_0_A, KFFWL_1_A, KFFWTBR,
+    KFKHFM, KFLAFWL, KFLAMKR, KFLAMKRL, KFLBTS_0_A, KFNW, KFNWWL, KFTARX, KFVPLGU, KFWPLGTA]}
 - {bits: 8, unit: "% PED", factor: 100/255, min: 0, max: 100, precision: 3, x: [
     KFLDRAPP], y: [
     KFMIZUFIL, KFMIZUNS]}
 - {bits: 8, unit: "Grad C", factor: 3/4, offset: 48, min: -48, max: 143.25, precision: 2, z: [
     TMNSMN, TMOTNMX], x: [
-    DLAMTANS, DMDNSM, FWFTBRTA, KFFLLDE, KFFWL_0_A, KFFWL_1_A, KFLDHBN, KFLDRXO, KFNLLNST,
-    KFTARX, KFTARXZK, KFWPLGTA, KFZWWLNM, LDHIA, LDIATA, NASNOTKL, NFS2M, NFS2M_0_A, NFS2M_1_A,
-    NFSM, NLL2M, NLL2M_0_A, NLL2M_1_A, NLL2M_2_A, NLL2M_3_A, NLLM, NLLM_0_A, NLLM_1_A, NLLM_2_A,
+    DLAMTANS, DMDNSM, FWFTBRTA, KFFWL_0_A, KFFWL_1_A, KFLDHBN, KFLDRXO, KFNLLNST, KFTARX,
+    KFTARXZK, KFWPLGTA, KFZWWLNM, LDHIA, LDIATA, NASNOTKL, NFS2M, NFS2M_0_A, NFS2M_1_A, NFSM,
+    NLL2M, NLL2M_0_A, NLL2M_1_A, NLL2M_2_A, NLL2M_3_A, NLLM, NLLM_0_A, NLLM_1_A, NLLM_2_A,
     NLLM_3_A], y: [
-    KFFLLDE, KFFWL_0_A, KFFWL_1_A, KFLAFWL, KFTARX, KFTARXZK, KFWPLGTA]}
-- {bits: 8, unit: "Grad KW", factor: 3/4, precision: 2, z: [KRDWA]}
+    KFFWL_0_A, KFFWL_1_A, KFLAFWL, KFTARX, KFTARXZK, KFWPLGTA]}
+- {bits: 8, unit: "Grad KW", factor: 3/4, precision: 2, z: [KRDWA], x: [KFFLLDE]}
 - {bits: 8, unit: "Upm", factor: 40, min: 0, max: 10200, precision: 1, z: [
     KRANH, LDHIA, NASNOTKL, NDLDRAPU, NLDIAPU, NWPMBBR], x: [
     DWKRMSN, FKKVS, KFFWTBR, KFLBTS_0_A, KFMDZOF_UM, KFMIZUFIL, KFMIZUNS, KFMIZUOF, KFMI_UM,
     KFMLDMX, KFMPED_UM, KLDMASRL, KRALH, KRANH, KRFKLN, LDORXN, LDPBN, LDRQ0DY, LDRQ1DY,
     LDRQ1ST, RLSALUN, TLDIAPN, WDKUGDN], y: [
-    FKKVS, FZWWLRLN, KFDLULS, KFFWLW, KFKHFM, KFLAMKR, KFLDHBN, KFLDIOPU, KFLDRAPP, KFLDRQ1,
-    KFLDRQ2, KFLDRXO, KFLF, KFMLDMX, KFNW, KFNWWL, KFTSRL, KFVPDKLD, KFZW, KFZW2, KFZWWLNM,
-    LAMFA]}
+    FKKVS, FZWWLRLN, KFDLULS, KFFLLDE, KFFWLW, KFKHFM, KFLAMKR, KFLDHBN, KFLDIOPU, KFLDRAPP,
+    KFLDRQ1, KFLDRQ2, KFLDRXO, KFLF, KFMLDMX, KFNW, KFNWWL, KFTSRL, KFVPDKLD, KFZW, KFZW2,
+    KFZWWLNM, LAMFA]}
 - {bits: 8, unit: "grad C", factor: 3/4, offset: 48, min: -48, max: 143.25}
 - {bits: 8, unit: "grad KW", factor: 3/4, precision: 2, z: [
     KFZW, KFZW2, KFZWOP, KFZWOP2, KFZWWLNM]}

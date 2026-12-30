@@ -20,20 +20,13 @@ mapsigs:
 - {name: ap_kfwplgta_x, pattern: 0F14191E232D373F0E1B, table: true, add: -1}
 - {name: kfwplgta_24bh, pattern: 0E1B22282F3643508080808080808080, table: true, add: 8}
 - {name: KFWPLGTA, anchor: kfwplgta_24bh, add: 0, rows: 8, cols: 8, xtable: ap_kfwplgta_x, yord: true}
-# B4 LDRLMX. E6FE 860A is unique (AR uses E90A; wide XX hits odd bodies elsewhere).
-- {name: KFTARX, pattern: 0D12F2F4XXXX8840F2F5XXXX8850E6FCXXXXE6FD0602E6FE860AE6FF0602, at: 16, frame: true, rows: 8, cols: 8, bits: 8, xbits: 8, ybits: 8}
+# B4 LDRLMX. Older 8-bit form; KFLDHBN and LDRXN use the AL rows below.
+- {name: KFFLLDE, pattern: F2F4XXXX8840F2F5XXXX8850E6FCXXXXE6FD0602E6FEXXXXE6FF0502DA82XXXX0804F7F8XXXXC089C2F4, at: 14, frame: true, rows: 8, cols: 8, bits: 8, xat: 2, yat: 8}
+- {name: KFTARX, pattern: 0D13F2F4XXXX8840F2F5XXXX8850E6FCXXXXE6FD0602E6FEXXXXE6FF0502DA82XXXX0804F7F8, at: 16, frame: true, rows: 8, cols: 8, bits: 8, xat: 4, yat: 10}
 # CH-0001. The 0D15 call is KFTARX body 0x81EF42. X header 0x810109.
 - {name: KFTARX, pattern: 0D15F2F4A68C8840F2F5848C8850E6FCXXXX, at: 16, frame: true}
 # AR-0006. The 0D13 call is KFTARX body 0x81D3A4. X header 0x814355.
 - {name: KFTARX, pattern: 0D13F2F4BA8E8840F2F5988E8850E6FCXXXX, at: 16, frame: true}
-# B4. Count+points (Shaped wants adjacent 0808; this image interleaves).
-- {name: ap_kfldhbn_y, pattern: 080D1926324B647D96, table: true}
-# Count byte is odd; hit the points and step back.
-- {name: ap_kfldhbn_x, pattern: 1B35506B85A0BBD5, table: true, add: -1}
-# B4. First 618B reader after that KFTARX (CM uses KFTARX-64).
-- {name: KFLDHBN, pattern: F1C8E6FCXXXXE6FD0602C2FE618BDA82, at: 4, frame: true, rows: 8, cols: 8, xtable: ap_kfldhbn_x, ytable: ap_kfldhbn_y}
-# B4. E6FE 2B04 unique. Frame is odd; step back. F2 axis is byte-width here (not CM's 16).
-- {name: KFFLLDE, pattern: F2F4XXXX8840F2F2XXXX8820E6FCXXXXE6FD0602E6FE2B04E6FF0502, at: 14, frame: true, add: -1, rows: 8, cols: 8, xat: 2, yord: true}
 # B4. Code sites EXTP-page the word into RAM; this .data image word does not.
 - {name: DPUPS, pattern: 0E000600D41BE000, at: 4}
 # B4/AR. KFLAMKRL body is identical to CM; no E6FC to 0xC84 (axis after body).
@@ -53,8 +46,6 @@ mapsigs:
 - {name: KFLDIMX, pattern: F2F5XXXX8850E6FC8C07E6FD0702E6FEAE00, at: 8, frame: true}
 # B4. SNM16OPUW; 5E8E/78F8 reader (CM uses 788C/A0F8).
 - {name: SNM16OPUW, pattern: 4276F6F45E8EE6FCXXXXF2FD78F8, at: 8, add: 2}
-# B4. LDRXN; DA82FA7C (24bcd wants DA80) and F2FE78F8.
-- {name: LDRXN, pattern: 9A4F13F0C2F4XXXX5C848840E6FCXXXXE6FD0602F2FE78F8, at: 14, frame: true, add: 34, cols: 16, xbits: 16}
 # Curve body is the 3F byte two before this table. Count sits at body-3.
 - {name: nldiapu_24bh, pattern: 324B6482AF0F5041362B241B1714, table: true, add: -1}
 - {name: NLDIAPU, anchor: nldiapu_24bh, add: 0, cols: 2}
@@ -69,7 +60,7 @@ mapsigs:
 - {name: LDPBN, pattern: F2F50CFEE6FCXXXXE6FD0602F2FE, at: 6, frame: true, cols: 8, xbits: 16}
 - {name: LDIATA, pattern: 00849D02E6F8FFFFE6FCXXXXE6FD0602F2FEXXXXDA82F686, at: 10, frame: true, cols: 8}
 - {name: KFLDIMX, pattern: F2F5XXXX8850E6FCXXXXE6FD0702E6FEBX00E6FF0402, at: 8, frame: true, rows: 16, cols: 8}
-- {name: LDRXN, pattern: C2F4XXXX5C848840E6FCXXXXE6FD0702F2FE84F8DA82XXXX9820, at: 10, frame: true, add: 34, cols: 16, xbits: 16}
+- {name: LDRXN, pattern: 0D12C2F4XXXX5C848840E6FCXXXXE6FD0X02F2FEXXF8DA82XXXX9820, at: 12, frame: true, add: 34, cols: 16, xbits: 16}
 - {name: KFFLLDE, pattern: F2F5XXXX8850F2F2XXXX8820E6FCXXXXE6FD0702E6FEF000E6FF0402, at: 14, frame: true, rows: 8, cols: 8}
 - {name: KFLDHBN, pattern: XX8E8840F2F2XXXX8820E6FCXXXXE6FD0602E6FEXXXXE6FF0502, at: 12, frame: true, rows: 8, cols: 8, xbits: 8, ybits: 8, xtable: ap_kfldhbn_x_al, ytable: ap_kfldhbn_y_al}
 - {name: ap_kfldhbn_y_al, pattern: 2B080D1926324B647D9608, table: true, add: 1}

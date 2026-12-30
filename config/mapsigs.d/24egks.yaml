@@ -128,8 +128,8 @@ mapsigs:
 - {name: FBSTABGM, pattern: 0D06F2F430A1D740E100F6F4020BE6FCA411E6FD0702, at: 16, frame: true, add: 10, cols: 4, xbits: 16}
 # DC LDIATA. Curve added into the I-regulator. The F2 word is the axis.
 - {name: LDIATA, pattern: C0848840E6FCB71AE6FD0602F2FEA68CDA83, at: 6, frame: true, xat: 14}
-# DC, CG, and CH KFFLLDE. table8 body 0x18F5E, 12x12. A 16-bit span runs through KFLAFWL.
-- {name: KFFLLDE, pattern: F2F5BA8C8850F2F2B48C8820E6FC5E0FE6FD0602E6FE6701E6FF0402, at: 14, frame: true, cols: 12, rows: 12, bits: 8, xbits: 8, ybits: 8, xat: 2, yat: 8}
+# DC. The rpm-indexed map of the pair multiplied into fldrxl_w; the other is KFFWLLDE (tans).
+- {name: KFFLLDE, pattern: 8840F2F4XXXX8840F2F5XXXX8850E6FCXXXXE6FD0702E6FEXXXXE6FF0402DA83XXXX080498201B42, at: 16, frame: true, rows: 8, cols: 8, xbits: 16, ybits: 16, xat: 2, yat: 8}
 # DC KFLDHBN. Indexed by nmot and tsel. The header is 08 08.
 - {name: KFLDHBN, pattern: 'E6FC481BE6FD0602{nmot:C2FE}D740E100C2FFC708', frame: true, add: 18, rows: 8, cols: 8}
 # DC and DH class bits. Page 0602. CDHSHE is bit 0x80.
@@ -146,14 +146,8 @@ mapsigs:
 - {name: FKKVS, pattern: '8840C2F29CF88820E6F4[00/01][01/C1]E6F50702', at: 10, frame: true, rows: 16, cols: 16, xbits: 16}
 # DH B29D/D007; AA 469E/8E0A. Page 0702. TABGSS2 is two bytes later.
 - {name: TABGSS, pattern: 0D08F2F4XXXXD740070242F4XXXXFD01, at: 12, also: [{name: TABGSS2, add: 2}], absent: '810077A70000D67E'}
-# DC, DH, and both DQ. First D4C5 load. The F2 word is the 6-point axis.
-- {name: NLLM_0_A, pattern: D4C5XXXXD4D5XXXXD740E100F2FEXXXXDA83XXXXF7F8XXXX, at: 2, deref: 1, dereffar: true, xat: 14, cols: 6, absent: '810077A70000D67E'}
-- {name: NLLM_1_A, pattern: D4C5XXXXD4D5XXXXD740E100F2FEXXXXDA83XXXXF7F8XXXX, at: 2, deref: 1, derefat: 4, dereffar: true, xat: 14, cols: 6, absent: '810077A70000D67E'}
-- {name: NLLM_2_A, pattern: D4C5XXXXD4D5XXXXD740E100F2FEXXXXDA83XXXXF7F8XXXX, at: 2, deref: 1, derefat: 8, dereffar: true, xat: 14, cols: 6, absent: '810077A70000D67E'}
-- {name: NLLM_3_A, pattern: D4C5XXXXD4D5XXXXD740E100F2FEXXXXDA83XXXXF7F8XXXX, at: 2, deref: 1, derefat: 12, dereffar: true, xat: 14, cols: 6, absent: '810077A70000D67E'}
-# DC/DH bitmasks; AA A009/A28C/…/1433 (full XX multis on CG/CH/DC).
-- {name: KFFWL_0_A, pattern: ['F2F4[08/09]098840F2F5[20/39]8C8850C2F2[10/DD]FA5C22D4C2[08/49][61/ED]D4D2[20/75][61/ED]E6FE[90/97][21/E5]E6FF0602DA834445', F2F4A0098840F2F5A28C8850C2F230FA5C22D4C2C670D4D2C870E6FE1433E6FF0602DA834445], at: 20, deref: 1, dereffar: true, xat: 2, rows: 8, cols: 6, xbits: 16, yord: true, bits: 16, absent: '810077A70000D67E'}
-- {name: KFFWL_1_A, pattern: ['F2F4[08/09]098840F2F5[20/39]8C8850C2F2[10/DD]FA5C22D4C2[08/49][61/ED]D4D2[20/75][61/ED]E6FE[90/97][21/E5]E6FF0602DA834445', F2F4A0098840F2F5A28C8850C2F230FA5C22D4C2C670D4D2C870E6FE1433E6FF0602DA834445], at: 20, deref: 1, derefat: 4, dereffar: true, xat: 2, rows: 8, cols: 6, xbits: 16, yord: true, bits: 16, absent: '810077A70000D67E'}
+# ESWL. Four 12x12 bodies behind one far table, indexed by two variant bytes. The 16-bit 8x6 table is KFZDASH.
+- {name: KFFWL_0_A, pattern: F2F4XXXX8840F2F5XXXX8850C2F2XXXX5C12C2F3XXXX00325C23D4C3XXXXD4D3XXXXE6FEXXXXE6FF0402DA83, at: 28, deref: 1, dereffar: true, rows: 12, cols: 12, xat: 2, yat: 8, also: [{name: KFFWL_1_A, add: 144}]}
 # DC. Same 4A 88 01 68 tail as DQ. The F3 FA word is the body.
 - {name: CWKONABG, pattern: D7400602F3FAB90169A23A8888364A880168, at: 6}
 # DC/DQ-0010/AK/AS bitmask before XX (DQ XX is multi; DH/AA need XX for 745C/565C).
@@ -162,13 +156,6 @@ mapsigs:
 - {name: TVUB, pattern: [E6FEB63EC2FF9C89DA00427B, 'E6FE[00/8B][40/E0]C2FF[22/62][88/FE]DA00982D', E6FEXXXXC2FFXX89DA00982D], cols: 5}
 # DC. Page 0602. TABGSS2 is two bytes later.
 - {name: TABGSS, pattern: 0D08F2F40E9DD740060242F4183DFD01, at: 12, also: [{name: TABGSS2, add: 2}]}
-# AK-0004 and AS. The F2 operand is the tmot byte, so xat cannot read it.
-# The count byte is in front of these six points. The four far pointers are the curves.
-- {name: ap_nllm, pattern: 90ABC5D3E0ED, table: true, add: -1}
-- {name: NLLM_0_A, pattern: D4C5684DD4D56A4DD740E100F2FEDE09DA837043F7F80FA2, at: 2, deref: 1, dereffar: true, cols: 6, xtable: ap_nllm}
-- {name: NLLM_1_A, pattern: D4C5684DD4D56A4DD740E100F2FEDE09DA837043F7F80FA2, at: 2, deref: 1, derefat: 4, dereffar: true, cols: 6, xtable: ap_nllm}
-- {name: NLLM_2_A, pattern: D4C5684DD4D56A4DD740E100F2FEDE09DA837043F7F80FA2, at: 2, deref: 1, derefat: 8, dereffar: true, cols: 6, xtable: ap_nllm}
-- {name: NLLM_3_A, pattern: D4C5684DD4D56A4DD740E100F2FEDE09DA837043F7F80FA2, at: 2, deref: 1, derefat: 12, dereffar: true, cols: 6, xtable: ap_nllm}
 # DQ copies of the DH LDR and ignition rows. The fourth E6FE after three 7100s is KFLDIMX.
 - {name: KFLDIMX, pattern: F2F5648C8850E6FCXXXXE6FD0A02E6FE8814, at: 8, frame: true, yat: 2}
 - {name: KFLDRL, pattern: E6FCXXXXE6FD0A02E6FE9A14E6FF0A02DA83, frame: true, xat: -4, yat: -18}
@@ -370,9 +357,6 @@ mapsigs:
 # AK/AS/BA/AQ and AK-0003. Frame, page 38, and the 8C/8D axis words.
 - {name: KFMRES, pattern: '0D0BE6FCXXXXE6FDXX38F2FEXX[8C/FE]F2FFXX[8C/FE]DA00CC2A', at: 4}
 - {name: KFLF, pattern: 06F480018840E6FCXXXXE6FD0602C2FE9CF8C2FFB9F9DA83243F, at: 8, frame: true, add: 30, rows: 12, cols: 16}
-# [31/F1] keeps DQ 3B, AK 37, and AK-0003 35.
-- {name: KFFWL_0_A, pattern: 'F2F4XXXX8840F2F5XXXX8850C2F2[31/F1]FA5C22D4C2XXXXD4D2XXXXE6FEXXXXE6FF0602DA834445', at: 20, deref: 1, dereffar: true, xat: 2, rows: 8, cols: 6, xbits: 16, yord: true, bits: 16}
-- {name: KFFWL_1_A, pattern: 'F2F4XXXX8840F2F5XXXX8850C2F2[31/F1]FA5C22D4C2XXXXD4D2XXXXE6FEXXXXE6FF0602DA834445', at: 20, deref: 1, derefat: 4, dereffar: true, xat: 2, rows: 8, cols: 6, xbits: 16, yord: true, bits: 16}
 # AK 168C, AQ CA8C, AK-0003 0E8C. XX8C hits DA CDLSH and DF CDHSHE.
 - {name: CDHSHE, pattern: [64F4168CD7400602C2F49D0168412D05E6F48000, 64F4CA8CD7400602C2F49D0168412D05E6F48000, 64F40E8CD7400602C2F49D0168412D05E6F48000], at: 10}
 # DC/CG. LDR block matches the CM-0008 A2L at -0x115. NFS2M: CM tmot curve 0x88D778.

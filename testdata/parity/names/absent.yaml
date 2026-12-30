@@ -176,6 +176,11 @@ absent:
     - KFNW # not in CM/DH A2L; KFNWEGM/KFNWADE/KFNWSE/... instead
     - KFNWWL # not in CM/DH A2L; KFNWWLE/KFNWWLLE instead
     - KIFZGHG # plain name not in CM/DH A2L; KIFZGHG_0_A + KIFZGHG_1_A instead
+    - NLLM # not in CM/DH A2L; NLLMG/NLLMGFS instead
+    - NLLM_0_A # not in CM/DH A2L; NLLMG/NLLMGFS instead
+    - NLLM_1_A # not in CM/DH A2L; NLLMG/NLLMGFS instead
+    - NLLM_2_A # not in CM/DH A2L; NLLMG/NLLMGFS instead
+    - NLLM_3_A # not in CM/DH A2L; NLLMG/NLLMGFS instead
   24G:
     - CDLSHV # not in DH A2L; CDLSH+1 is CDLSV
     - CATR # no B_atr or dlamatr_w; DC and R ATR twins miss; DH-0002 def omits CATR
@@ -206,6 +211,11 @@ absent:
     - CLASLV # not in DH A2L
     - CLASLVE # not in DH A2L
     - CDSLVE # not in DH A2L
+    - NLLM # not in DH A2L; NLLMG/NLLMGFS instead
+    - NLLM_0_A # not in DH A2L; NLLMG/NLLMGFS instead
+    - NLLM_1_A # not in DH A2L; NLLMG/NLLMGFS instead
+    - NLLM_2_A # not in DH A2L; NLLMG/NLLMGFS instead
+    - NLLM_3_A # not in DH A2L; NLLMG/NLLMGFS instead
   24KS:
     - CDLSHV # CDLSH+1 is the CDLSV check, as on DH; no CDLSHV check
     - DLBTS # KFLBTS_0_A + TABGBTS located; lambts non-store arm
@@ -226,6 +236,11 @@ absent:
     - LDRQ0DY # LDRQ0S + KFLDRQ0/1/2 calls as on DH and LP; DY form not in those defs
     - LDRQ1DY # LDRQ1ST + KFLDRQ0/1/2 calls as on DH and LP; DY form not in those defs
     - CATR # unconfirmed: no B_atr, dlamatr_w, tats_w, or taats_w; ATR twins miss. TODO: 24KS DAMOS
+    - NLLM # NLLMG/NLLMGFS gear maps as on DH and CM
+    - NLLM_0_A # NLLMG/NLLMGFS gear maps as on DH and CM
+    - NLLM_1_A # NLLMG/NLLMGFS gear maps as on DH and CM
+    - NLLM_2_A # NLLMG/NLLMGFS gear maps as on DH and CM
+    - NLLM_3_A # NLLMG/NLLMGFS gear maps as on DH and CM
   # 1037371702 naturally aspirated V8.
   # No plsol/rlmx_w/ldtvm, so LDR finders do not open.
   # Def lists NMAXF only.
@@ -292,6 +307,9 @@ absent:
     - KFLDRQ1 # LDRQ1DY + LDRQ1ST located; Q1 integrator is not the map
     - NASNOTKL # no twin of the G nasnottm store; 0x870008 is the DMDNSM call
     - CLRHKA # 0x87F4D4 compares tkatm with TKATMLRH; no CLRHKA select as G 0x88AB4E
+    - KIFZGHG # ARMD indexes three _n_A tables through a far pointer list, as on 23g F
+  X22kb:
+    - KIFZGHG # ARMD indexes three _n_A tables through a far pointer list, as on 23g F
   # 4D1/Spyker defs list NMAXF only.
   # Lambts takes the KFDLBTS arm.
   25C:

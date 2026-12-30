@@ -422,9 +422,7 @@ functions:
       - "{push:76} 9A 02 02 XX EA 00"
       - "{push:76} 9A 02 02 80 EA 00 FE B5"
       # 4D1907558.
-      # A second hit drops the unique label.
-      # LLR_nfsm+0x6A then does not name the 10-point nmot-error curve.
-      # NLLM stays LLR_nllm_b.
+      # A second hit drops the unique label, as the 25C layout profile expects.
       - "FF 00 9D 03 09 A1 F7 FA 03 86 98 90"
 
   - name: LLR_nllm

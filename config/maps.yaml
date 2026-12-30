@@ -251,7 +251,8 @@ maps:
   interp: map_interp_curve8
 - name: NLLM
   caller: LLR_nfsm
-  at: ['0x6A', '0x70']
+  # 0x6A also hits the SDN10LLSW axis; common.yaml has that NLLM form.
+  at: '0x70'
   interp: map_interp_curve8
 - name: NLLM
   caller: LLR_nllm

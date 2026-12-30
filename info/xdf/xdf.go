@@ -71,6 +71,7 @@ func Model(maps []record.Map, image []byte, title string, mhz int) (m *model.Mod
 	conflicts = append(conflicts, aligned(m, image, pat)...)
 	conflicts = append(conflicts, fitRecord(m, image, pat, fromCall)...)
 	signAxes(m, image)
+	config.ApplyByteAxes(m)
 	config.ApplyClock(m, mhz)
 	config.ApplyRomFactors(m, image)
 	noteESKONF(m, image)
