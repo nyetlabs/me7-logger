@@ -232,8 +232,12 @@ func BuildScales(dir string) ([]byte, error) {
 		pack model.Model
 	}
 	var defs []defFile
+	rom, err := RomDefs(dir)
+	if err != nil {
+		return nil, err
+	}
 	for _, e := range ents {
-		if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") {
+		if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") || rom(e.Name()) {
 			continue
 		}
 		raw, err := os.ReadFile(filepath.Join(dir, "defs", e.Name()))

@@ -2,12 +2,14 @@ package config
 
 import (
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"regexp"
 	"strings"
 
 	"gopkg.in/yaml.v3"
 
+	"go.nyet.org/me7-logger/internal/ecucorpus"
 	"go.nyet.org/me7-logger/mapfile"
 )
 
@@ -142,4 +144,25 @@ func romMatch(img []byte, words []romWord) bool {
 		}
 	}
 	return true
+}
+
+// RomDefs reports whether a defs file name in the ecu-corpus at dir belongs
+// to a romsys family. Those defs stay out of the shared VAG tables.
+func RomDefs(dir string) (func(file string) bool, error) {
+	c, err := ecucorpus.Load(dir)
+	if errors.Is(err, ecucorpus.ErrUnavailable) {
+		return func(string) bool { return false }, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	rows, err := loadRomSys()
+	if err != nil {
+		return nil, err
+	}
+	fams := map[string]bool{}
+	for _, r := range rows {
+		fams[r.Family] = true
+	}
+	return func(file string) bool { return fams[c.Family(strings.TrimSuffix(file, ".json"))] }, nil
 }

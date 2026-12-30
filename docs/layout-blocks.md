@@ -29,6 +29,8 @@ Generate loads `common.yaml` plus the block's shards via `config.SelectMapSigsIm
   else a guessed layout.
 - ME7.2 / ME7.4.4 / ME7.8: `config/romsys.yaml` -> family skeleton shard
   (`me72`, `me744`, `me78`) instead of the VAG set. Interpolation still locates maps.
+  Defs of these families stay out of the shared storage, scale, and
+  description tables.
 
 ## Guessed layouts
 

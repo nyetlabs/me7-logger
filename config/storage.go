@@ -130,8 +130,12 @@ func BuildStorage(dir string) ([]byte, error) {
 	by := map[string]map[string]Cell{}
 	sign := map[string]map[string]bool{}
 	plain := map[string]map[string]bool{}
+	rom, err := RomDefs(dir)
+	if err != nil {
+		return nil, err
+	}
 	for _, e := range ents {
-		if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") {
+		if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") || rom(e.Name()) {
 			continue
 		}
 		b, err := os.ReadFile(filepath.Join(dir, "defs", e.Name()))

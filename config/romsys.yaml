@@ -3,6 +3,8 @@
 # no_epk requires the calibration string EPK() finds to be empty.
 # shard is the mapsigs.d skeleton generate loads instead of the VAG set.
 # Interpolation still locates maps. Named rows go in that shard.
+# Defs of these families stay out of the shared storage, scale, and
+# description tables.
 - family: ME7.2
   size: 524288
   no_epk: true

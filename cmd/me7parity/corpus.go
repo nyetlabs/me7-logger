@@ -1174,8 +1174,12 @@ func loadScaleExpect(dir string) (scaleExpect, error) {
 		}
 		return nil, err
 	}
+	rom, err := config.RomDefs(dir)
+	if err != nil {
+		return nil, err
+	}
 	for _, ent := range ents {
-		if ent.IsDir() || !strings.HasSuffix(ent.Name(), ".json") {
+		if ent.IsDir() || !strings.HasSuffix(ent.Name(), ".json") || rom(ent.Name()) {
 			continue
 		}
 		b, err := os.ReadFile(filepath.Join(dir, "defs", ent.Name()))

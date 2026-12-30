@@ -97,8 +97,12 @@ func BuildDescriptions(dir string) ([]byte, error) {
 		damos map[string]int
 	}
 	by := map[string]*bag{}
+	rom, err := RomDefs(dir)
+	if err != nil {
+		return nil, err
+	}
 	for _, e := range ents {
-		if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") {
+		if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") || rom(e.Name()) {
 			continue
 		}
 		b, err := os.ReadFile(filepath.Join(dir, "defs", e.Name()))
