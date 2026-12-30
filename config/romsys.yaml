@@ -5,10 +5,14 @@
 # Interpolation still locates maps. Named rows go in that shard.
 # Defs of these families stay out of the shared storage, scale, and
 # description tables.
+# signatures in that shard replace the VAG measurement locators.
+# factors replaces the shared cell factor of a name on that family.
 - family: ME7.2
   size: 524288
   no_epk: true
   shard: me72
+  # BGTEMPK shifts the product right by 8.
+  factors: {KFFWTBR: 1/256}
   words:
     - {at: "0x8008", eq: "0x20"}
     - {at: "0x800C", eq: "0x38"}

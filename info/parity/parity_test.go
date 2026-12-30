@@ -794,6 +794,10 @@ func TestBenchmarkParity(t *testing.T) {
 	if na.Name == "" || !markedAbsent(na, "KFFLLDE") {
 		t.Fatalf("05A %s absent %v", na.Name, markedAbsent(na, "KFFLLDE"))
 	}
+	// A romsys family with geometry is graded like a layout block.
+	if me72 := tuner["0261204790-67303621"]; !markedAbsent(me72, "KFFLLDE") {
+		t.Fatalf("ME7.2 %q KFFLLDE not absent", me72.Name)
+	}
 	if i4.Name == "" || markedAbsent(i4, "KFFLLDE") {
 		t.Fatalf("1.8T %s", i4.Name)
 	}

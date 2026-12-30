@@ -1,2 +1,41 @@
-# ME7.2 skeleton. Interpolation still locates maps. Named rows go here.
-mapsigs: []
+# ME7.2 (Porsche 996/986). Interpolation still locates maps.
+# These signatures replace the VAG measurement locators.
+signatures:
+- {name: nmot_w, size: 2, pattern: F2F6XXXXE6F4A000F6F60EFE5B44, single: true, at: 2, also: [{name: nmot, size: 1, at: 34}]}
+- {name: rl_w, size: 2, pattern: F6F5XXXX46F5E01FFDXXF78FXXXX, single: true, at: 2, also: [{name: rl, size: 1, at: 24}]}
+- {name: tmot, size: 1, pattern: 7C84F7F8XXXXF2F4XXXX66F40001, single: true, at: 4}
+- {name: tans, size: 1, pattern: F3F8XXXXF7F8XXXXF3FAXXXX2DXX29A1F7FAXXXX0DXXE01474F4, single: true, at: 2}
+- {name: vfzg, size: 1, pattern: E6F5A000F6F40EFE5B55F2F40EFEF7F8XXXX, single: true, at: 16}
+- {name: ub, size: 1, pattern: F7F8XXXXA84066F4BFFFB840, single: true, at: 2}
+- {name: gangi, size: 1, pattern: 'F78EXXXXEA00XXXX{nmot_w:F2F4}E005', single: true, at: 2}
+# KFPED input. wped_w and wdkba are written by the mask ROM.
+- {name: wped_w, size: 2, pattern: 'E6FCXXXXF2FDXXXX{nmot_w:F2FE}DA00DE73F6F4XXXXF2F4XXXX42F4', single: true, at: 6}
+# OBD mode 01 PID 0x11.
+- {name: wdkba, size: 1, pattern: A406XXXXE138EA00XXXX8AXXXXXXE108B986, single: true, at: 2}
+- {name: wkr_0, size: 1, pattern: F78EXXXXE108C2F5XXXXE485XXXXF3F8XXXXC2F5XXXXE485XXXX, single: true, at: 12, also: [{name: wkr_1, size: 1, add: 1}, {name: wkr_2, size: 1, add: 2}, {name: wkr_3, size: 1, add: 3}, {name: wkr_4, size: 1, add: 4}, {name: wkr_5, size: 1, add: 5}]}
+
+mapsigs:
+- {name: NMAX, pattern: 5C84F6F4XXXXF2F5XXXXF6F5XXXXDB00, at: 8}
+- {name: TMNSMN, pattern: '{tmot:F3F8}43F8XXXXEDXX{tans:F3FA}43FAXXXX', at: 6}
+# ZWGRU blends KFZW2 in by a factor; KFZW takes the remainder.
+- {name: KFZW, pattern: E6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXXDA00B878C2F5XXXXE6F2FF00, xat: 14, yat: 10}
+- {name: KFZW2, pattern: E6FCXXXXE6FDXXXXF2FEXXXXF2FFXXXXDA00B878C2F5XXXX0B45, xat: 14, yat: 10}
+- {name: KFZWWLNM, pattern: C2FCXXXXE6FDXXXXC2FEXXXXE6FFXXXXDA007A7B0806F3FA, add: 24, rows: 16, cols: 6}
+- {name: KFMIRL, pattern: 'E6FCXXXX{nmot_w:F2FD}F2FEXXXXDA00DE73F094', hdr: true, xbits: 16, ybits: 16}
+# MDBAS reads through the pointer table the mask ROM shares. Only the ROM
+# reads KFZWOP and KFZWOP2, the two slots after KFMIOP.
+- {name: SNM16OPUW, pattern: 'E6FCXXXX{nmot_w:F2FD}F2FEXXXXDA004276', add: 2}
+- {name: ap_op_n, pattern: 'E6FCXXXX{nmot_w:F2FD}F2FEXXXXDA004276'}
+- {name: ap_op_rl, pattern: F2FCXXXXF2FDXXXXF2FEXXXXDA001A79, at: 6, deref: 1}
+- {name: KFMIOP, pattern: F2FCXXXXF2FDXXXXF2FEXXXXDA001A79, deref: 1, rows: 16, cols: 16, xbits: 16, ybits: 16, xtable: ap_op_rl, ytable: ap_op_n, bits: 16}
+- {name: KFZWOP, pattern: F2FCXXXXF2FDXXXXF2FEXXXXDA001A79, deref: 1, derefat: 2, rows: 16, cols: 16, xbits: 16, ybits: 16, xtable: ap_op_rl, ytable: ap_op_n, also: [{name: KFZWOP2, add: 256}]}
+- {name: KFLBTS_0_A, pattern: F2F5XXXX8850E6FCXXXXE6FDXXXXE6FEXXXXE6FFXXXXDA0120BC0804F084, at: 8, frame: true, xat: -24, yat: 2}
+- {name: TABGBTS, after: KFLBTS_0_A, pattern: D740060242F4XXXX, at: 6}
+- {name: DLBTS, pattern: C2FCXXXXE6FDXXXXE6FE0602DA0130BF0806D089, add: 7, cols: 6}
+- {name: LAMFA, pattern: C2FCXXXXE6FDXXXXE6FE0602D7400602C2FFXXXXDA01A6C0, add: 28, rows: 13, cols: 6, xbits: 16}
+- {name: KFFWTBR, pattern: 'E6FCXXXXE6FD0602{rl:C2FE}{nmot:C2FF}DA0104B8F7F8XXXXE6FCXXXXE6FD0602{tans:C2FE}', frame: true, hdr: true, xbits: 8, ybits: 8}
+- {name: KRALH, pattern: 'C2F5XXXX2045{rl:C2F5}4054CDXXE138'}
+- {name: KRANH, pattern: 'C2F5XXXX2045{nmot:C2F5}4054CDXXE148'}
+- {name: KRDWA, pattern: F3F8XXF743F8XXXX8DXX23F8XXXXF7F8XXF7, at: 6}
+- {name: DWKRMSN, pattern: E6FCXXXXE6FD0602F2FEXXXXDA015ABBF7F8XXXXE6FCXXXXE6FD0602F2FEXXXXDA015ABBF7F8XXXXDB00F3F8, frame: true, rows: 1, cols: 16, xat: 10}
+- {name: CWMDAPP, pattern: DB00D7400602F3F8XXXX69813A888836, at: 8}

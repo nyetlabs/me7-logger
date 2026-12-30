@@ -184,6 +184,32 @@ func Generate(opt Options) (*Result, error) {
 	// A measurement needle's mem operand sits inside a case and takes that
 	// case's result type, bitmask, and address. The name and the scale stay
 	// on the measurement. The catalog still names every case no needle joined.
+	var sel config.MapSigSelection
+	if shard != "" {
+		sel, err = config.SelectRomSigs(fam, shard)
+	} else {
+		sel, err = config.SelectMapSigsImage(opt.Image, ns)
+	}
+	if err != nil {
+		return nil, err
+	}
+	sigBody, err := config.Read("", config.SigFile)
+	if err != nil {
+		return nil, err
+	}
+	sigs, err := opcode.ParseSigs(append([][]byte{sigBody}, sel.Parts...)...)
+	if err != nil {
+		return nil, err
+	}
+	// A romsys shard that lists its own signatures replaces the VAG locators.
+	own := false
+	if shard != "" {
+		doc, _ := opcode.ParseSigs(sel.Parts...)
+		if own = len(doc.Rows) > 0; own {
+			sigs.Rows = doc.Rows
+			measures, cases = nil, nil
+		}
+	}
 	joined := map[int]struct{}{}
 	for _, m := range measures {
 		if m.Needle == nil {
@@ -271,27 +297,12 @@ func Generate(opt Options) (*Result, error) {
 			addItem(&res.File.Items, emitted, ramItem(v.Name, aliases[v.Name], h.Addr, h.Size, 0, v.Unit, v.Comment, v.Signed, v.Inverse, v.A, v.B, false, v.ResultType))
 		}
 	}
-	keep(opcode.Signatures(opt.Image, dpp, known))
-	sigBody, err := config.Read("", config.SigFile)
-	if err != nil {
-		return nil, err
-	}
-	var sel config.MapSigSelection
-	if shard != "" {
-		sel, err = config.SelectRomSigs(fam, shard)
-	} else {
-		sel, err = config.SelectMapSigsImage(opt.Image, ns)
-	}
-	if err != nil {
-		return nil, err
+	if !own {
+		keep(opcode.Signatures(opt.Image, dpp, known))
 	}
 	res.LayoutID = sel.LayoutID
 	res.Layout = sel.Block
 	res.MapShards = sel.Shards
-	sigs, err := opcode.ParseSigs(append([][]byte{sigBody}, sel.Parts...)...)
-	if err != nil {
-		return nil, err
-	}
 	eskBody, err := config.Read("", config.ESKONFFile)
 	if err != nil {
 		return nil, err

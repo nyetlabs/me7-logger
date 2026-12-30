@@ -1,4 +1,4 @@
-# Names a code layout block does not have.
+# Names a code layout block (or romsys family in memory.yaml) does not have.
 # A DAMOS export that omits the name is evidence.
 # Without one, the comment says why the name is listed.
 # The entry stays until a DAMOS export settles it.
@@ -324,6 +324,24 @@ absent:
   # No trusted defs; CWGC miss (also: sai_cwgc).
   F19x6:
     - CDLDP # CWGC not located; no trusted defs
+  # Porsche ME7.2, not turbo (memory.yaml). No trusted defs.
+  ME7.2:
+    - CWLAMFAW # LAMFA located; LAMFAW reads only LAMFA and TLAFA
+    - DLAMFAW # LAMFA located; LAMFAW reads only LAMFA and TLAFA
+    - DLAMTANS # LAMFA located; LAMFAW reads only LAMFA and TLAFA
+    - KFLAFWL # LAMFA located; LAMFAW reads only LAMFA and TLAFA
+    - KFLAMKR # LAMFA located; LAMFAW reads only LAMFA and TLAFA
+    - KFLAMKRL # LAMFA located; LAMFAW reads only LAMFA and TLAFA
+    - ZKWLAFWL # LAMFA located; LAMFAW reads only LAMFA and TLAFA
+    - FBSTABGM # KFLBTS + DLBTS located; LAMBTS has no tabgm curve
+    - FWFTBRTA # KFFWTBR located; BGTEMPK reads only KFFWTBR and FDVANS
+    - DPUPS # NA; FUEDK copies pvdk_w to pvdkr_w with no switch
+    - KRFKLN # DWKRMSN located; KRRA has only the KRFKN curve, as in S DAMOS
+    # Provisional: we still want to locate these.
+    - NMAXF # provisional: no DNMAX; only the over-rev counter threshold. TODO: locate via ME7.8 DAMOS
+    - VMAXNB # provisional: mivmx_w is live with no flash writer. TODO: locate via mask ROM
+    - VMAXNB_0_A # provisional: mivmx_w is live with no flash writer. TODO: locate via mask ROM
+    - VMAXNB_1_A # provisional: mivmx_w is live with no flash writer. TODO: locate via mask ROM
   # 07K906032 AA/BQ DAMOS (S11038).
   # Same omit list for full-flash B (24M).
   # ESKONF stays; it is in those defs.

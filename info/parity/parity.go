@@ -1125,7 +1125,8 @@ func loadLayoutOrder(blocks map[string][]string) (map[string]int, error) {
 }
 
 // loadAbsent reads names/absent.yaml: the listed names each layout block
-// does not have. A block that is not turbo also meets the boost maps.
+// or memory.yaml geometry block (a romsys family) does not have.
+// A block that is not turbo also meets the boost maps.
 // A missing file returns nil. Keys under absent that start
 // with '.' are YAML anchors only (not layout blocks). also: appends more
 // names to a block after its absent list (for shared aliases).
@@ -1161,7 +1162,7 @@ func loadAbsent(dir string, blocks map[string][]string, names map[string]int, ge
 			if skipDot && strings.HasPrefix(block, ".") {
 				continue
 			}
-			if _, ok := blocks[block]; !ok {
+			if _, ok := blocks[block]; !ok && geom[block].cyl == 0 {
 				return fmt.Errorf("%s: %s is not a layout block", where, block)
 			}
 			for _, n := range list {
@@ -1178,9 +1179,8 @@ func loadAbsent(dir string, blocks map[string][]string, names map[string]int, ge
 	if err := apply(doc.Also, false, "absent.yaml also"); err != nil {
 		return nil, err
 	}
-	for block := range blocks {
-		g, ok := geom[block]
-		if !ok || g.turbo {
+	for block, g := range geom {
+		if g.turbo {
 			continue
 		}
 		for _, n := range doc.Turbo {

@@ -50,6 +50,34 @@ func TestRomSysLocates(t *testing.T) {
 	}
 }
 
+func TestME72OwnSigs(t *testing.T) {
+	stem := "0261204790-67303621.bin"
+	img, err := os.ReadFile(filepath.Join("..", "..", "ecu-corpus", "images", "0261204790", stem))
+	if err != nil {
+		t.Skip(err)
+	}
+	res, err := Generate(Options{Image: img, ImageName: stem, Scale: "off"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]uint32{}
+	for _, it := range res.File.Items {
+		got[it.Name] = it.Addr
+	}
+	for _, m := range res.Maps {
+		got[m.Name] = m.Addr
+		if m.Name == "KFMIOP" && (m.X == nil || m.X.Addr != 0x814578 || m.Y == nil || m.Y.Addr != 0x8146A2) {
+			t.Errorf("KFMIOP axes %+v %+v", m.X, m.Y)
+		}
+	}
+	// tmst was a VAG hit on nmot's address.
+	for name, want := range map[string]uint32{"nmot": 0xF840, "wkr_5": 0xF7E9, "tmst": 0, "KFMIOP": 0x814376, "TABGBTS": 0x81B3C6} {
+		if got[name] != want {
+			t.Errorf("%s %#x, want %#x", name, got[name], want)
+		}
+	}
+}
+
 func TestVAGShardSelection(t *testing.T) {
 	img, err := os.ReadFile(filepath.Join("..", "..", "ecu-corpus", "images", "4B0906018", "4B0906018P-0006.bin"))
 	if err != nil {

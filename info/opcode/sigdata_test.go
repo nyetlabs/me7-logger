@@ -582,6 +582,17 @@ mapsigs:
 	if len(got) != 1 || got[0].Name != "CURVE" || got[0].Addr != 0x800020 || got[0].XTab != 0x800000 || got[0].Cols != 2 {
 		t.Fatalf("%+v", got)
 	}
+	doc, err = ParseSigs([]byte(`
+mapsigs:
+- {name: tab, pattern: D7400002C2F4XXXX, at: 6}
+- {name: CURVE, pattern: D7400002C2F42000, at: 6, cols: 2, xtable: tab}
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got = MapAddrs(img, StandardDPP, doc.Maps); len(got) != 1 || got[0].XTab != 0x800020 {
+		t.Fatalf("helper table %+v", got)
+	}
 	earlier := []byte(`
 mapsigs:
 - name: TAB

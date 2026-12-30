@@ -277,6 +277,11 @@ func mapHits(img []byte, dpp [4]uint16, rows []MapSig, known map[string]uint32, 
 		}
 	}
 	for name, idx := range have {
+		if helperName(name) {
+			tabs[name] = out[idx].Addr
+		}
+	}
+	for name, idx := range have {
 		row := won[name]
 		if row.XTable != "" {
 			out[idx].XTab = tabs[row.XTable]

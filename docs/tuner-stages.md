@@ -10,7 +10,7 @@ Names are filed under the section of <https://s4wiki.com/wiki/Tuning> that tunes
 - The report `tier` is the highest complete tier, counted up from D.
 - A complete grade needs a detected layout block, or an override when detection fails.
 - A tier is complete when every name outside a family is located or listed in `absent.yaml`.
-- Absents and engine geometry come from that block.
+- Absents and engine geometry come from that block. A romsys family listed in the `memory.yaml` geometry counts as one.
 - A curve or map is located only when each listed axis is set and each image axis is monotonic.
 - A listed curve also hits as a one-cell scalar when that is the located body.
 - A `turbo` name in `absent.yaml` is met on a block that is not turbo, and still misses in the maps percent.

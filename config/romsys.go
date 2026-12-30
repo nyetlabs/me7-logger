@@ -11,6 +11,7 @@ import (
 
 	"go.nyet.org/me7-logger/internal/ecucorpus"
 	"go.nyet.org/me7-logger/mapfile"
+	"go.nyet.org/xdfkit/model"
 )
 
 // identFamily is the family field of a Bosch identification string.
@@ -20,11 +21,12 @@ var identFamily = regexp.MustCompile(`[0-9]{1,4}/[0-9]/(M[A-Z0-9.]+)/`)
 const RomSysFile = "romsys.yaml"
 
 type romRow struct {
-	Family string
-	Size   int
-	NoEPK  bool
-	Shard  string
-	Words  []romWord
+	Family  string
+	Size    int
+	NoEPK   bool
+	Shard   string
+	Words   []romWord
+	Factors map[string]float64
 }
 
 type romWord struct {
@@ -33,11 +35,12 @@ type romWord struct {
 }
 
 type romRowYAML struct {
-	Family string        `yaml:"family"`
-	Size   int           `yaml:"size"`
-	NoEPK  bool          `yaml:"no_epk"`
-	Shard  string        `yaml:"shard"`
-	Words  []romWordYAML `yaml:"words"`
+	Family  string            `yaml:"family"`
+	Size    int               `yaml:"size"`
+	NoEPK   bool              `yaml:"no_epk"`
+	Shard   string            `yaml:"shard"`
+	Words   []romWordYAML     `yaml:"words"`
+	Factors map[string]string `yaml:"factors"`
 }
 
 type romWordYAML struct {
@@ -65,7 +68,12 @@ func loadRomSys() ([]romRow, error) {
 		if strings.Contains(r.Shard, ".") || strings.Contains(r.Shard, "/") {
 			return nil, fmt.Errorf("config: %s: %s: shard %q", RomSysFile, r.Family, r.Shard)
 		}
-		row := romRow{Family: r.Family, Size: r.Size, NoEPK: r.NoEPK, Shard: r.Shard}
+		row := romRow{Family: r.Family, Size: r.Size, NoEPK: r.NoEPK, Shard: r.Shard, Factors: map[string]float64{}}
+		for name, f := range r.Factors {
+			if row.Factors[name], err = mapfile.ParseRatio(f); err != nil {
+				return nil, fmt.Errorf("config: %s: %s: %s: %w", RomSysFile, r.Family, name, err)
+			}
+		}
 		for _, w := range r.Words {
 			at, err := mapfile.ParseUint(w.At)
 			if err != nil {
@@ -89,20 +97,31 @@ func loadRomSys() ([]romRow, error) {
 // and the mapsigs.d skeleton stem generate loads for it. The first matching
 // row wins. An image that matches none returns "".
 func RomFamily(img []byte) (string, string, error) {
+	r, err := romFor(img)
+	return r.Family, r.Shard, err
+}
+
+func romFor(img []byte) (romRow, error) {
 	rows, err := loadRomSys()
 	if err != nil {
-		return "", "", err
+		return romRow{}, err
 	}
-	epk := EPK(img) != ""
 	for _, r := range rows {
-		if len(img) != r.Size || (r.NoEPK && epk) {
-			continue
-		}
-		if romMatch(img, r.Words) {
-			return r.Family, r.Shard, nil
+		if len(img) == r.Size && romMatch(img, r.Words) && (!r.NoEPK || EPK(img) == "") {
+			return r, nil
 		}
 	}
-	return "", "", nil
+	return romRow{}, nil
+}
+
+// ApplyRomFactors sets the cell factors the image's romsys family overrides.
+func ApplyRomFactors(m *model.Model, img []byte) {
+	r, _ := romFor(img)
+	for _, o := range m.Objects {
+		if f := r.Factors[objName(o)]; f != 0 {
+			o.Value.Conversion.Factor = f
+		}
+	}
 }
 
 // Family is the romsys name when the image matches one, otherwise the family

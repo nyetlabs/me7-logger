@@ -54,8 +54,8 @@ type CallWords struct {
 // F2 operand: the RAM word whose setup stored that header. Nil means this
 // row does not name that word. Cols 0 means this row does not give the dimensions.
 // Table means the pattern is the axis-point table: the address is the hit,
-// and the row is not a map. XTable and YTable name such a row. The count
-// there has to match Cols or Rows.
+// and the row is not a map. XTable and YTable name such a row, or a helper
+// row whose pointer is the table. The count there has to match Cols or Rows.
 type MapSig struct {
 	Name    string
 	Pattern string
@@ -458,7 +458,7 @@ func parseSigDoc(b []byte) (SigDoc, error) {
 	}
 	tables := map[string]bool{}
 	for _, row := range doc.Maps {
-		if row.Table {
+		if row.Table || helperName(row.Name) {
 			tables[row.Name] = true
 		}
 	}

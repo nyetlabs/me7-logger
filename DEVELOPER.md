@@ -90,7 +90,7 @@ Bump again after xdfkit history is rewritten. Releases should pin a tagged xdfki
 
 ## Config
 
-Each file in `config/` documents its fields in its header. `units.yaml`, `storage.yaml`, and `sets.yaml` group conversions, cell shapes, and map forms of one Bosch name; tier and axis count stay in `testdata/parity/names/tuner.yaml`. Defs whose `corpus.tsv` family is listed in `config/romsys.yaml` stay out of the shared storage, scale, and description tables.
+Each file in `config/` documents its fields in its header. `units.yaml`, `storage.yaml`, and `sets.yaml` group conversions, cell shapes, and map forms of one Bosch name; tier and axis count stay in `testdata/parity/names/tuner.yaml`. Defs whose `corpus.tsv` family is listed in `config/romsys.yaml` stay out of the shared storage, scale, and description tables. `factors` on a romsys row replaces the cell factor of a name for that family.
 
 `me7info` loads files from `config/` beside the executable (symlinks resolved) when present, else the embedded copy. `me7logger` reads the `.ecu` plus `config/groups.yaml` (disk beside the executable, else the embedded copy from `log/groups/groups.yaml`).
 

@@ -10,6 +10,7 @@ geometry:
   - {blocks: [25C], cyl: 8, banks: 2, turbo: true}
   - {blocks: [05A, 25E], cyl: 8, banks: 2}
   - {blocks: [X22i7], cyl: 6, banks: 2}
+  - {blocks: [ME7.2], cyl: 6, banks: 2, narrow: true}
   - {blocks: [24M, S11038], cyl: 5, banks: 1}
 hardware:
   cyl: [wkr_0, wkr_1, wkr_2, wkr_3, wkr_4, wkr_5, wkr_6, wkr_7]
