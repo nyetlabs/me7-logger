@@ -298,7 +298,7 @@ func stageOne(c *ecucorpus.Corpus, name, stageDir, workDir, xdfkit, cats string)
 	if err := copyFile(dst, src); err != nil {
 		return "", err
 	}
-	if err := runLint(xdfkit, img, dst, name); err != nil {
+	if err := runLint(xdfkit, img, dst, name, c.LintFamily(name)); err != nil {
 		return "", err
 	}
 	members := []string{name + ".json", name + ".kp", name + ".csv", name + ".xdf", name + ".meta.json"}
@@ -374,15 +374,15 @@ func cmdLint(args []string) error {
 		if err != nil {
 			return err
 		}
-		if err := runLint(xdfkit, img, c.Def(name), name); err != nil {
+		if err := runLint(xdfkit, img, c.Def(name), name, c.LintFamily(name)); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func runLint(xdfkit, img, def, name string) error {
-	cmd := exec.Command(xdfkit, "lint", "-i", img, def)
+func runLint(xdfkit, img, def, name, family string) error {
+	cmd := exec.Command(xdfkit, "lint", "-i", img, "-family", family, def)
 	out, err := cmd.CombinedOutput()
 	st := 0
 	if err != nil {

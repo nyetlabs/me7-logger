@@ -35,7 +35,7 @@ func lintSection(c *ecucorpus.Corpus, stems []string) string {
 		if err != nil {
 			continue
 		}
-		rep, err := api.Lint(def, api.LintRequest{Image: img})
+		rep, err := api.Lint(def, api.LintRequest{Image: img, Family: c.LintFamily(stem)})
 		if err != nil {
 			writeLintLine(&b, one, stem, "lint", err.Error())
 			continue
@@ -136,19 +136,19 @@ func holdLint(c *ecucorpus.Corpus, name string, m *model.Model, handmade bool) (
 	if err != nil {
 		return "", "", err
 	}
-	findings, err := lintModel(m, img)
+	findings, err := lintModel(m, img, c.LintFamily(name))
 	if err != nil {
 		return "", "", fmt.Errorf("%s: %w", name, err)
 	}
 	return lintHold(findings, handmade), lintLines(true, name, findings), nil
 }
 
-func lintModel(m *model.Model, img []byte) ([]lint.Finding, error) {
+func lintModel(m *model.Model, img []byte, family string) ([]lint.Finding, error) {
 	b, err := canon.MarshalStamped(m, "me7parity corpus")
 	if err != nil {
 		return nil, err
 	}
-	rep, err := api.Lint(b, api.LintRequest{Image: img})
+	rep, err := api.Lint(b, api.LintRequest{Image: img, Family: family})
 	if err != nil {
 		return nil, err
 	}

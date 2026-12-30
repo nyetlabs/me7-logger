@@ -69,7 +69,6 @@ func TestLintHold(t *testing.T) {
 		t.Fatalf("handmade %q", got)
 	}
 	img := make([]byte, 0x40)
-	copy(img, []byte("40/1/ME7.1/5/6005.01//22m/DstC2o/011200/"))
 	copy(img[0x20:], []byte{0x52, 0xF8, 0xB8, 0xFE, 0x48, 0x01, 0x33, 0x03})
 	addr := model.Addr(0x20)
 	m := &model.Model{
@@ -84,7 +83,8 @@ func TestLintHold(t *testing.T) {
 			},
 		}},
 	}
-	findings, err := lintModel(m, img)
+	// No ident, as on ME7.2.
+	findings, err := lintModel(m, img, lint.ME7)
 	if err != nil {
 		t.Fatal(err)
 	}

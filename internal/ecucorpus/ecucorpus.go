@@ -12,6 +12,7 @@ import (
 	"sort"
 	"strings"
 
+	"go.nyet.org/xdfkit/lint"
 	"gopkg.in/yaml.v3"
 )
 
@@ -107,6 +108,18 @@ func (c *Corpus) DefRel(name string) string {
 // Family is the corpus.tsv family cell for name.
 func (c *Corpus) Family(name string) string {
 	return c.fams[name]
+}
+
+// LintFamily is the xdfkit lint family for name. ME7.2 and ME7.4.4 carry no
+// Bosch family in the image, so lint cannot read it there.
+func (c *Corpus) LintFamily(name string) string {
+	switch fam := c.fams[name]; {
+	case strings.HasPrefix(fam, "ME7"):
+		return lint.ME7
+	case strings.HasPrefix(fam, "M3."), strings.HasPrefix(fam, "M5."):
+		return lint.M3
+	}
+	return ""
 }
 
 // Def returns the path of a manifest name's definition, defs/<name>.json, or
