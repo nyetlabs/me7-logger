@@ -53,6 +53,12 @@ data:
     needle_hex: "01 55 EF 8F 70 00 EE 01 3C 00 2C 01 XX XX XX XX XX XX XX XX XX XX XX XX XX XX XX XX XX XX XX 55"
     mask_hex: "EF FF FF FF FF FF EF FF FF FF FF FF 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 FF"
 
+  # ME7.2 20-byte row: keys DF 8F, next header 0x33 0x55 at +20.
+  # The VAG boot copy at 0x3D8 is also DF 8F, and its next row is another 0x11.
+  - name: slow_init_table_20
+    unique: false
+    needle_hex: "11 55 DF 8F XX XX XX XX XX XX XX XX XX XX XX XX XX XX XX XX 33 55"
+
   # Application store of the fast-init physical target.
   # The immediate is 0x10.
   # back_up -14 lands on that byte.

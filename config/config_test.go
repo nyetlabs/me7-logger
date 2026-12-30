@@ -178,7 +178,7 @@ func TestShippedNames(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if n.Connect.SlowNeedle != "slow_init_table" || n.Connect.Key1 != 0xEF || n.Connect.Prefer != 0x11 {
+	if n.Connect.SlowNeedle != "slow_init_table" || n.Connect.SlowNeedle20 != "slow_init_table_20" || n.Connect.Key1 != 0xEF || n.Connect.Key1Alt != 0xDF || n.Connect.Prefer != 0x11 {
 		t.Fatalf("%+v", n.Connect)
 	}
 	if n.Connect.SessionNeedle != "diag_session_86" || n.Connect.Session != 0x86 {
@@ -223,6 +223,10 @@ func TestShippedNeedles(t *testing.T) {
 	slow, ok := needle.ByName(ns, "slow_init_table")
 	if !ok || slow.BackUp != 0 || slow.Unique || slow.Function || slow.Mask[0] != 0xEF || slow.Mask[6] != 0xEF {
 		t.Fatalf("%+v", slow)
+	}
+	slow20, ok := needle.ByName(ns, "slow_init_table_20")
+	if !ok || slow20.Unique || len(slow20.Pattern) != 22 || slow20.Pattern[2] != 0xDF || slow20.Pattern[20] != 0x33 {
+		t.Fatalf("%+v", slow20)
 	}
 	fast, ok := needle.ByName(ns, "fast_init_physical")
 	if !ok || fast.BackUp != -14 || !fast.Unique {

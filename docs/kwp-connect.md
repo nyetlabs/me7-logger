@@ -28,6 +28,8 @@ Images fall into two slow-table shapes (named by where KWP2000 lives):
 | `kwp11*` | many **8D0**, **06A**, **4B0** ME7.1 | `SLOW-0x11` | `0x01` is KW1281; double slowinit (`SLOW-0x00`) only on this shape |
 | `kwp01*` | **8E0** ME7.5, many **4D1** / **4B0** DQ-class, **022** SoftContinue | `SLOW-0x01` | no `0x11` KWP row |
 
+ME7.2 (`0261204790`) uses a 20-byte table row with keys `DF 8F`. `ecu` writes `SLOW-0x11`.
+
 S11038 (07K external EPROM) has no 5-baud table in the image `ecu` reads, so `ecu` fills `SLOW-0x01` and stays on stock `0x23`.
 
 Most cars log on the generated prefer address while running. Change Connect
@@ -35,6 +37,10 @@ only when sync/keywords fail.
 
 Send the 5-baud address as **8N1** (or matching parity) so bit 7 stays clear;
 the ECU compares all 8 bits.
+
+The tester receive window (P2) is 150 ms. After slow init, StartCommunication
+may answer `7F 81 11`; the logger continues into StartDiagnosticSession.
+A different StartCommunication NRC fails the connect.
 
 ## Fast init
 

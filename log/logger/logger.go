@@ -144,6 +144,12 @@ func Run(ctx context.Context, opt Options, dial func() (kwp.Port, error), w io.W
 		opt.warn("Session 0x86 refused (active 0x%02X); stock 0x23 at 10400", sess.Active)
 		opt.Safe = true
 	}
+	if opt.Safe {
+		blocks, _, err = planCap(f.Items, cfg, 64)
+		if err != nil {
+			return err
+		}
+	}
 
 	sps := opt.SPS
 	if sps == 0 {
@@ -819,6 +825,10 @@ func expand(items []record.Item, cfg logcfg.File, g groups.Groups, extra []strin
 }
 
 func plan(items []record.Item, cfg logcfg.File) ([]block, []csvlog.Col, error) {
+	return planCap(items, cfg, 254)
+}
+
+func planCap(items []record.Item, cfg logcfg.File, cap int) ([]block, []csvlog.Col, error) {
 	byName := map[string]record.Item{}
 	for _, it := range items {
 		byName[it.Name] = it
@@ -857,7 +867,7 @@ func plan(items []record.Item, cfg logcfg.File) ([]block, []csvlog.Col, error) {
 			bl := &blocks[len(blocks)-1]
 			end := bl.addr + uint32(bl.size)
 			newEnd := s.it.Addr + uint32(sz)
-			if s.it.Addr <= end && newEnd-bl.addr <= 254 {
+			if s.it.Addr <= end && newEnd-bl.addr <= uint32(cap) {
 				bl.size = int(newEnd - bl.addr)
 				bl.vars = append(bl.vars, placed{
 					out: s.ord, off: int(s.it.Addr - bl.addr), size: sz,
@@ -1019,10 +1029,8 @@ func (s *statLine) brk() {
 
 // sample reads every block into scratch and fills dst. It does not allocate.
 func sample(s *kwp.Session, blocks []block, dst []float64, scratch []byte) error {
-	for i, bl := range blocks {
-		if i > 0 {
-			s.Pace()
-		}
+	for _, bl := range blocks {
+		s.Pace()
 		if len(scratch) < bl.size {
 			return fmt.Errorf("scratch")
 		}

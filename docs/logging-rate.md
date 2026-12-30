@@ -36,10 +36,10 @@ Prefer the handler path when the image supports Session 0x86.
 There is no fixed "max N names" in the CLI. The limit is **bytes per sample**
 and **how many K-line round trips** those bytes need.
 
-- Neighboring or overlapping RAM is merged into one block (up to **254 bytes**
-  per block / per handler response).
+- Neighboring or overlapping RAM is merged into one block: up to **64 bytes**
+  on stock `0x23`, and up to **254 bytes** per handler response.
 - Each block (stock `0x23`) or each handler request (`0xBE`) is one exchange,
-  with a short gap between exchanges.
+  with a short gap between exchanges, including before the first stock block.
 - On the handler path, scattered words stay in that one request until the
   data bytes pass 254. `me7logger` then warns on stderr: a second request
   will not hold about 20 samples/s. Stock `0x23` uses one exchange per block.

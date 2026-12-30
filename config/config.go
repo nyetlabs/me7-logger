@@ -278,11 +278,13 @@ type Names struct {
 // Connect names the 5-baud needles and the key bytes that mean KWP2000.
 type Connect struct {
 	SlowNeedle        string
+	SlowNeedle20      string
 	FastNeedle        string
 	SessionNeedle     string
 	SessionSoftNeedle string
 	Session           byte // written to .ecu when SessionNeedle hits; 0 means unset
 	Key1              byte
+	Key1Alt           byte
 	Key2              byte
 	Prefer            byte
 	Fallback          byte
@@ -325,11 +327,13 @@ func LoadNames(path string) (Names, error) {
 		MapName string `yaml:"map_name"`
 		Connect struct {
 			Slow              string            `yaml:"slow_init_needle"`
+			Slow20            string            `yaml:"slow_init_needle_20"`
 			Fast              string            `yaml:"fast_init_needle"`
 			SessionNeedle     string            `yaml:"session_needle"`
 			SessionSoftNeedle string            `yaml:"session_soft_needle"`
 			Session           string            `yaml:"session"`
 			Key1              string            `yaml:"kwp_key1"`
+			Key1Alt           string            `yaml:"kwp_key1_alt"`
 			Key2              string            `yaml:"kwp_key2"`
 			Prefer            string            `yaml:"prefer_address"`
 			Fallback          string            `yaml:"fallback_address"`
@@ -357,6 +361,7 @@ func LoadNames(path string) (Names, error) {
 	}
 	n := Names{MapName: raw.MapName}
 	n.Connect.SlowNeedle = raw.Connect.Slow
+	n.Connect.SlowNeedle20 = raw.Connect.Slow20
 	n.Connect.FastNeedle = raw.Connect.Fast
 	n.Connect.SessionNeedle = raw.Connect.SessionNeedle
 	n.Connect.SessionSoftNeedle = raw.Connect.SessionSoftNeedle
@@ -367,6 +372,11 @@ func LoadNames(path string) (Names, error) {
 	}
 	if n.Connect.Key1, err = parseByte(raw.Connect.Key1); err != nil {
 		return Names{}, fmt.Errorf("kwp_key1: %w", err)
+	}
+	if raw.Connect.Key1Alt != "" {
+		if n.Connect.Key1Alt, err = parseByte(raw.Connect.Key1Alt); err != nil {
+			return Names{}, fmt.Errorf("kwp_key1_alt: %w", err)
+		}
 	}
 	if n.Connect.Key2, err = parseByte(raw.Connect.Key2); err != nil {
 		return Names{}, fmt.Errorf("kwp_key2: %w", err)

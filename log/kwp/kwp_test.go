@@ -286,6 +286,36 @@ func (p *recPort) Write(b []byte) (int, error) {
 	return p.Mem.Write(b)
 }
 
+func TestStartSlowContinuesOnStartCommSNS(t *testing.T) {
+	nrc := replyFrame(t, []byte{sidNeg, sidStartComm, 0x11})
+	ok := replyFrame(t, []byte{sidStartSession + 0x40, 0x86})
+	p := &kwptest.Script{Timeout: ErrTimeout, Reads: [][]byte{
+		nil, {0x55}, {0xDF}, {0x8F}, {0xEE},
+		nrc, ok,
+	}}
+	s := &Session{Port: p, Kind: 0x86, NoEcho: true, Sleep: func(time.Duration) {}}
+	if _, err := s.StartSlow(0x11); err != nil {
+		t.Fatal(err)
+	}
+	if s.Active != 0x86 {
+		t.Fatalf("Active %02X", s.Active)
+	}
+}
+
+func TestStartSlowRejectsOtherStartCommNRC(t *testing.T) {
+	nrc := replyFrame(t, []byte{sidNeg, sidStartComm, 0x22})
+	p := &kwptest.Script{Timeout: ErrTimeout, Reads: [][]byte{
+		nil, {0x55}, {0xEF}, {0x8F}, {0xEE},
+		nrc,
+	}}
+	s := &Session{Port: p, NoEcho: true, Sleep: func(time.Duration) {}}
+	_, err := s.StartSlow(0x11)
+	n := AsNegResponse(err)
+	if n == nil || n.SID != sidStartComm || n.NRC != 0x22 {
+		t.Fatalf("got %v", err)
+	}
+}
+
 func TestStartSessionKind(t *testing.T) {
 	for _, tc := range []struct {
 		name string

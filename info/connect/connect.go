@@ -3,7 +3,7 @@
 // Until the slow-init needle hits, generate leaves Connect unset.
 package connect
 
-// Entry is one 30-byte row of the 5-baud address table.
+// Entry is one row of the 5-baud address table.
 type Entry struct {
 	Address    byte
 	Sync       byte
@@ -13,11 +13,15 @@ type Entry struct {
 	Complement byte
 }
 
-const entryLen = 30
+const (
+	entryLen   = 30
+	entryLen20 = 20
+)
 
 // Policy is the connect rule from config/units.yaml.
 type Policy struct {
 	Key1     byte
+	Key1Alt  byte
 	Key2     byte
 	Prefer   byte
 	Fallback byte
@@ -25,12 +29,17 @@ type Policy struct {
 }
 
 // ParseTable reads rows starting at off. A row is kept when its sync byte is
-// 0x55. Parsing stops at the first row that is not, or after 8 rows.
+// 0x55. The stride is 20 when the next header is 20 bytes later, otherwise 30.
+// Parsing stops at the first row that is not, or after 8 rows.
 func ParseTable(data []byte, off int) []Entry {
+	stride := entryLen
+	if off+entryLen20+1 < len(data) && data[off+entryLen20+1] == 0x55 {
+		stride = entryLen20
+	}
 	var out []Entry
 	for n := 0; n < 8; n++ {
-		i := off + n*entryLen
-		if i+entryLen > len(data) {
+		i := off + n*stride
+		if i+stride > len(data) {
 			break
 		}
 		if data[i+1] != 0x55 {
@@ -52,7 +61,7 @@ func ParseTable(data []byte, off int) []Entry {
 }
 
 func kwp(e Entry, p Policy) bool {
-	return e.Key1 == p.Key1 && e.Key2 == p.Key2 && !e.KW1281
+	return (e.Key1 == p.Key1 || (p.Key1Alt != 0 && e.Key1 == p.Key1Alt)) && e.Key2 == p.Key2 && !e.KW1281
 }
 
 // Assess returns Choose's Connect line and whether the table supports
