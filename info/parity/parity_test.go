@@ -839,8 +839,8 @@ func TestRAMGrade(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(mem.stages) != 4 || mem.stages[0].names[0] != "nmot_w" || len(mem.all.names) != 219 {
-		t.Fatalf("stages %+v bench %d", mem.stages, len(mem.bench.names))
+	if len(mem.stages) != 4 || mem.stages[0].names[0] != "nmot_w" || len(mem.all.names) != 232 {
+		t.Fatalf("stages %+v bench %d all %d", mem.stages, len(mem.bench.names), len(mem.all.names))
 	}
 	if g := ramGrade(mem, nil, nil); g != "-" {
 		t.Fatalf("open %q", g)
@@ -878,11 +878,11 @@ func TestRAMGrade(t *testing.T) {
 		t.Fatalf("without torque %q", g)
 	}
 	i4 := mem.absentHW(mem.geom["24BCD"])
-	if !i4["wkr_7"] || !i4["te2_w"] || !i4["lamsoni2_w"] || i4["lamsoni_w"] || i4["wkr_3"] || i4["ldtv"] || i4["pvdks_w"] || i4["rlmx_w"] {
+	if !i4["wkr_7"] || !i4["fzabg_w_7"] || !i4["te2_w"] || !i4["fr2_w"] || !i4["lamsoni2_w"] || !i4["usvk2"] || i4["lamsoni_w"] || i4["usvk"] || i4["wkr_3"] || i4["fzabg_w_3"] || i4["ldtv"] || i4["pvdks_w"] || i4["rlmx_w"] {
 		t.Fatalf("1.8T %v", i4)
 	}
 	n22 := mem.absentHW(mem.geom["22N"])
-	if !n22["lamsoni_w"] || !n22["uulsuv_w"] || !n22["usvkk_w"] || !n22["dynlsu2_w"] || n22["lamsbg_w"] || n22["te_w"] {
+	if !n22["lamsoni_w"] || !n22["uulsuv_w"] || !n22["usvkk_w"] || !n22["dynlsu2_w"] || n22["usvk"] || n22["usvk2"] || n22["lamsbg_w"] || n22["te_w"] {
 		t.Fatalf("22N narrow %v", n22)
 	}
 	for n := range i4 {

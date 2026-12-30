@@ -1327,7 +1327,7 @@ type geom struct {
 }
 
 // hardware names the measurements that exist only with that engine hardware.
-// cyl is one name per cylinder, from cylinder 1.
+// cyl names end in _N, cylinder 1 is 0.
 type hardware struct {
 	cyl      []string
 	bank2    []string
@@ -1463,6 +1463,11 @@ func loadMemory(dir string) (memory, error) {
 		for _, n := range s.names {
 			add(n)
 		}
+		for _, fam := range s.any {
+			for _, n := range fam {
+				add(n)
+			}
+		}
 	}
 	for _, n := range mem.bench.names {
 		add(n)
@@ -1497,8 +1502,8 @@ func (m memory) absentHW(g geom) map[string]bool {
 		return nil
 	}
 	skip := map[string]bool{}
-	for i, n := range m.hw.cyl {
-		if i >= g.cyl {
+	for _, n := range m.hw.cyl {
+		if k := n[len(n)-1]; k >= '0' && k <= '9' && int(k-'0') >= g.cyl {
 			skip[n] = true
 		}
 	}
@@ -1545,7 +1550,8 @@ func ramGrade(m memory, located map[string]map[uint32]struct{}, skip map[string]
 
 // stageSlots counts a stage the way the tier does: one slot per name, and one
 // slot per any family. A slot hits when that name, or one family member, sits
-// at one address. A name the engine does not have is met.
+// at one address. A name the engine does not have is met. An any slot is met
+// when every member is skipped.
 func stageSlots(s ramStage, located map[string]map[uint32]struct{}, skip map[string]bool) Fraction {
 	hit := 0
 	for _, n := range s.names {
@@ -1554,11 +1560,19 @@ func stageSlots(s ramStage, located map[string]map[uint32]struct{}, skip map[str
 		}
 	}
 	for _, fam := range s.any {
+		met := true
 		for _, n := range fam {
+			if skip[n] {
+				continue
+			}
+			met = false
 			if len(located[n]) == 1 {
-				hit++
+				met = true
 				break
 			}
+		}
+		if met {
+			hit++
 		}
 	}
 	return Fraction{Hit: hit, Total: len(s.names) + len(s.any)}

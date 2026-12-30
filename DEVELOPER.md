@@ -50,7 +50,8 @@ The corpus is a full [ecu-corpus](https://github.com/nyetlabs/ecu-corpus) clone 
 The measurement mark is every stage name and every benchmark name in `testdata/parity/names/memory.yaml`, once each.
 
 - The tier is D, C, B, then A for the benchmark, then S for the last stage.
-- A name the block's engine does not have is met.
+- Stage 1 is the drive log, stage 2 is timing and misfires, stage 3 is the fueling log.
+- A name the block's engine does not have is met. An `any` slot is met when every member is skipped, or when one unskipped member sits at one address.
 - A manual ME7Info run is a hunt aid when that list is short, not a score.
 
 ## Design

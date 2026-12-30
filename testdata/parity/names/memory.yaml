@@ -13,8 +13,8 @@ geometry:
   - {blocks: [ME7.2], cyl: 6, banks: 2, narrow: true}
   - {blocks: [24M, S11038], cyl: 5, banks: 1}
 hardware:
-  cyl: [wkr_0, wkr_1, wkr_2, wkr_3, wkr_4, wkr_5, wkr_6, wkr_7]
-  bank2: [ti_b2, te2_w, lamsoni2_w, dynlsu2_w, zhklsu2, kusvk2_w, tedtml2, tedub2, uulsuv2_w]
+  cyl: [wkr_0, wkr_1, wkr_2, wkr_3, wkr_4, wkr_5, wkr_6, wkr_7, fzabg_w_0, fzabg_w_1, fzabg_w_2, fzabg_w_3, fzabg_w_4, fzabg_w_5, fzabg_w_6, fzabg_w_7]
+  bank2: [ti_b2, te2_w, fr2_w, lamsoni2_w, usvk2, dynlsu2_w, zhklsu2, kusvk2_w, tedtml2, tedub2, uulsuv2_w]
   turbo: [plsol_w, pvdks_w, ldtvm, ldtv, ldtvr_w, ldimx_w, ldimn_w, rlmx_w, lditv_w, ldptv, ldrdtv]
   wideband: [lamsoni_w, lamsoni2_w, dynlsu_w, dynlsu2_w, zhklsu, zhklsu2,
     kusvk_w, kusvk2_w, tedtml, tedtml2, tedub, tedub2, uulsuv_w, uulsuv2_w,
@@ -22,10 +22,14 @@ hardware:
 benchmark:
   names: [nmot_w, gangi, wped_w, wdkba, rl_w, tmot, tans, vfzg, vfil_w, ub, wub,
     zwout, zwist, wkr_0, wkr_1, wkr_2, wkr_3, wkr_4, wkr_5, wkr_6, wkr_7,
+    fzabgs_w, fzabg_w_0, fzabg_w_1, fzabg_w_2, fzabg_w_3, fzabg_w_4, fzabg_w_5, fzabg_w_6, fzabg_w_7,
     lamsbg_w, te_w, te2_w, ti_b1, ti_b2, mshfm_w,
-    fho_w, fra_w, fr_w, frm_w, rlsol_w, pvdkds_w,
+    lamsoni_w, lamsoni2_w, usvk, usvk2,
+    fho_w, fra_w, fr_w, fr2_w, frm_w, rlsol_w, pvdkds_w,
     plsol_w, pvdks_w, pu_w, ldtvm, ldtv, ldtvr_w, ldimx_w, ldimn_w, rlmx_w,
     lditv_w, ldptv, ldrdtv,
+    dynlsu_w, dynlsu2_w, zhklsu, zhklsu2, kusvk_w, kusvk2_w,
+    tedtml, tedtml2, tedub, tedub2, uulsuv_w, uulsuv2_w, anzdyn, usvkk_w,
     B_ehfm, B_ehfm1, B_ar, B_argf, B_gfen, B_hpnmot, B_iniar, B_iniar1, B_iniarv,
     B_inTMLAST_armd_iniarv, "B_!iniar1_spini_&_ndfil", "B_!cwarmd1_&_kuppl/gw",
     B_bit2_CWARMD, B_bit3_CWARMD, B_kupgw, B_last_argf, B_tvarss, B_tmot_tmar,
@@ -46,18 +50,18 @@ benchmark:
     B_stend, SGA06MDUB_w]
 stages:
   1:
-    names: [nmot_w, gangi, wped_w, wdkba, rl_w, tmot, tans,
-      plsol_w, pvdks_w, ldtvm, ldtv, ldtvr_w, ldimx_w, ldimn_w, rlmx_w]
+    names: [nmot_w, gangi, wped_w, wdkba, rl_w, tmot, tans, plsol_w, pvdks_w]
     any:
       - [vfzg, vfil_w, vfzroh_w]
       - [ub, wub]
   2:
-    names: [zwout, zwist, wkr_0, wkr_1, wkr_2, wkr_3, wkr_4, wkr_5, wkr_6, wkr_7]
+    names: [zwout, zwist, wkr_0, wkr_1, wkr_2, wkr_3, wkr_4, wkr_5, wkr_6, wkr_7,
+      fzabgs_w, fzabg_w_0, fzabg_w_1, fzabg_w_2, fzabg_w_3, fzabg_w_4, fzabg_w_5, fzabg_w_6, fzabg_w_7]
   3:
-    names: [lamsoni_w, lamsoni2_w, dynlsu_w, dynlsu2_w, zhklsu, zhklsu2,
-      kusvk_w, kusvk2_w, tedtml, tedtml2, tedub, tedub2, uulsuv_w, uulsuv2_w,
-      anzdyn, usvkk_w, lamsbg_w, te_w, te2_w, ti_b1, ti_b2, mshfm_w,
-      pu_w, lditv_w, ldptv, ldrdtv]
+    names: [lamsbg_w, fr_w, fr2_w, te_w, te2_w, ti_b1, ti_b2, mshfm_w, pu_w]
+    any:
+      - [lamsoni_w, usvk]
+      - [lamsoni2_w, usvk2]
   4:
     names: [mibas_w, mibeg_w, mibgr_w, miextv_w, miistoar_w, milres_w, milsol_w,
       milsolv_w, mimax_w, mimsr_w, minmx_w, miopt_w, misolv_w, miszull_w,
