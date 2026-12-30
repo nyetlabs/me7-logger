@@ -267,11 +267,12 @@ units:
 - {bits: 16, unit: "%/100hPa", factor: 5/100, precision: 4, maps: true, z: [
     KFLDRQ1, KFLDRQ2, LDRQ0DY, LDRQ0S, LDRQ1DY, LDRQ1ST]}
 - {bits: 16, unit: "%/hPa", factor: 0.00000457763671875, precision: 7, maps: true, z: [KFURL]}
-- {bits: 16, unit: "-", factor: 0.00003, precision: 6, maps: true, z: [KISRM]}
+- {bits: 16, unit: "-", factor: 1/0x10000, precision: 7, maps: true, z: [KISRM]}
 - {bits: 16, unit: "-", factor: 2/0x10000, precision: 6, maps: true, z: [
     FBSTABGM, KFFLLDE, KFPBRK, KFPBRKNW, KFTARX, KFTARXZK, KFVPDKSD, KFVPDKSE]}
-- {bits: 16, unit: "-", factor: 4/0x10000, precision: 6, maps: true, x: [KFVPDKSD, KFVPDKSE]}
-- {bits: 16, unit: "-", factor: 0.000122, precision: 6, maps: true, z: [FHOKH]}
+- {bits: 16, unit: "-", factor: 4/0x10000, precision: 6, maps: true, z: [
+    FHOKH], x: [
+    KFVPDKSD, KFVPDKSE]}
 - {bits: 16, unit: "-", factor: 32/0x10000, precision: 6, maps: true, z: [KFFWL_0_A, KFFWL_1_A]}
 - {bits: 16, unit: "-", factor: 19/256, precision: 4, maps: true, z: [KIFZGHG]}
 - {bits: 16, unit: "1/min", factor: 1/4, precision: 3, maps: true, x: [WDKUGDN]}

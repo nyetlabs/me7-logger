@@ -1,12 +1,14 @@
 package config
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"math"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -37,6 +39,7 @@ type scaleRow struct {
 	Radix      int     `yaml:"radix,omitempty"`
 	Clock      string  `yaml:"clock,omitempty"`
 	lo, hi     *float64
+	merged     bool // won only after merging blank and "-" units
 }
 
 type scaleKey struct {
@@ -582,20 +585,7 @@ func agree(k scaleKey, ss []sample, names Names, ticks []float64) (scaleRow, boo
 	if len(ss) == 0 {
 		return scaleRow{}, false, false
 	}
-	var clusters [][]sample
-	for _, s := range ss {
-		placed := false
-		for i, c := range clusters {
-			if sameScale(c[0], s) {
-				clusters[i] = append(c, s)
-				placed = true
-				break
-			}
-		}
-		if !placed {
-			clusters = append(clusters, []sample{s})
-		}
-	}
+	clusters := cluster(ss, sameScale)
 	kind := ""
 	switch {
 	case names.Clock.Injection[k.name]:
@@ -614,6 +604,11 @@ func agree(k scaleKey, ss []sample, names Names, ticks []float64) (scaleRow, boo
 	if row.Clock == "" {
 		if len(clusters) > 1 {
 			if use = largest(clusters); use == nil {
+				// A2L leaves a unitless scale blank where DAMOS writes "-".
+				use = largest(cluster(ss, sameUnitless))
+				row.merged = true
+			}
+			if use == nil {
 				return scaleRow{}, false, true
 			}
 		} else {
@@ -630,6 +625,30 @@ func agree(k scaleKey, ss []sample, names Names, ticks []float64) (scaleRow, boo
 	}
 	row.Units, row.Precision = foldUnit(k.bits, u), precOf(use)
 	return row, true, false
+}
+
+func cluster(ss []sample, same func(a, b sample) bool) [][]sample {
+	var clusters [][]sample
+	for _, s := range ss {
+		placed := false
+		for i, c := range clusters {
+			if same(c[0], s) {
+				clusters[i] = append(c, s)
+				placed = true
+				break
+			}
+		}
+		if !placed {
+			clusters = append(clusters, []sample{s})
+		}
+	}
+	return clusters
+}
+
+// sameUnitless is sameScale with a blank unit equal to "-".
+func sameUnitless(a, b sample) bool {
+	a.units, b.units = cmp.Or(a.units, "-"), cmp.Or(b.units, "-")
+	return sameScale(a, b)
 }
 
 func sameScale(a, b sample) bool {
@@ -903,6 +922,10 @@ func fillHand(dir string, rows *[]scaleRow, want map[string]bool) error {
 			if !ok {
 				continue
 			}
+			// A hand row with the same scale keeps its precision over a merged tie.
+			*rows = slices.DeleteFunc(*rows, func(r scaleRow) bool {
+				return r.merged && r.Name == name && r.Role == role && r.Bits == bits && closeF(r.Factor, v.Conversion.Factor)
+			})
 			addHand(rows, scaleKey{name, role, bits}, v)
 		}
 	}
