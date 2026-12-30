@@ -261,7 +261,7 @@ maps:
   interp: map_interp_curve8
 - name: NLLM
   caller: LLR_nllm_b
-  at: ['0x104', '0x11E', '0x152', '0x16C', '0x2D2']
+  at: ['0x104', '0x11E', '0x152', '0x16C']
   interp: map_interp_curve8
 - name: KFNLLNST
   caller: nllnst_entry

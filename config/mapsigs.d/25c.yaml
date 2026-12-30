@@ -27,11 +27,6 @@ mapsigs:
 # X header 0x81010F.
 - {name: KFTARX, pattern: 0D15F2F404898840F2F5E4888850E6FCXXXX, at: 16, frame: true}
 - {name: KFLDRAPP, pattern: 9A0112B0E6FCXXXXE6FD0602C2FEXXXXC2FFXXXX, at: 6, frame: true, add: 18, rows: 8, cols: 8}
-# 4D1907558-0004.
-# DH knock calls.
-# The E6 FD word is 380B, and the F2 words are E49C and E69C.
-- {name: KFMIZUNS, pattern: 0C10E6FCXXXXE6FD380BF2FEE49CF2FFE69C, at: 4, xat: 12, yat: 16}
-- {name: KFMIZUFIL, pattern: 0D0BE6FCXXXXE6FD380BF2FEE49CF2FFE69C, at: 4, xat: 12, yat: 16}
 # 4D1907558: E6FC600D.
 # 4D0907559E: 10x12, twenty-four bytes of counts and axes in front.
 - {name: KFFWTBR, pattern: F6F4XXXXDB00889088808870E6FC600DE6FD0602, at: 14, frame: true, add: 20, cols: 8, rows: 10}
@@ -117,9 +112,6 @@ mapsigs:
 # FUN_833f24 header 0x81A36E, nmot and tans.
 # Body 0x81A37C.
 - {name: KFLDRXO, pattern: F2F5A4BA8AF53700E6FC6E23E6FD0602C2FE1AF8C2FF2986DA83243F, at: 10, frame: true, add: 14, cols: 4, rows: 8}
-# 4D1907558.
-# The word after LDMXNP is a scalar compare, not the Q0 curve.
-- {name: LDRQ0DY, pattern: E7F8FE0065F8XXXX48103D0642F9XXXXAD0342F9XXXXDD05, at: 20, cols: 1, plain: true}
 # 0004 ATR function bit-tests 0x196E7.
 # The E108 load is CWLDRPLS.
 - {name: CATR, pattern: D7400602C2F4E71668412D026F88, at: 6}
@@ -160,6 +152,8 @@ mapsigs:
 # The 6-point axis is ap_kfdmd_y.
 # B_fs selects this body over the not-in-gear curve.
 - {name: NFSM, pattern: [E6FC491CE6FD0602D740E100F2FE0A0ADA837043, E6FC4C1CE6FD0602D740E100F2FE160ADA837043], at: 2, frame: true, cols: 6, xtable: ap_kfdmd_y}
+# The not-in-gear curve, called after the ARMD maps.
+- {name: NLLM, pattern: 0804F7F8XXXXE6FCXXXXE6FD0602D740E100F2FEXXXXDA83XXXXF7F8XXXXD740E100F2F4XXXX8840E6F4, at: 8, frame: true, xat: 20, rows: 1, cols: 6}
 # nmot through header 0x184F9 writes the packed index.
 # Count is odd; prefix the prior axis tail.
 - {name: ap_rlsalu_x, pattern: 9D081925384B647D90A3, table: true, add: 2}

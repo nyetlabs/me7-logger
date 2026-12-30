@@ -37,7 +37,7 @@ A finding is not applied.
 | axis | axes present / axes listed |
 | confidence | worst large-map agreement with a peer |
 | block | hits in the other names file for this block |
-| xdf damos / xdf handmade | definition maps found at the same address |
+| xdf damos / xdf handmade | DAMOS/A2L or handmade definition maps found at the same address |
 
 - A name on both the stage list and the benchmark list counts once. A name in `config/measurements.yaml` is left out of `vs corpus`.
 - On `measurements`, `tier` sits after the benchmark percent: D, C, B, A, S. D is stage 1, C adds stage 2, B adds stage 3. A is every benchmark name and does not wait for B. S is stage 4 after A. The torque-request chain is S.
@@ -51,17 +51,18 @@ A finding is not applied.
 
 - One address. A second address is a miss.
 - A curve or map hits only when each listed axis is set and each image axis is monotonic.
-- On a staged definition an ordinal axis counts and an unknown one does not.
+- An ordinal axis counts and an unknown one does not.
 - A turned axis or a missing listed axis is a miss.
-- A listed curve also hits as a one-cell scalar when that is the located body. The address is enough. A curve with no X still misses.
+- A listed curve or map also hits as a one-cell scalar when that is the located body. The address is enough. A longer curve with no X still misses.
 - On a DAMOS or A2L definition, a name that definition contains has to sit on one of its rows.
 - `config/sets.yaml` groups forms of one map.
 - An `any` set is one name (one form located, or every form absent).
-- A `both` set is the plain name, or every later form when the plain name is absent.
+- A `both` set is the plain name alone, every later form when the plain name is not located, or every form absent.
+- An `either` set only lets one form cover another in `me7parity corpus`.
 - A `base` set needs its first name located or absent. Later names are optional.
 - A tier is complete when every name hits or is listed in `names/absent.yaml`, including a `turbo` name on a block that is not turbo.
 - A tier hit also needs a unit or an agreed conversion on the cell and each image axis.
-- A `turbo` name listed absent still misses in the maps percent.
+- An absent name, including a `turbo` one, still misses in the maps percent.
 - Generate miss alone is not evidence (see that file's header).
 - Keys under `absent:` that start with `.` are YAML anchors only. `also:` appends shared lists onto blocks.
 

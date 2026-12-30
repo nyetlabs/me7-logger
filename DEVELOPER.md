@@ -120,10 +120,15 @@ Maps / axes sizing:
   no row either; a different width is listed. `CDT` is 16-bit, so `CDTANKL`
   is listed. Shared cells are one row; a row with parts replaces it for those
   part numbers (`go test ./config -update`). `unsized` = defs disagree on shape.
-- A table the locator did not fully size takes that shape unless a read count
-  disagrees. Which axis is x comes only from the lookup call (`xat`, `yat`,
-  `yord`, caller column header, or header order), never from the counts. An
-  unread axis is `ordinal` when the table says so, else `unknown`.
+- A locator row count fixes the shape. Otherwise the table takes the storage
+  shape, or the locator's column count on a curve, and is a constant when a
+  read count disagrees. Which axis is x comes only from the lookup call (`xat`,
+  `yat`, `yord`, caller column header, or header order), never from the counts.
+  An unread axis is `ordinal` when the table says so, else `unknown`.
+- A packed record in front of an even body replaces a shape it disagrees with.
+  A call shape stays when its axes are ordered or that record starts inside
+  another object. An `ordinal` table keeps its storage length over a curve
+  record, or its call length when unsized.
 - A constant at a table axis address becomes a 1d axis-point curve (same count
   and data) only when every axis there has the same shape, values strictly
   increase, and no other map starts inside the curve; otherwise it stays a

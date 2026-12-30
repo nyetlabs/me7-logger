@@ -3,6 +3,7 @@ package xdf
 import (
 	"encoding/binary"
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 
@@ -281,7 +282,7 @@ func TestModelAligned(t *testing.T) {
 		"NONE at 0x201: 16-bit data at an odd address and no record there, left out",
 		"AXIS at 0x180: 16-bit axis at an odd address 0x181, left out",
 	} {
-		if !slicesHas(conflicts, w) {
+		if !slices.Contains(conflicts, w) {
 			t.Errorf("missing %q in %q", w, conflicts)
 		}
 	}
@@ -304,8 +305,7 @@ func TestModelRecordShape(t *testing.T) {
 
 func TestModelCallAxesStay(t *testing.T) {
 	img := make([]byte, 0x200)
-	img[0x17] = 4
-	copy(img[0x18:], []byte{0xCE, 0xE7, 0xFB, 0x00, 0xFF, 0x00, 0x64, 0x64})
+	copy(img[0x17:], []byte{4, 0xCE, 0xE7, 0xFB, 0x00, 0xFF, 0x00, 0x64, 0x64})
 	for i := range 12 {
 		binary.LittleEndian.PutUint16(img[0x80+2*i:], uint16(1000+i*400))
 	}
@@ -324,30 +324,21 @@ func TestModelCallAxesStay(t *testing.T) {
 		X: &record.Axis{Addr: base + 0x160, Count: 8, Bits: 8},
 		Y: &record.Axis{Addr: base + 0x170, Count: 8, Bits: 8},
 	}}, img, "t", 0)
-	var keep, snap *model.Object
-	for _, o := range m.Objects {
-		switch o.ID {
-		case "KEEP":
-			keep = o
-		case "SNAP":
-			snap = o
-		}
-	}
-	if keep == nil || keep.Rows != 16 || keep.Cols != 12 || keep.X == nil || keep.Y == nil || uint32(*keep.X.Address) != 0x80 || uint32(*keep.Y.Address) != 0xC0 {
+	keep, snap := m.Objects[0], m.Objects[1]
+	if keep.ID != "KEEP" || keep.Rows != 16 || keep.Cols != 12 || keep.X == nil || keep.Y == nil || uint32(*keep.X.Address) != 0x80 || uint32(*keep.Y.Address) != 0xC0 {
 		t.Fatalf("kept %+v", keep)
 	}
-	if snap == nil || snap.Rows != 2 || snap.Cols != 2 {
+	if snap.Rows != 2 || snap.Cols != 2 {
 		t.Fatalf("snapped %+v", snap)
 	}
-	if !slicesHas(conflicts, "KEEP at 0x20: shape 16x12 from call, record 1x4") || !slicesHas(conflicts, "SNAP at 0x150: shape 8x8 from call, record 2x2") {
+	if !slices.Contains(conflicts, "KEEP at 0x20: shape 16x12 from call, record 1x4") || !slices.Contains(conflicts, "SNAP at 0x150: shape 8x8 from call, record 2x2") {
 		t.Fatalf("%q", conflicts)
 	}
 }
 
 func TestModelCallAxesBeatUnsignedCurve(t *testing.T) {
 	img := make([]byte, 0x200)
-	img[0x17] = 4
-	copy(img[0x18:], []byte{10, 20, 30, 40})
+	copy(img[0x17:], []byte{4, 10, 20, 30, 40})
 	for i := range 4 {
 		img[0x40+i] = byte(10 + i*10)
 		img[0x50+i] = byte(20 + i*10)
@@ -366,10 +357,8 @@ func TestModelCallAxesBeatUnsignedCurve(t *testing.T) {
 
 func TestModelPackedTailStays(t *testing.T) {
 	img := make([]byte, 0x200)
-	img[0x159] = 3
-	binary.LittleEndian.PutUint16(img[0x15A:], 0x0100)
-	binary.LittleEndian.PutUint16(img[0x15C:], 0x0200)
-	binary.LittleEndian.PutUint16(img[0x15E:], 0x0300)
+	copy(img[0x159:], []byte{3, 0, 1, 0, 2, 0, 3})
+	copy(img[0x1B9:], img[0x159:0x160])
 	base := uint32(opcode.FlashBase)
 	rec, ok := interp.At(img, base+0x160)
 	if !ok || rec.Rows != 1 || rec.Cols != 3 {
@@ -381,20 +370,17 @@ func TestModelPackedTailStays(t *testing.T) {
 		Name: "NEXT", Addr: base + 0x160, Bits: 16, Rows: 8, Cols: 6,
 		X: &record.Axis{Addr: base + 0x40, Count: 6, Bits: 8},
 		Y: &record.Axis{Addr: base + 0x80, Count: 8, Bits: 16},
+	}, {
+		Name: "WFRL", Addr: base + 0x1C0, Cols: 31, // an ordinal table keeps its length too
 	}}, img, "t", 0)
-	var next *model.Object
-	for _, o := range m.Objects {
-		if o.ID == "NEXT" {
-			next = o
-		}
-	}
-	if next == nil || next.Rows != 8 || next.Cols != 6 || next.Y == nil {
+	if next := m.Objects[1]; next.Rows != 8 || next.Cols != 6 || next.Y == nil {
 		t.Fatalf("packed %+v", next)
 	}
-	for _, c := range conflicts {
-		if strings.Contains(c, "NEXT") {
-			t.Fatalf("conflict %q", c)
-		}
+	if o := m.Objects[2]; o.Cols != 31 || o.X.Source != "ordinal" {
+		t.Fatalf("ordinal %+v", o)
+	}
+	if c := strings.Join(conflicts, "; "); strings.Contains(c, "NEXT") || strings.Contains(c, "WFRL") {
+		t.Fatalf("conflict %q", c)
 	}
 }
 
@@ -432,13 +418,4 @@ func TestModelAxisAddress(t *testing.T) {
 	if x == nil || x.Address == nil || *x.Address != 0xFB || x.Data.Bits != 8 {
 		t.Fatalf("%+v", x)
 	}
-}
-
-func slicesHas(ss []string, w string) bool {
-	for _, s := range ss {
-		if s == w {
-			return true
-		}
-	}
-	return false
 }

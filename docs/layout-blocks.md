@@ -66,24 +66,24 @@ can sit in more than one block.
 | --- | --- | --- |
 | 22m | 2.7T (APB, AZB, AZA) | 8D0907551 (G/N=AZB; H, L, M=APB), 4B0907551 (S=AZA, T=APB) |
 | 22N | 2.7T (APB) | 8D0907551 (T, AA) - identical |
-| 24BCD | 1.8T (AWP, AUM, AUQ, BEA, BAM) | 06A906032 (DL, FC, HF=AWP, HJ=AUM, HN=AUQ, HS=AWP, LP=AWP, LQ=AWP, NL=AWP, RP, TL), 8N0906018 (AL=AWP, BB=BEA, BC, BD, BH, CB=BAM, CH, CJ=BEA), 8L0906018Q, 1ML906032 |
+| 24BCD | 1.8T (AWP, AUM, AUQ, BEA, BAM, ...) | 06A906032 (DL=ARZ, FC=AUM, HF=AWP, HJ=AUM, HN=AUQ, HS=AWP, LP=AWP, LQ=AWP, MJ=AUQ, NL=AWP, RP=BBU, TL=BJX), 8N0906018 (AL=AWP, AP=AUM, BB=BEA, BC=AUQ, BD=AWP, BH=BAM, BR=AUQ, CB=BAM, CH=AMK, CJ=BEA), 8L0906018Q, 1ML906032 |
 | 24bH | 1.8T (AVJ, AWM) | 4B0906018 (CH=AVJ, CM=AWM) - split when DAMOS coverage differs from 24BCD |
 | 24b0 | 1.8T (APU) 512K | 4B0906018 letterless + AL + AR + R - no DLAMTANS/TABGBTS/VMAXNB readers |
 | 24E | 1.8T (AWT) | 4B0906018DC - NMAXF located; no SNM16OPUW |
 | 24G | 1.8T (AWT, BFB) | 4B0906018DH, 8E0909518AA - SNM16OPUW located; no NMAXF |
 | 24KS | 1.8T (AWM, AVJ, BEX) | 4B0906018DQ, 8E0909518 (AK, AQ, AS, BA), 8E0909559E - neither NMAXF nor SNM16OPUW located |
-| 25A | 2.7T (BEL) | 4Z7907551 (AA, Q, R, S, T) |
-| 05A | 4.2 NA | 006410010A0, 022906032DF - same needles as 24E/24G/24KS; LDR finders do not open |
+| 25A | 2.7T (BEL) | 4Z7907551 (AA, Q=BES, R, S, T) |
+| 05A | 4.2 NA (BBK) | 006410010A0, 022906032DF (2.8 AYL) - 24E/24G/24KS shards plus `05a`; LDR finders do not open |
 | 23g | 2.7T (ASJ, AZR) | 8D0907551 (F=ASJ; K, Q=AZR) |
 | 25C | 4.2T (BCY) | 4D1907558 |
-| 25E | 4.2T (BCY) | 4D0907559E - no E6FD0A02/plsol; LDR finders do not open |
-| X22ka | 2.7T (AZB) | 8D0907551 (A, B) - `result_selector_sub`; N is in 22m |
+| 25E | 4.2 NA (ANK) | 4D0907559E - 25C mapsigs; no E6FD0A02/plsol; LDR finders do not open |
+| X22ka | 2.7T (APB) | 8D0907551 (A, B), 4B0907551K - `result_selector_sub`; N is in 22m |
 | X22kb | 2.7T | 4B0907551G - `result_selector_0`; X22ka mapsig skeleton |
 | F19x6 | 1.8T | 8L0906018M - `result_selector_sub`; EPK F19x6; not X22/X22ka mapsig |
 | X22i7 | 2.8 V6 NA | 3B0907551Q - `result_selector_sub`; EPK X22i7; LDR finders do not open |
 | X22 | 1.8T (APH, APP) | 06A906032 (S=APH), 6K0906032 (AA, AQ), 8N0906018 (Q=APP, S) - `result_selector_sub`; LAMFAW 7.10 |
 | F22 | 1.8T (ATW) | 4B0906018 (P, Q=ATW) - X22 mapsigs; split because it has the newer LAMFAW maps, KFWPLGTA, and RLSALULL |
-| 24M | 2.5 NA (BPS) | 07K906032B - full-flash; shard `24m` (emissions CD/CLA, CWMSRCAN, CAN tester codewords) |
+| 24M | 2.5 NA (BPS) | 07K906032B - full-flash; own shard `24m` |
 | S11038 | 2.5 NA (BPR) | 07K906032 (AA, BQ) - external EPROM; shard `s11038` |
 
 This table is a readable view of detected blocks.

@@ -12,24 +12,27 @@ Shard names match layout blocks (`24bcd.yaml`, `23g.yaml`, `22m.yaml`, ...). `fa
 
 A block that needs a second file uses a layout-prefixed suffix (`24bcd-nl-lp-cb.yaml`), listed after the base in the manifest. Do not reorder rows inside a shard, and do not cut inside a pattern list or `also` group.
 
-`22m.yaml` holds that block's emissions CD/CLA anchors. `24m.yaml` holds those, `CWMSRCAN`, and the CAN tester codewords (16-bit words through `CDTCAT`).
+`22m.yaml` holds mostly that block's emissions CD/CLA anchors. `24m.yaml` is the full 24M set, including those anchors, `CWMSRCAN`, and the CAN tester codewords (16-bit words through `CDTCAT`).
 
 ```yaml
 # Byte patterns that locate a calibration map, curve, or scalar in flash.
 # Rows run from top to bottom. The first row that stores a name wins.
-# {name:MID} splices a RAM address from signatures.yaml. {slot:N} splices
-# a call-table word from that file.
 #
-# pattern   A window that occurs once. XX is the address word inside it.
+# pattern   Bytes that occur once. X is a wildcard nibble and [VV/MM] keeps
+#           the bits under MM equal to VV (quote a pattern that starts with [).
+#           {name:MID} splices a RAM address from signatures.yaml and
+#           {slot:N} a call-table word from that file.
 #           A list is that many rows, one per pattern, in order.
-#           {name:MID} and {slot:N} splice the same way as a signature.
-# at        Bytes from the hit to that word. Omitted means 2.
-#           Negative reads the pointer in front of the hit.
-# open      Find this copy first. The DB00 window around it limits pattern.
-#           The copy has to occur once unless first is set.
+# at        Bytes from the hit to the address word. Omitted means 2.
+#           It sits inside the pattern, or before the hit when negative.
+# open      Find this copy first. The DB00 window around it limits pattern
+#           and keeps its first hit. The copy has to occur once unless first is set.
 # first     With open, keep the first copy when several exist.
-# from      Lowest address to search. An omitted open starts at 0x820000.
-# single    With open, keep the row only when pattern occurs once in the window.
+# after     Search from the end of this earlier map's hit to the next DB00.
+#           Not combined with open.
+# from      Lowest address to search. Omitted means 0x820000 with open,
+#           else the start of flash.
+# single    In an open or after window, pattern has to occur once.
 # absent    Skip this row when this pattern occurs in the image.
 # frame     The pointer at `at` is the 6-byte segmented form.
 # far       The pointer at `at` is the 4-byte segmented form.
@@ -39,13 +42,23 @@ A block that needs a second file uses a layout-prefixed suffix (`24bcd-nl-lp-cb.
 # add       Bytes from the decoded pointer to the map body.
 #           With anchor, bytes from a map this list already found.
 # anchor    That earlier map. Its axis words are used unless this row sets its own.
+# code      Fault code word. The address is anchor plus the path of the first
+#           index word that holds it (four words a path, path 0 skipped).
+# index     That earlier table of fault codes.
+# count     With open, a pattern in the window whose word at byte 2 plus one is
+#           the number of paths index searches.
+# hdr       Keep the hit only when the byte before its cols-byte axis is cols.
+#           Without cols, the pointer is a packed map header that supplies
+#           add, rows, and cols (equal xbits and ybits, no add).
+# slots     ESKONF: one column, one row per handler table record.
 # rows      Row-axis point count, when the axes sit in front of the body.
 # cols      Column-axis point count. A curve sets cols and leaves rows out.
 #           rows 1 with xat keeps that axis over a guessed header in front.
 # plain     Keep that count when no axis is stored in front of the body.
 # xbits     Column axis-point width, 8 or 16. Omitted means 8 when cols is set.
 # ybits     Row axis-point width, 8 or 16. Omitted means 8 when rows is set.
-# xat, yat  Bytes from the hit to the F2 that loads that axis header from RAM.
+# xat, yat  Bytes from the hit to the operand of the F2 that loads that axis
+#           header from RAM. May be negative.
 #           The count byte at the header has to match cols or rows.
 # yord      The lookup indexes the rows directly: an ordinal row axis of rows points.
 # bits      Cell width the lookup reads, 8 or 16.
@@ -56,6 +69,4 @@ A block that needs a second file uses a layout-prefixed suffix (`24bcd-nl-lp-cb.
 # also      More maps from the same hit. Each copies this row with its own
 #           name and add, and runs right after it. The pointer is not read
 #           as a packed header in front of a copy; set cols for its axes.
-#
-# A later row with the same map name fills it only when the earlier window missed.
 ```

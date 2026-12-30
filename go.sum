@@ -20,8 +20,8 @@ github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWD
 github.com/stretchr/testify v1.12.1/go.mod h1:MDEgiDPPsNp5cuIrHPPCyornHKgEVbtFUmoNlxoYthg=
 go.bug.st/serial v1.8.0 h1:ZtnmN8aYXtPlTghwSvDWPHKBHL9TM6oFDa+KpSn4SQE=
 go.bug.st/serial v1.8.0/go.mod h1:d0MmS16Qt9b1m06yoYRNUXhRRTJV5Qg2S5EKqQtnayQ=
-go.nyet.org/xdfkit v0.2.1 h1:6qP5yyyn12MdyxVvwKrYWkOYONig6Jq4hq30TYmtpog=
-go.nyet.org/xdfkit v0.2.1/go.mod h1:Nylse17MUXFPKxrYcK5ufYXtfUyAT8ZtuM+fOYopbrE=
+go.nyet.org/xdfkit v0.2.2-0.20261230014324-343ec13a69ce h1:a+xWmOHhnCVDLLT0vHkYHMMX4Ybyhx21ftc8tg24REo=
+go.nyet.org/xdfkit v0.2.2-0.20261230014324-343ec13a69ce/go.mod h1:Nylse17MUXFPKxrYcK5ufYXtfUyAT8ZtuM+fOYopbrE=
 go.yaml.in/yaml/v3 v3.0.6 h1:zcDfvjXEqTQmpjniUBLc91xYJMB2c4QOFxEF/LCEckM=
 go.yaml.in/yaml/v3 v3.0.6/go.mod h1:HVTZu1O7/Vkt2N+BFy8Zza+lnLsABggaTM2ZpNIGuKg=
 golang.org/x/sys v0.51.0 h1:GiQbI5SIsPK6ijvHbEJTccHfVpu1NeUOzk2I0ojkU/s=

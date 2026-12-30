@@ -5,8 +5,6 @@ mapsigs:
 - {name: EDLDRP, pattern: 2D1AD7400602C2F4XXXX5C84, at: 8, absent: C2FC8EA4DA84CCCF}
 - {name: SDLDRL, pattern: F4A00800D0ADD7400602C2FEXXXX, at: 12, absent: C2FC8EA4DA84CCCF}
 - {name: TDLDRA, pattern: F0D4D7400602C2FEXXXXDA83E44DF7F894A5, at: 8, also: [{name: TDLDRA2, add: 1}], absent: C2FC8EA4DA84CCCF}
-# DH-0002 KFTARX is page 0902. The shared 0A02 frame is KFDMLSDS.
-- {name: KFTARX, pattern: 0D13F2F472A58840F2F5C48C8850E6FCXXXXE6FD0902, at: 16, frame: true, absent: C2FC8EA4DA84CCCF}
 - {name: DWKRMSN, pattern: D7400602C2F4921E68412D1BF2F49C9A, at: 6, add: 1, xat: 14}
 - {name: KFMIZUFIL, pattern: 0D0BE6FC0A1FE6FD9800F2FE9A8C, at: 4, xat: 12, yat: 16}
 # AK-0004 / AS. Page 8E00 (DQ keeps 9800 above).
@@ -14,7 +12,7 @@ mapsigs:
 - {name: KFMIZUFIL, pattern: 0D0BE6FCA51DE6FD8E00F2FE1C8D, at: 4, xat: 12, yat: 16}
 - {name: KFMIZUOF, pattern: B8A8E6FC251EE6FD8E00, at: 4, xat: 14}
 - {name: ZKWLAFWL, pattern: C2FC6A145C8CE6FD0080F0E4F2FF94A1}
-- {name: KFLDIMX, pattern: F2F56A8C8850E6FCE40FE6FD0A02E6FE8814, at: 8, frame: true, yat: 2}
+- {name: KFLDIMX, pattern: ['F2F5[60/F1]8C8850E6FCXXXXE6FD0A02E6FE8814', F2F5XXXX8850E6FCXXXXE6FD0902E6FEBA25, F2F5XXXX8850E6FCXXXXE6FD0902E6FE2E3E], at: 8, frame: true, yat: 2}
 - {name: KFLDIOPU, pattern: F2F5588C8850E6FCB221E6FD0602E6FED700, at: 8, frame: true, yat: 2}
 - {name: KRFKLN, pattern: 9A380D10E6FCE81EE6FD0602, at: 6, frame: true, xat: 18}
 # DQ. The next call. CM's DAMOS names this body LDRXNZK, 66 bytes after LDRXN.
@@ -29,8 +27,6 @@ mapsigs:
 - {name: TABGBTS, pattern: '42F4[90/95][00/C1]FD04E11875F8[01/A3][88/FC]'}
 # DQ-0010 1E89 and DQ-0060 1D89. [1C/FC] is those two. The mask row above already covers 0060.
 - {name: TABGBTS, pattern: '42F4XXXXFD04E11875F8[1C/FC]89'}
-# DQ MDIMX. Common C2F2/0600 form misses; this is C2F5 + 0800.
-- {name: MDIMX, pattern: 3D05C2F5XXXX5C85C4500800, at: 4}
 - {name: DPUPS, pattern: 43F86C10FD03E11A75FA66A0}
 # DC DAMOS 0x10E4C. Before the common KFTARX-anchor pass can invent a miss.
 - {name: DPUPS, pattern: 43F84C0EFD03E11A75FA}
@@ -82,17 +78,8 @@ mapsigs:
 # AK-0004 / AS-0003. Second frame KFDMDAROS, third KFDMDADP. X header 0x82221C.
 - {name: KFDMDAROS, pattern: F2F2XXXX8820E6FCXXXXE6FD0A02E6FE1C22E6FF0A02DA83XXXX08047C14F6F4XXXXD740E100, at: 8, frame: true, rows: 6, cols: 8, xbits: 16, xtable: ap_dmddx, ytable: ap_dmddy}
 - {name: KFDMDADP, pattern: F2F2XXXX8820E6FCXXXXE6FD0A02E6FE1C22E6FF0A02DA83XXXX08047C14F6F4XXXXC2F5, at: 8, frame: true, rows: 6, cols: 8, xbits: 16, xtable: ap_dmddx, ytable: ap_dmddy}
-# DQ and DH KFTARX. Page 0A02. The temperature axis count is the odd byte after 50.
-- {name: ap_kftarx, pattern: 500A334D626A76839DABB8D3, table: true, add: 1}
-- {name: ap_kftarxx, pattern: 0C00A00F2017E01A401F, table: true}
-# DQ/DH bitmasks; AA E6FC A20E / E6FE 1433 (XX frame multis with KFTARXZK).
-- {name: KFTARX, pattern: ['E6FC[00/01][08/EF]E6FD0A02E6FE[10/14][20/EC]E6FF0602', E6FCA20EE6FD0A02E6FE1433E6FF0602], at: 2, frame: true, rows: 10, cols: 12, xbits: 16, ytable: ap_kftarx, xtable: ap_kftarxx}
-# DC-0001 / CG-0002. The 0D15 call is KFTARX body 0x81EFD6. X header 0x811618.
-- {name: KFTARX, pattern: 0D15F2F41EA48840F2F5848C8850E6FCXXXX, at: 16, frame: true}
-# AK-0003. The 0D13 call is KFTARX body 0x829442. X header 0x81A19F.
-- {name: KFTARX, pattern: 0D13F2F400A68840F2F5E28C8850E6FCXXXX, at: 16, frame: true}
-# AK-0004 / AS / BA / AQ. The 0D13 call is KFTARX body 0x829998. X header 0x81A399.
-- {name: KFTARX, pattern: 0D13F2F4XXA68840F2F5XX8X8850E6FCXXXX, at: 16, frame: true}
+# The 0D13 call after the KFTARXZK arm (the call before it is KFTARXB), or the DC/CG 0D15 call.
+- {name: KFTARX, pattern: [C440XX000D13F2F4XXXX8840F2F5XXXX8850E6FCXX, XXXX8A0B0D15F2F41EA48840F2F5848C8850E6FCXX], at: 20, frame: true}
 # scanLdr: KFLDRQ2 is the call after LDRQ1ST, cleared when lde is off. The call after it is KFLDRQ0.
 - {name: KFLDRQ2, pattern: [E6FCXXXXE6FDXX02E6FEXXXXE6FF0402DAXXXXXX0804D740E100F6F4XXXX0D04D740E100F68E, E6FCXXXXE6FD0902E6FE7000E6FF0402DA8344450804F6F4XXXX0D02F68EXXXX9A], frame: true, xat: -10, yat: -4}
 # Same 9850 call. Frame is 44 bytes before KFPBRK; KFPRG 524, KFURL 680, KFMSNWDK 856.
@@ -156,10 +143,8 @@ mapsigs:
 # DC. Page 0602. TABGSS2 is two bytes later.
 - {name: TABGSS, pattern: 0D08F2F40E9DD740060242F4183DFD01, at: 12, also: [{name: TABGSS2, add: 2}]}
 # DQ copies of the DH LDR and ignition rows. The fourth E6FE after three 7100s is KFLDIMX.
-- {name: KFLDIMX, pattern: F2F5648C8850E6FCXXXXE6FD0A02E6FE8814, at: 8, frame: true, yat: 2}
 - {name: KFLDRL, pattern: E6FCXXXXE6FD0A02E6FE9A14E6FF0A02DA83, frame: true, xat: -4, yat: -18}
-# DQ-0010 F2FE848C; DQ-0060 F2FE8A8C.
-- {name: LDIATA, pattern: D0848840E6FCXXXXE6FD0602F2FEXX8C, at: 6, frame: true, xat: 14, also: [{name: LDHIA, add: -1}]}
+- {name: LDIATA, pattern: 'D0848840E6FCXXXXE6FD0602F2FEXX[8C/FE]', at: 6, frame: true, xat: 14, also: [{name: LDHIA, add: -1}]}
 - {name: KFLDIOPU, pattern: F2F5528C8850E6FCXXXXE6FD0602E6FED700, at: 8, frame: true, yat: 2}
 - {name: NLDIAPU, pattern: B980E6FCXXXXE6FD0A02D740E100C2FE6E17, at: 4, frame: true, add: 3, cols: 2}
 - {name: KFVPDKLD, pattern: 'A6A5E6FCXXXXE6FDXXXX{nmot:C2FE}', at: 4, frame: true, add: 24, cols: 12, rows: 10}
@@ -225,7 +210,6 @@ mapsigs:
 - {name: TABGBTS, pattern: 42F4XXXXFD04E11875F8568A}
 - {name: KFFWTBR, pattern: 8870E6FCXXXXE6FD0602C2FEB7F9, at: 4, frame: true, add: 20, cols: 8, rows: 10}
 - {name: KFLAMKRL, pattern: E6FCXXXXE6FD0602E6FE6A02E6FF0602, frame: true}
-- {name: KFLDIMX, pattern: F2F5XXXX8850E6FCXXXXE6FD0902E6FEBA25, at: 8, frame: true, yat: 2}
 - {name: KFLDIOPU, pattern: F2F5XXXX8850E6FCXXXXE6FD0602E6FECD00, at: 8, frame: true, yat: 2}
 # DH E6FE6A39; AA E6FE403E. DA83E045 marks the LDR row.
 - {name: KFLDRL, pattern: E6FCXXXXE6FD0902E6FEXXXXE6FF0902DA83E045, frame: true, xat: -4, yat: -18}
@@ -255,8 +239,6 @@ mapsigs:
 - {name: KFLAMKR, pattern: F2F4BA098840D740E100F2F59E098850C2F22FFA5C22D4C2C25ED4D2C45EE6FE7C02, at: 24, deref: 1, dereffar: true, cols: 6, rows: 6, xat: 2, yat: 12}
 # AA. BA09 is 6-pt and D209 is 8-pt; B502 site shares axes that RamAxis rejects.
 - {name: KFLAFWL, pattern: D740E100F2F4BA098840D740E100F2F5D2098850C2F2XXXX5C22D4C2XXXXD4D2XXXXE6FE7C02, at: 28, deref: 1, dereffar: true, cols: 6, rows: 8, xat: 6, yat: 16}
-# AA. DH twin with F2F5C88C; E6FE is 2E3E on page 0902 (DH keeps BA25/0502).
-- {name: KFLDIMX, pattern: F2F5XXXX8850E6FCXXXXE6FD0902E6FE2E3E, at: 8, frame: true, yat: 2}
 # AA. F084 prefixes the shared E6FC2E2F frame.
 - {name: FBSTABGM, pattern: F084E6FC2E2FE6FD0902D740E100F2FE2C0B, at: 4, frame: true, add: 10, cols: 4, xbits: 16}
 # AA. F2F5 C00C is the column; F2F2 8609 has two F6F4 setups so no RamAxis.
@@ -283,7 +265,6 @@ mapsigs:
 # AQ. 4CA6 misses; the frame is 86A6 and the header is 0x827DF5.
 - {name: KFVPDKLD, pattern: '86A6E6FCF53DE6FD0902{nmot:C2FE}', at: 4, frame: true, add: 24, cols: 12, rows: 10}
 # AK-0004 / AS / BA / AQ. Axis and tail words moved; the skeleton is the same.
-- {name: LDIATA, pattern: D0848840E6FC1723E6FD0602F2FEXX8D, at: 6, frame: true, xat: 14, also: [{name: LDHIA, add: -1}]}
 - {name: ZKWLAFWL, pattern: C2FC7B165C8CE6FD0080F0E4F2FFXXXX}
 - {name: KFLDHBN, pattern: 'E6FC[02/0B]1XE6FD0A02C2FE[00/41]F8D740E100C2FF[0E/0E][08/EE]', frame: true, add: 18, rows: 8, cols: 8}
 # DPUPS also hits AK-0003. The 43F8070F prefix is shared; the 75FA word moved.
@@ -296,7 +277,6 @@ mapsigs:
 - {name: FBSTABGM, pattern: F094E6FC5A2DE6FD0902D740E100F2FE160C, at: 4, frame: true, add: 10, cols: 4, xbits: 16}
 - {name: KFFWTBR, pattern: 8870E6FC330AE6FD0602C2FEB9F9, at: 4, frame: true, add: 20, cols: 8, rows: 10}
 - {name: FWFTBRTA, pattern: 443DD740E100F7F82209E6FC502D, at: 12, frame: true, add: 36, cols: 14}
-- {name: LDIATA, pattern: D0848840E6FC1D21E6FD0602F2FE048D, at: 6, frame: true, xat: 14, also: [{name: LDHIA, add: -1}]}
 - {name: NLDIAPU, pattern: B980E6FC9C11E6FD0A02D740E100C2FE7508, at: 4, frame: true, add: 3, cols: 2}
 - {name: KFVPDKLD, pattern: '34A6E6FCXXXXE6FDXXXX{nmot:C2FE}', at: 4, frame: true, add: 24, cols: 12, rows: 10}
 - {name: KFLDRL, pattern: E6FC500EE6FD0A02E6FEB411E6FF0A02DA83E045, frame: true, xat: -4, yat: -18}

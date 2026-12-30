@@ -6,16 +6,13 @@ mapsigs:
 - {name: FKKVS, pattern: '[08/EB]A08840C2F5A2F88850E6F4[68/6D][0C/FE]E6F50702', at: 12, frame: true, rows: 16, cols: 16, xbits: 16}
 - {name: CWDLSAHK, pattern: D740060243F85707FD09, at: 6}
 - {name: TABGSS, pattern: [D740070222F43014, D740070222F4D213], at: 6}
-- {name: TVUB, pattern: 'E6FE[A0/B9]3FC2FFD4F9DA00427B', cols: 4}
 # 06A906032LP-0005. Same C names as NL; immediates that differ.
 - {name: NFSM, pattern: 4265E6FCXXXXE6FD0602D740E100F2FE8009, at: 4, frame: true, xat: 16}
 - {name: FKKVS, pattern: 8840C2F59CF88850E6F4680DE6F50702, at: 10, frame: true, rows: 16, cols: 16, xbits: 16}
-- {name: TVUB, pattern: E6FEBE54C2FFAD89DA00427B, cols: 5}
 - {name: TABGSS, pattern: D740070222F4AA389D01E004, at: 6}
 # 8N0906018CB-0003 / BP-0002.
 - {name: NFSM, pattern: 426BE6FCXXXXE6FD0602D740E100F2FE7009, at: 4, frame: true, xat: 16}
 - {name: FKKVS, pattern: 8840C2F59AF88850E6F4440AE6F50702, at: 10, frame: true, rows: 16, cols: 16, xbits: 16}
-- {name: TVUB, pattern: E6FE5854C2FF9189DA00427B, cols: 5}
 - {name: TABGSS, pattern: D740070222F470349D01E004, at: 6}
 - {name: KFLF, pattern: 7508DB008890C2F49F8806F480018840E6FCXXXX, at: 18, frame: true, add: 30}
 # ATR enable. LP 0x19403, LQ 0x193DC, NL/CJ 0x19433, BB-0002 0x19406, BB-0003 0x19404.

@@ -96,7 +96,7 @@ absent:
     - CLAATS # no 1453 in FCM table
     - CLAATS2 # no 1457 in FCM table
     - CLAHSH2 # no 1140 in FCM table
-    - KFNLLNST # no CM KFNLLNST call E6FC…E6FEAB02E6FF0602; nllnst function has no twin on AL, AR, R, -0004
+    - KFNLLNST # AL, AR, -0004 have neither the CM call nor the 24BCD 0D17 call that R has
     - KFPRG # AL/AR residual gas reads the PRGNM curve; -0004 10x10 is another arm
     - NASNOTKL # no 4-point count header; the 8-point tmot curve is DMDNSM as on S
     - KFURL # AL/AR residual gas reads the URLNM curve; -0004 10x10 is another arm
@@ -325,6 +325,7 @@ absent:
     - VMAXNB_0_A # NMAXF located; def has NMAXF only
     - VMAXNB_1_A # NMAXF located; def has NMAXF only
     - CDSLVE # handmade omits; CLASLVE located; 07K CDSLVE/TDSLVE table absent
+    - LDRQ0DY # ldrpid has only the LDRQ0S scalar; DY form not in DH A2L
     - LDRQ1DY # handmade omits; LDRQ1ST is the ldrpid integrator gain
     - KFDMDARO # handmade omits; ARMD interpolates KFDMDAROS then KFDMDADP
     - KFNW # handmade omits; cam setpoint interpolates 16-bit curves, not 8-bit KFNW

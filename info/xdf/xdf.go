@@ -181,9 +181,9 @@ func fitRecord(m *model.Model, image []byte, pat map[string]string, fromCall map
 		if !ok || sameShape(o, rec) {
 			continue
 		}
-		// A plain ordinal table has no count in front. A count word there is the previous object's tail.
+		// An ordinal table has no header; one in front is the previous object's tail.
 		// An unsized one keeps the length its locator counted.
-		if cell, known := config.Storage(o.ID, ""); known && cell.Ordinal && (cell.Cols == 0 && fromCall[o.ID] || cell.Cols == o.Cols && rec.X.Addr == 0 && rec.Y.Addr == 0 && o.Cols != rec.Cols) {
+		if cell, _ := config.Storage(o.ID, ""); cell.Ordinal && (cell.Cols == 0 && fromCall[o.ID] || cell.Cols == o.Cols && rec.Y.Addr == 0 && o.Cols != rec.Cols) {
 			continue
 		}
 		if fromCall[o.ID] && recordInOther(m, o, rec.Start) {
@@ -224,9 +224,7 @@ func recordInOther(m *model.Model, o *model.Object, start uint32) bool {
 		if t == o || t.Data.Bits < 8 || t.Rows < 1 || t.Cols < 1 {
 			continue
 		}
-		n := t.Rows * t.Cols * t.Data.Bits / 8
-		end := t.Address + model.Addr(n)
-		if s >= t.Address && s < end {
+		if s >= t.Address && s < t.Address+model.Addr(t.Rows*t.Cols*t.Data.Bits/8) {
 			return true
 		}
 	}
@@ -234,8 +232,8 @@ func recordInOther(m *model.Model, o *model.Object, start uint32) bool {
 }
 
 func storageOrdinal(name string) bool {
-	c, ok := config.Storage(name, "")
-	return ok && c.Ordinal
+	c, _ := config.Storage(name, "")
+	return c.Ordinal
 }
 
 // axesHold is a call shape whose image axes are ordered axis-point runs of
