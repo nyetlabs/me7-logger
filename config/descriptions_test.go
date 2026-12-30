@@ -272,6 +272,21 @@ func TestStorage(t *testing.T) {
 			t.Errorf("%s %s: %+v %v", c.name, c.part, got, ok)
 		}
 	}
+	for _, c := range []struct {
+		name             string
+		bits, rows, cols int
+		ok               bool
+	}{
+		{"KFZW", 8, 16, 12, true},
+		{"KFZW", 8, 12, 16, true},
+		{"KFZW", 8, 8, 8, false},
+		{"KRKTE", 8, 1, 1, false},
+		{"NOSUCHNAME", 8, 1, 1, true},
+	} {
+		if got := ShapeOK(c.name, c.bits, c.rows, c.cols); got != c.ok {
+			t.Errorf("%s %dx%dx%d: %v", c.name, c.bits, c.rows, c.cols, got)
+		}
+	}
 }
 
 func TestVariantScale(t *testing.T) {

@@ -56,13 +56,39 @@ func Storage(name, part string) (Cell, bool) {
 	return Cell{hit.Bits, hit.Signed, max(hit.Rows, 1), max(hit.Cols, 1), hit.Ordinal, hit.XSigned}, true
 }
 
+// ShapeOK reports whether bits, rows, and cols are a known cell of name.
+// A name with more than one oracle layout matches any of those layouts.
+// A name with one layout uses Storage. A zero field on either side is not
+// compared. An unknown name is accepted.
+func ShapeOK(name string, bits, rows, cols int) bool {
+	storeOnce.Do(loadStorage)
+	if lays := layouts[name]; len(lays) > 0 {
+		for _, r := range lays {
+			if sameShape(r.Bits, max(r.Rows, 1), max(r.Cols, 1), bits, rows, cols) {
+				return true
+			}
+		}
+		return false
+	}
+	cell, ok := Storage(name, "")
+	return !ok || sameShape(cell.Bits, cell.Rows, cell.Cols, bits, rows, cols)
+}
+
+func sameShape(wantBits, wantRows, wantCols, bits, rows, cols int) bool {
+	return !(wantBits != 0 && bits != 0 && wantBits != bits ||
+		wantRows != 0 && rows != 0 && wantRows != rows ||
+		wantCols != 0 && cols != 0 && wantCols != cols)
+}
+
 var (
 	storeOnce sync.Once
 	storage   map[string][]storeRow
+	layouts   map[string][]storeRow
 )
 
 func loadStorage() {
 	storage = map[string][]storeRow{}
+	layouts = map[string][]storeRow{}
 	b, err := embedded.ReadFile("storage.yaml")
 	if err != nil {
 		return
@@ -72,9 +98,13 @@ func loadStorage() {
 		return
 	}
 	for _, g := range groups {
-		row := storeRow{Bits: g.Bits, Signed: g.Signed, Rows: g.Rows, Cols: g.Cols, Ordinal: g.Ordinal, Unsized: g.Unsized, XSigned: g.XSigned, Parts: g.Parts}
+		row := storeRow{Bits: g.Bits, Signed: g.Signed, Rows: g.Rows, Cols: g.Cols, Ordinal: g.Ordinal, Unsized: g.Unsized, XSigned: g.XSigned, Parts: g.Parts, N: g.N}
+		dst := storage
+		if g.N > 0 {
+			dst = layouts
+		}
 		for _, name := range g.Names {
-			storage[name] = append(storage[name], row)
+			dst[name] = append(dst[name], row)
 		}
 	}
 }
@@ -89,10 +119,12 @@ type storeRow struct {
 	Unsized bool     `yaml:"unsized"`
 	XSigned bool     `yaml:"xsigned"`
 	Parts   []string `yaml:"parts"`
+	N       int      `yaml:"n"`
 }
 
-// storeGroup is one cell and every name that uses it. A parts list is the
-// cell those part numbers use instead of the base row.
+// storeGroup is one cell and every name that uses it. A parts list names
+// DAMOS or A2L oracles whose cell replaces the base row. n is how many
+// oracles use that cell; fill-in ignores a row with n.
 type storeGroup struct {
 	Bits    int      `yaml:"bits"`
 	Signed  bool     `yaml:"signed,omitempty"`
@@ -102,12 +134,15 @@ type storeGroup struct {
 	Unsized bool     `yaml:"unsized,omitempty"`
 	XSigned bool     `yaml:"xsigned,omitempty"`
 	Parts   []string `yaml:"parts,omitempty"`
+	N       int      `yaml:"n,omitempty"`
 	Names   []string `yaml:"names"`
 }
 
 const storeHeader = `# Cell width, sign, and shape, from the DAMOS and A2L defs.
 # Names that share a cell are one row.
-# A row with parts is the cell those part numbers use instead.
+# A row with parts names a DAMOS or A2L oracle whose cell differs from the majority.
+# Part numbers stay out of this file except those oracle rows.
+# n is how many DAMOS and A2L oracles use that cell. Fill-in ignores a row with n.
 # rows and cols are left out for a scalar.
 # unsized is a width whose shape the defs disagree on.
 # ordinal axes are an index, not an image table.
@@ -283,12 +318,38 @@ func BuildStorage(dir string) ([]byte, error) {
 			rows = append(rows, storeRow{Name: n, Bits: c.Bits, Signed: c.Signed, Rows: c.Rows, Cols: c.Cols, Ordinal: c.Ordinal, XSigned: c.XSigned, Parts: over[c]})
 		}
 		all = append(all, rows...)
+		all = append(all, layoutRows(n, cells)...)
 	}
 	body, err := storeText(all)
 	if err != nil {
 		return nil, err
 	}
 	return append([]byte(storeHeader), body...), nil
+}
+
+// layoutRows is one row per distinct cell when the oracles use more than one.
+// n counts those oracles. ShapeOK reads these. Storage does not.
+func layoutRows(name string, cells map[string]Cell) []storeRow {
+	type key struct{ bits, rows, cols int }
+	n := map[key]int{}
+	signed := map[key]bool{}
+	for _, c := range cells {
+		k := key{c.Bits, c.Rows, c.Cols}
+		if n[k] == 0 {
+			signed[k] = c.Signed
+		} else if signed[k] != c.Signed {
+			signed[k] = false
+		}
+		n[k]++
+	}
+	if len(n) < 2 {
+		return nil
+	}
+	var rows []storeRow
+	for k, count := range n {
+		rows = append(rows, storeRow{Name: name, Bits: k.bits, Signed: signed[k], Rows: k.rows, Cols: k.cols, N: count})
+	}
+	return rows
 }
 
 // omitted is a base row the file does not store. An 8-bit unsigned scalar
@@ -395,7 +456,7 @@ func monotonic(v []int) bool {
 }
 
 type cellKey struct {
-	bits, rows, cols                  int
+	bits, rows, cols, n               int
 	signed, xsigned, ordinal, unsized bool
 	parts                             string
 }
@@ -406,7 +467,7 @@ func keyOf(r storeRow) cellKey {
 	if unsized || rows*cols <= 1 {
 		rows, cols = 0, 0
 	}
-	return cellKey{r.Bits, rows, cols, r.Signed, r.XSigned, r.Ordinal, unsized, strings.Join(r.Parts, ",")}
+	return cellKey{r.Bits, rows, cols, r.N, r.Signed, r.XSigned, r.Ordinal, unsized, strings.Join(r.Parts, ",")}
 }
 
 func storeText(rows []storeRow) ([]byte, error) {
@@ -418,7 +479,7 @@ func storeText(rows []storeRow) ([]byte, error) {
 	keys := slices.Collect(maps.Keys(grouped))
 	slices.SortFunc(keys, func(a, b cellKey) int {
 		return cmp.Or(
-			cmp.Compare(booln(a.parts != ""), booln(b.parts != "")),
+			cmp.Compare(rowRank(a), rowRank(b)),
 			cmp.Compare(a.bits, b.bits),
 			cmp.Compare(booln(a.signed), booln(b.signed)),
 			cmp.Compare(booln(a.xsigned), booln(b.xsigned)),
@@ -427,6 +488,7 @@ func storeText(rows []storeRow) ([]byte, error) {
 			cmp.Compare(a.cols, b.cols),
 			cmp.Compare(booln(a.ordinal), booln(b.ordinal)),
 			cmp.Compare(a.parts, b.parts),
+			cmp.Compare(a.n, b.n),
 		)
 	})
 	var out strings.Builder
@@ -440,6 +502,16 @@ func storeText(rows []storeRow) ([]byte, error) {
 		out.WriteString(s)
 	}
 	return []byte(out.String()), nil
+}
+
+func rowRank(k cellKey) int {
+	switch {
+	case k.n > 0:
+		return 2
+	case k.parts != "":
+		return 1
+	}
+	return 0
 }
 
 func booln(v bool) int {
@@ -493,6 +565,9 @@ func emitGroup(k cellKey, names []string) (string, error) {
 			return "", err
 		}
 		head += ", parts: [" + parts + "]"
+	}
+	if k.n > 0 {
+		head += fmt.Sprintf(", n: %d", k.n)
 	}
 	qs := make([]string, len(names))
 	for i, n := range names {

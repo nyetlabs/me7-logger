@@ -106,6 +106,7 @@ A finding is not applied.
   score does not hold the file. xdfkit does not read tiers. The download
   page prints Concerns, not this percent.
 - Concerns: tuner maps in the published definition with a locator, shape, axis, scale, or peer problem, plus every map named by a remaining xdfkit lint finding.
+- A shape concern is a published width or size that matches no DAMOS or A2L oracle layout of that name. A name with more than one layout lists each one in `config/storage.yaml` with `n`, the oracle count. A name with one layout uses the fill-in cell.
 - The download page prints `x/y`: maps with a problem other than shape or a same-span alias, then every concerned map.
 - A remaining same-span pair stays in the hover and does not raise `x`. A partial overlap does.
 - The hover lists those maps, grouped by issue, with shape last, then the lint lines grouped by rule.

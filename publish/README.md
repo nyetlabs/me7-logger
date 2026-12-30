@@ -31,7 +31,7 @@ date.
   (open D is `-`). Outside that set, and for `DAMOS`, stage is `-`.
 - Concerns: `x/y`. `x` is maps with a problem other than shape or a same-span
   alias. `y` is every tuner map with an unreadable body, a zero body when a
-  peer is not zero, a shape that disagrees with storage, a missing axis, no
+  peer is not zero, a shape that matches no DAMOS or A2L oracle layout, a missing axis, no
   scale, or a peer shape that cannot be compared, plus every map named by a
   remaining lint finding. A remaining same-span pair stays in the hover and
   does not raise `x`. A partial overlap does. `x` above 0 is marked. Hover lists those

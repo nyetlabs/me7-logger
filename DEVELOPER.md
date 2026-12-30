@@ -119,7 +119,11 @@ Maps / axes sizing:
   scalar has no storage row. A scalar whose width is the codeword rule has
   no row either; a different width is listed. `CDT` is 16-bit, so `CDTANKL`
   is listed. Shared cells are one row; a row with parts replaces it for those
-  part numbers (`go test ./config -update`). `unsized` = defs disagree on shape.
+  DAMOS or A2L oracles (`go test ./config -update`). `unsized` = defs disagree on shape.
+  Part numbers stay out of code and data, except in unit tests, and except when
+  the part number identifies a known-good DAMOS or A2L oracle.
+  A name whose oracles use more than one cell also has a row per cell with `n`,
+  the number of oracles that use it. Fill-in ignores `n`.
 - A locator row count fixes the shape. Otherwise the table takes the storage
   shape, or the locator's column count on a curve, and is a constant when a
   read count disagrees. Which axis is x comes only from the lookup call (`xat`,

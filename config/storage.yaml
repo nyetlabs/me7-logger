@@ -1,6 +1,8 @@
 # Cell width, sign, and shape, from the DAMOS and A2L defs.
 # Names that share a cell are one row.
-# A row with parts is the cell those part numbers use instead.
+# A row with parts names a DAMOS or A2L oracle whose cell differs from the majority.
+# Part numbers stay out of this file except those oracle rows.
+# n is how many DAMOS and A2L oracles use that cell. Fill-in ignores a row with n.
 # rows and cols are left out for a scalar.
 # unsized is a width whose shape the defs disagree on.
 # ordinal axes are an index, not an image table.
@@ -1740,3 +1742,475 @@
     KFDYES, KFDYRS, KFDYRSOF]}
 - {bits: 16, signed: true, rows: 16, cols: 8, parts: [06A906032LP, 4Z7907551R], names: [
     KFNWKHE, KFNWKRE, KFNWSE, KFNWWLE]}
+- {bits: 8, n: 1, names: [
+    CW_CAN_S_0___A, CW_CAN_S_1___A, DFKMSMN, DFKMSMX, DFKPVMN, DFKPVMX, DFRMN, DFRSPS, DKRAMX,
+    FKMSDKMN, FKMSDKMX, FKPVDKMN, FKPVDKMX, FRMAX, FRTEMX, IMTUMTA, KIMSALL, LADFIL, MSALLMN,
+    MSALLMX, MSLG, MSTEAAV, MSTEAAVI, NMAXDV, QUFRMN, QUFRMX, SGIDB1, SGIDB2, SGIDB3, SGIDB4,
+    SGIDB5, SGIDB6, SGIDB7, SGIDB8, SGIDB9, SGIDK1_DAT, TATEGMX, TDPSSOL, TVANWSTEND, TVLDMX,
+    TVPKH, TWBDCY, UBDE, USDBO, USDBU, USFHK, USMAX, USMIN, USPVR, USREF, USREM, VDMN, WNWSEAPP,
+    ZBRT, ZDFR, ZFTANS, ZKTDTK, ZUKNST]}
+- {bits: 8, n: 2, names: [
+    BLDPMX, BRATD, BRATU, FGDPSMPDVS, MSAPLMN, TALSUMN, TALSUSAE, TKHNAB, TNLEKPVL, TNWDSTEND,
+    TVFSAWE, TVLSUOF, USHKFT, USHKMR]}
+- {bits: 8, n: 3, names: [
+    ACSZNBM, HSLDSUA, LDUVRS, PUE, TDLLR, TDLLRMN, TDLLRMX, TDLLRNF, TNSTDN, TRSA, TRSECMX]}
+- {bits: 8, n: 4, names: [
+    AUFW100M, AUFW20MS, CWNWSA, CWNWSE, CWNWSG, TAGAT, TNGAT, TVLSUNP, TVRIHEE, TVZWMSA, TVZWMSE]}
+- {bits: 8, n: 5, names: [DDFDTEAB]}
+- {bits: 8, n: 6, names: [DYNLSUTO, TABGL, TABGS]}
+- {bits: 8, n: 7, names: [CWMDFAW, TVRESLL, UBRDMX, ZHLLA, ZHLLE]}
+- {bits: 8, n: 8, names: [CWARMD, FIMALU, LURFOST, TATMKRSA, THDMB, TMNUUKA, ZVTPRGSU]}
+- {bits: 8, n: 9, names: [
+    CWFUEDK, DFSERES, DLAMFAW, DMIZWMN, DMXRFL, DMXRLU, DPSLV, EVTMODMNDK, FHOE, NMIALU,
+    TASTBFA, TATMSTI, TDMLHFM, TDNSUB, TKSTBFA, TNSRT, TNSURLP, TRSE, TSWKR, TVFRG, UNWDHFM,
+    VARAU, ZDSU, ZMLRO]}
+- {bits: 8, n: 10, names: [TDMLST, ZKNS]}
+- {bits: 8, n: 11, names: [FRHB, FTEFHB, KVB, TDNSTA, TDTAL, TFRA, TUSKS, TUSMAX]}
+- {bits: 8, rows: 1, cols: 2, n: 1, names: [NNSTA]}
+- {bits: 8, rows: 1, cols: 2, n: 3, names: [SGIDB9]}
+- {bits: 8, rows: 1, cols: 3, n: 1, names: [FKAXAVKAT]}
+- {bits: 8, rows: 1, cols: 3, n: 2, names: [RLMDVERL]}
+- {bits: 8, rows: 1, cols: 3, n: 3, names: [SGIDB8]}
+- {bits: 8, rows: 1, cols: 3, n: 9, names: [NSTNM]}
+- {bits: 8, rows: 1, cols: 3, n: 11, names: [NNSTA]}
+- {bits: 8, rows: 1, cols: 4, n: 1, names: [
+    FATMRML, NSTOEL, TFWDKPSPV, TLRBAM, TLRTMS, TLRVAM, TVNWSTTM, WEESTM, WPHN, ZATMAML,
+    ZATMKML, ZATMRML, ZBALM, ZVALM]}
+- {bits: 8, rows: 1, cols: 4, n: 2, names: [FMSRHOL]}
+- {bits: 8, rows: 1, cols: 4, n: 5, names: [SGIDB3]}
+- {bits: 8, rows: 1, cols: 4, n: 7, names: [NZHDTL, NZHITL, WEESTN]}
+- {bits: 8, rows: 1, cols: 5, n: 1, names: [DYADMXN, TVSATM, TVUB, WEAN]}
+- {bits: 8, rows: 1, cols: 5, n: 3, names: [FKAXAVKAT]}
+- {bits: 8, rows: 1, cols: 5, n: 5, names: [LAMKAML, SGIDK1_DAT]}
+- {bits: 8, rows: 1, cols: 5, n: 11, names: [REDZEM]}
+- {bits: 8, rows: 1, cols: 6, n: 1, names: [PVDNKH, REDZEM, RLNOT, WEEM, WEESTN]}
+- {bits: 8, rows: 1, cols: 6, n: 2, names: [FRLKEVT, NSTNM, NZHDTL, NZHITL]}
+- {bits: 8, rows: 1, cols: 6, n: 5, names: [MKLLS]}
+- {bits: 8, rows: 1, cols: 6, n: 6, names: [
+    FLRAWG, FLRHG_0_A, FLRHG_1_A, FRARAWG, NARLLGA, TVKUPHS, TVKUPRS]}
+- {bits: 8, rows: 1, cols: 6, n: 7, names: [DMARMX, DMDLWS, LURST]}
+- {bits: 8, rows: 1, cols: 6, n: 8, names: [RLLAMMN, SRL06KOUB, TVSATM]}
+- {bits: 8, rows: 1, cols: 6, n: 10, names: [SNM06KOUB]}
+- {bits: 8, rows: 1, cols: 7, n: 1, names: [FUKNSTM, RLLAMMN]}
+- {bits: 8, rows: 1, cols: 7, n: 4, names: [FATMRML]}
+- {bits: 8, rows: 1, cols: 7, n: 5, names: [SGIDB6]}
+- {bits: 8, rows: 1, cols: 8, n: 1, names: [NSTOEL, THSHKTK]}
+- {bits: 8, rows: 1, cols: 8, n: 2, names: [
+    FLRAWG, FLRHG_0_A, FLRHG_1_A, FRARAWG, KLMIMIN, TSWKNBGA, TSWKNVGA, WDKSNLN, WEEM, WEESTM]}
+- {bits: 8, rows: 1, cols: 8, n: 3, names: [NARLLGA, SVDLDUVS, TVKUPHS, TVKUPRS]}
+- {bits: 8, rows: 1, cols: 8, n: 7, names: [SLFOO3N, ZZWEETM]}
+- {bits: 8, rows: 1, cols: 8, n: 8, names: [TKOBEMNN]}
+- {bits: 8, rows: 1, cols: 8, n: 9, names: [FLUTN, SLFOO2N]}
+- {bits: 8, rows: 1, cols: 8, n: 11, names: [WEAN]}
+- {bits: 8, rows: 1, cols: 9, n: 1, names: [TANSELI]}
+- {bits: 8, rows: 1, cols: 9, n: 11, names: [FUKNSTM, ZBALM, ZVALM]}
+- {bits: 8, rows: 1, cols: 10, n: 1, names: [
+    DWKRMSN, KEMLN, KRFKN, KRMXN, KRVFN, KRVFSN, UDKSNO, UDKSNU]}
+- {bits: 8, rows: 1, cols: 10, n: 5, names: [SGIDB4, SGIDB5]}
+- {bits: 8, rows: 1, cols: 10, n: 7, names: [PVDNKH]}
+- {bits: 8, rows: 1, cols: 11, n: 5, names: [SGIDB7]}
+- {bits: 8, rows: 1, cols: 12, n: 1, names: [TMOTELI]}
+- {bits: 8, rows: 1, cols: 12, n: 2, names: [MLSUS, WDKUGDN]}
+- {bits: 8, rows: 1, cols: 12, n: 5, names: [SGIDB1]}
+- {bits: 8, rows: 1, cols: 12, n: 7, names: [FNSSM_0_A, FNSSM_1_A]}
+- {bits: 8, rows: 1, cols: 12, n: 9, names: [FZANSSM1, FZANSSM2]}
+- {bits: 8, rows: 1, cols: 14, n: 1, names: [FNSSM_0_A, FNSSM_1_A, FZANSSM1, FZANSSM2]}
+- {bits: 8, rows: 1, cols: 14, n: 4, names: [
+    CL30LINE, CL31LINE, CL32LINE, CL33LINE, CL34LINE, CL35LINE, CL36LINE, CL37LINE, CL38LINE,
+    CL39LINE]}
+- {bits: 8, rows: 1, cols: 16, n: 1, names: [DZWTIN]}
+- {bits: 8, rows: 1, cols: 16, n: 3, names: [SDLDSUA]}
+- {bits: 8, rows: 1, cols: 16, n: 6, names: [SVDLDUVS]}
+- {bits: 8, rows: 1, cols: 16, n: 11, names: [
+    DWKRMSN, KEMLN, KRFKN, KRMXN, KRVFN, KRVFSN, RKRMX1N, RKRMX2N]}
+- {bits: 8, rows: 1, cols: 18, n: 2, names: [
+    CL30LINE, CL31LINE, CL32LINE, CL33LINE, CL34LINE, CL35LINE, CL36LINE, CL37LINE, CL38LINE,
+    CL39LINE]}
+- {bits: 8, rows: 1, cols: 20, n: 5, names: [SGIDB2]}
+- {bits: 8, rows: 1, cols: 20, n: 11, names: [TANSELI]}
+- {bits: 8, rows: 1, cols: 26, n: 2, names: [DFPSLBIT]}
+- {bits: 8, rows: 1, cols: 28, n: 1, names: [IMPFID]}
+- {bits: 8, rows: 1, cols: 30, n: 1, names: [IMPFID]}
+- {bits: 8, rows: 1, cols: 42, n: 1, names: [FID2RID]}
+- {bits: 8, rows: 1, cols: 44, n: 1, names: [FID2RID]}
+- {bits: 8, rows: 1, cols: 65, n: 7, names: [ETADZW]}
+- {bits: 8, rows: 1, cols: 120, n: 1, names: [ETADZW]}
+- {bits: 8, rows: 1, cols: 127, n: 1, names: [ETADZW]}
+- {bits: 8, rows: 1, cols: 130, n: 2, names: [ETADZW]}
+- {bits: 8, rows: 2, cols: 2, n: 7, names: [KFTNSTKO]}
+- {bits: 8, rows: 2, cols: 4, n: 2, names: [KFTNSTKO]}
+- {bits: 8, rows: 3, cols: 3, n: 5, names: [KFVAWLA]}
+- {bits: 8, rows: 3, cols: 4, n: 1, names: [KFDTUMTAV]}
+- {bits: 8, rows: 3, cols: 4, n: 6, names: [KFTVFRR]}
+- {bits: 8, rows: 3, cols: 5, n: 1, names: [KFRINF, KFWWLNW]}
+- {bits: 8, rows: 3, cols: 5, n: 5, names: [KFRINH]}
+- {bits: 8, rows: 3, cols: 6, n: 2, names: [KFHSTT, KFNSA]}
+- {bits: 8, rows: 3, cols: 6, n: 4, names: [KFHSTT_0_A, KFHSTT_1_A, KFNSA_0_A, KFNSA_1_A]}
+- {bits: 8, rows: 3, cols: 6, n: 6, names: [KFTVTEV]}
+- {bits: 8, rows: 3, cols: 8, n: 2, names: [KFCFO3]}
+- {bits: 8, rows: 3, cols: 8, n: 4, names: [KFCFO, KFCFO2]}
+- {bits: 8, rows: 3, cols: 16, n: 6, names: [KFKEF1, KFKEF2, KFKEF3, KFKEF4]}
+- {bits: 8, rows: 3, cols: 16, n: 7, names: [KFKEF5, KFKEF6, KFKEF7, KFKEF8]}
+- {bits: 8, rows: 4, cols: 2, n: 1, names: [KFTNSTKO]}
+- {bits: 8, rows: 4, cols: 3, n: 1, names: [KFVAWLA]}
+- {bits: 8, rows: 4, cols: 3, n: 5, names: [KFTVFRR]}
+- {bits: 8, rows: 4, cols: 4, n: 1, names: [KFOELKBI]}
+- {bits: 8, rows: 4, cols: 4, n: 6, names: [REDABM]}
+- {bits: 8, rows: 4, cols: 4, n: 9, names: [KFNSTAMX]}
+- {bits: 8, rows: 4, cols: 5, n: 2, names: [KFBBLSU]}
+- {bits: 8, rows: 4, cols: 5, n: 6, names: [KFFTEAX, KFTADMS]}
+- {bits: 8, rows: 4, cols: 6, n: 2, names: [KFWLHO]}
+- {bits: 8, rows: 4, cols: 6, n: 5, names: [KFDETATE]}
+- {bits: 8, rows: 4, cols: 6, n: 6, names: [KFMRES, KFMRESK]}
+- {bits: 8, rows: 4, cols: 6, n: 7, names: [KFMRESKH, KFMRESNL]}
+- {bits: 8, rows: 4, cols: 8, n: 4, names: [KFLDRXO]}
+- {bits: 8, rows: 4, cols: 8, n: 5, names: [KFTVLDRE]}
+- {bits: 8, rows: 4, cols: 8, n: 6, names: [KFNFSKHM, KFNLLKHM]}
+- {bits: 8, rows: 4, cols: 8, n: 7, names: [KFTVSAKAT]}
+- {bits: 8, rows: 4, cols: 10, n: 6, names: [PVLDNEZ, PVLDNEZKH, PVLDNEZV]}
+- {bits: 8, rows: 4, cols: 12, n: 1, names: [KFWDKSST]}
+- {bits: 8, rows: 4, cols: 12, n: 2, names: [LAMFA]}
+- {bits: 8, rows: 4, cols: 12, n: 3, names: [KFWLHO]}
+- {bits: 8, rows: 4, cols: 12, n: 4, names: [KFRLMN, KFRLMNSA]}
+- {bits: 8, rows: 4, cols: 16, n: 6, names: [KFMAKR]}
+- {bits: 8, rows: 5, cols: 3, n: 2, names: [KFWWLNW]}
+- {bits: 8, rows: 5, cols: 3, n: 5, names: [KFRINH]}
+- {bits: 8, rows: 5, cols: 4, n: 4, names: [KFBBLSU]}
+- {bits: 8, rows: 5, cols: 4, n: 5, names: [KFFTEAX, KFTADMS]}
+- {bits: 8, rows: 5, cols: 5, n: 1, names: [KFKABMT_0_A, KFKABMT_1_A]}
+- {bits: 8, rows: 5, cols: 5, n: 2, names: [REDABM]}
+- {bits: 8, rows: 5, cols: 6, n: 1, names: [KFATMABKA, KFATMABKK, KFMDGEN]}
+- {bits: 8, rows: 5, cols: 6, n: 3, names: [
+    KFATMABKA_0_A, KFATMABKA_1_A, KFATMABKK_0_A, KFATMABKK_1_A]}
+- {bits: 8, rows: 5, cols: 6, n: 6, names: [KFQTE]}
+- {bits: 8, rows: 5, cols: 7, n: 3, names: [KFLSUED_0_A, KFLSUED_1_A]}
+- {bits: 8, rows: 5, cols: 8, n: 1, names: [KFNWEGM_0_A, KFNWEGM_1_A]}
+- {bits: 8, rows: 5, cols: 8, n: 4, names: [KFNWEGM, KFTVSA]}
+- {bits: 8, rows: 5, cols: 8, n: 6, names: [KFFFANZ]}
+- {bits: 8, rows: 5, cols: 9, n: 5, names: [KFTEVP]}
+- {bits: 8, rows: 5, cols: 9, n: 7, names: [KFVALDIF]}
+- {bits: 8, rows: 6, cols: 3, n: 2, names: [
+    KFHSTT, KFHSTT_0_A, KFHSTT_1_A, KFNSA, KFNSA_0_A, KFNSA_1_A]}
+- {bits: 8, rows: 6, cols: 3, n: 5, names: [KFTVTEV]}
+- {bits: 8, rows: 6, cols: 4, n: 1, names: [KFDTUMTAV, KFWEE, KFWLHO]}
+- {bits: 8, rows: 6, cols: 4, n: 4, names: [KFDETATE, KFMRESKH, KFMRESNL]}
+- {bits: 8, rows: 6, cols: 4, n: 5, names: [KFMRES, KFMRESK]}
+- {bits: 8, rows: 6, cols: 5, n: 1, names: [KFATMABKA, KFATMABKK]}
+- {bits: 8, rows: 6, cols: 5, n: 2, names: [
+    KFATMABKA_0_A, KFATMABKA_1_A, KFATMABKK_0_A, KFATMABKK_1_A]}
+- {bits: 8, rows: 6, cols: 5, n: 5, names: [KFQTE]}
+- {bits: 8, rows: 6, cols: 5, n: 6, names: [KFMDGEN]}
+- {bits: 8, rows: 6, cols: 6, n: 1, names: [KFMLDMX, KFUSHK_0_A, KFUSHK_1_A]}
+- {bits: 8, rows: 6, cols: 6, n: 2, names: [KFUSHK, KFWHSTT, REDABM]}
+- {bits: 8, rows: 6, cols: 6, n: 4, names: [KFFWLW]}
+- {bits: 8, rows: 6, cols: 6, n: 5, names: [KFWHSTT_0_A, KFWHSTT_1_A]}
+- {bits: 8, rows: 6, cols: 8, n: 1, names: [KFNSWRL_0_A, KFNSWRL_1_A, KFWHSTT, KFWWLML]}
+- {bits: 8, rows: 6, cols: 8, n: 2, names: [KFDFBTMN, KFDFBTMP, KFFRTMKI, KFFWLRL, KFSWKFZK]}
+- {bits: 8, rows: 6, cols: 8, n: 4, names: [KFMDWMX]}
+- {bits: 8, rows: 6, cols: 8, n: 5, names: [KFNSWRL]}
+- {bits: 8, rows: 6, cols: 10, n: 6, names: [KFTATX]}
+- {bits: 8, rows: 6, cols: 12, n: 3, names: [KFWKSTT_0_A, KFWKSTT_1_A]}
+- {bits: 8, rows: 6, cols: 12, n: 6, names: [FZWWLRLN]}
+- {bits: 8, rows: 6, cols: 15, n: 4, names: [LAMFA]}
+- {bits: 8, rows: 7, cols: 5, n: 2, names: [KFLSUED_0_A, KFLSUED_1_A]}
+- {bits: 8, rows: 7, cols: 9, n: 1, names: [KFBAKL_0_A, KFBAKL_1_A, KFVAKL_0_A, KFVAKL_1_A]}
+- {bits: 8, rows: 7, cols: 9, n: 6, names: [KFABAK, KFAVAK, KFBAKL, KFVAKL]}
+- {bits: 8, rows: 7, cols: 16, n: 5, names: [KFSZDUB]}
+- {bits: 8, rows: 8, cols: 3, n: 5, names: [KFCFO]}
+- {bits: 8, rows: 8, cols: 3, n: 7, names: [KFCFO2, KFCFO3]}
+- {bits: 8, rows: 8, cols: 4, n: 3, names: [KFTVSAKAT]}
+- {bits: 8, rows: 8, cols: 4, n: 4, names: [KFNFSKHM, KFNLLKHM, KFTVLDRE]}
+- {bits: 8, rows: 8, cols: 4, n: 5, names: [KFLDRXO]}
+- {bits: 8, rows: 8, cols: 5, n: 1, names: [KFNWEGM_0_A, KFNWEGM_1_A]}
+- {bits: 8, rows: 8, cols: 5, n: 5, names: [KFFFANZ, KFNWEGM]}
+- {bits: 8, rows: 8, cols: 5, n: 7, names: [KFTVSA]}
+- {bits: 8, rows: 8, cols: 6, n: 1, names: [
+    KFNSWRL_0_A, KFNSWRL_1_A, KFTSDYN, KFWHSTT_0_A, KFWHSTT_1_A]}
+- {bits: 8, rows: 8, cols: 6, n: 2, names: [KFFWLRL, KFWHSTT]}
+- {bits: 8, rows: 8, cols: 6, n: 3, names: [KFWWLML]}
+- {bits: 8, rows: 8, cols: 6, n: 4, names: [KFFRTMKI, KFNSWRL]}
+- {bits: 8, rows: 8, cols: 6, n: 5, names: [KFDFBTMN, KFDFBTMP]}
+- {bits: 8, rows: 8, cols: 6, n: 7, names: [KFMDWMX]}
+- {bits: 8, rows: 8, cols: 8, n: 1, names: [KFVPDKLD, KFVPLGU, REDABM]}
+- {bits: 8, rows: 8, cols: 8, n: 5, names: [KFKABMT_0_A, KFKABMT_1_A]}
+- {bits: 8, rows: 8, cols: 8, n: 7, names: [KFLUAR, KFWPLGTA]}
+- {bits: 8, rows: 8, cols: 8, n: 9, names: [KFLUAR1, KFLUAR2, KFOELKBI]}
+- {bits: 8, rows: 8, cols: 8, n: 11, names: [KFWEE]}
+- {bits: 8, rows: 8, cols: 10, n: 4, names: [KFFWTBR]}
+- {bits: 8, rows: 8, cols: 12, n: 3, names: [KFTVLBTS]}
+- {bits: 8, rows: 8, cols: 16, n: 6, names: [MZFREG_DAT_UC]}
+- {bits: 8, rows: 9, cols: 5, n: 1, names: [KFVALDIF]}
+- {bits: 8, rows: 9, cols: 5, n: 6, names: [KFTEVP]}
+- {bits: 8, rows: 9, cols: 7, n: 2, names: [KFBAKL_0_A, KFBAKL_1_A, KFVAKL_0_A, KFVAKL_1_A]}
+- {bits: 8, rows: 9, cols: 7, n: 3, names: [KFBAKL, KFVAKL]}
+- {bits: 8, rows: 9, cols: 7, n: 5, names: [KFABAK, KFAVAK]}
+- {bits: 8, rows: 9, cols: 10, n: 5, names: [KFTSRL]}
+- {bits: 8, rows: 10, cols: 4, n: 2, names: [PVLDNEZ, PVLDNEZV]}
+- {bits: 8, rows: 10, cols: 4, n: 3, names: [PVLDNEZKH]}
+- {bits: 8, rows: 10, cols: 5, n: 1, names: [KFKEF1, KFKEF2, KFKEF3, KFKEF4]}
+- {bits: 8, rows: 10, cols: 6, n: 5, names: [KFTATX]}
+- {bits: 8, rows: 10, cols: 8, n: 5, names: [KFFWTBR]}
+- {bits: 8, rows: 10, cols: 9, n: 6, names: [KFTSRL]}
+- {bits: 8, rows: 10, cols: 10, n: 1, names: [KFUSHK]}
+- {bits: 8, rows: 10, cols: 10, n: 5, names: [KFUSHK_0_A, KFUSHK_1_A]}
+- {bits: 8, rows: 10, cols: 12, n: 4, names: [KFVPDKLD]}
+- {bits: 8, rows: 12, cols: 4, n: 1, names: [KFWDKSST]}
+- {bits: 8, rows: 12, cols: 4, n: 3, names: [KFWLHO]}
+- {bits: 8, rows: 12, cols: 4, n: 4, names: [KFRLMN, KFRLMNSA]}
+- {bits: 8, rows: 12, cols: 6, n: 1, names: [KFRLMN, KFRLMNSA, KFWKSTT]}
+- {bits: 8, rows: 12, cols: 6, n: 2, names: [KFWKSTT_0_A, KFWKSTT_1_A]}
+- {bits: 8, rows: 12, cols: 6, n: 5, names: [FZWWLRLN]}
+- {bits: 8, rows: 12, cols: 8, n: 1, names: [KFTVLBTS]}
+- {bits: 8, rows: 12, cols: 10, n: 4, names: [KFVPDKLD]}
+- {bits: 8, rows: 12, cols: 12, n: 1, names: [KFWKSTT]}
+- {bits: 8, rows: 12, cols: 12, n: 2, names: [KFKATI, KFWKSTT_0_A, KFWKSTT_1_A]}
+- {bits: 8, rows: 12, cols: 12, n: 6, names: [KFFWLW]}
+- {bits: 8, rows: 12, cols: 16, n: 3, names: [KFFDLBTS, KFLBTS]}
+- {bits: 8, rows: 12, cols: 16, n: 4, names: [KFLF, KFSWKFZK]}
+- {bits: 8, rows: 14, cols: 12, n: 2, names: [KFWKSTT]}
+- {bits: 8, rows: 15, cols: 6, n: 4, names: [LAMFA]}
+- {bits: 8, rows: 16, cols: 3, n: 4, names: [KFKEF5, KFKEF6, KFKEF7, KFKEF8]}
+- {bits: 8, rows: 16, cols: 3, n: 5, names: [KFKEF1, KFKEF2, KFKEF3, KFKEF4]}
+- {bits: 8, rows: 16, cols: 4, n: 5, names: [KFMAKR]}
+- {bits: 8, rows: 16, cols: 7, n: 7, names: [KFSZDUB]}
+- {bits: 8, rows: 16, cols: 8, n: 1, names: [KFWPLGTA]}
+- {bits: 8, rows: 16, cols: 8, n: 3, names: [MZFREG_DAT_UC]}
+- {bits: 8, rows: 16, cols: 11, n: 1, names: [KFZWMN]}
+- {bits: 8, rows: 16, cols: 12, n: 5, names: [KFSWKFZK]}
+- {bits: 8, rows: 16, cols: 12, n: 6, names: [KFFDLBTS, KFLBTS]}
+- {bits: 8, rows: 16, cols: 12, n: 7, names: [KFLF]}
+- {bits: 8, rows: 16, cols: 16, n: 1, names: [KFDYMNT, KFLF]}
+- {bits: 8, signed: true, n: 2, names: [BFGRO, BFGRU]}
+- {bits: 8, signed: true, n: 11, names: [FTEADAB, FTEADMX, FTEHB]}
+- {bits: 8, signed: true, rows: 1, cols: 8, n: 7, names: [DFSEFO3N, LURMIN1, LURMIN2]}
+- {bits: 8, signed: true, rows: 1, cols: 8, n: 9, names: [DFSEFO2N, LURKTM, LURMIN3]}
+- {bits: 8, signed: true, rows: 1, cols: 8, n: 11, names: [WPHN]}
+- {bits: 8, signed: true, rows: 2, cols: 2, n: 3, names: [KFZWMNKH]}
+- {bits: 8, signed: true, rows: 4, cols: 5, n: 2, names: [KFDTHML]}
+- {bits: 8, signed: true, rows: 4, cols: 5, n: 6, names: [KFDTMRS, KFDTMTE, KFDTMTR]}
+- {bits: 8, signed: true, rows: 4, cols: 5, n: 7, names: [KFDTMTU]}
+- {bits: 8, signed: true, rows: 4, cols: 8, n: 6, names: [KFDLBTS]}
+- {bits: 8, signed: true, rows: 5, cols: 4, n: 1, names: [KFDTHML]}
+- {bits: 8, signed: true, rows: 5, cols: 4, n: 4, names: [KFDTMRS, KFDTMTE, KFDTMTR, KFDTMTU]}
+- {bits: 8, signed: true, rows: 5, cols: 5, n: 1, names: [KFNWKHLLE, KFNWLLE, KFNWWLLE]}
+- {bits: 8, signed: true, rows: 5, cols: 8, n: 7, names: [KFDZWKG]}
+- {bits: 8, signed: true, rows: 6, cols: 8, n: 3, names: [KFMDST]}
+- {bits: 8, signed: true, rows: 6, cols: 8, n: 4, names: [KFLAFWL]}
+- {bits: 8, signed: true, rows: 6, cols: 8, n: 6, names: [KFWEETM]}
+- {bits: 8, signed: true, rows: 6, cols: 12, n: 1, names: [KFZWMNKH]}
+- {bits: 8, signed: true, rows: 6, cols: 12, n: 6, names: [KFZWWLRL]}
+- {bits: 8, signed: true, rows: 8, cols: 4, n: 4, names: [KFDLBTS]}
+- {bits: 8, signed: true, rows: 8, cols: 5, n: 4, names: [KFDZWKG]}
+- {bits: 8, signed: true, rows: 8, cols: 6, n: 3, names: [KFMDST, KFWEETM]}
+- {bits: 8, signed: true, rows: 8, cols: 6, n: 4, names: [KFLAFWL]}
+- {bits: 8, signed: true, rows: 8, cols: 8, n: 7, names: [KFLURB, KFLURM]}
+- {bits: 8, signed: true, rows: 8, cols: 8, n: 9, names: [KFLURB1, KFLURB2, KFLURM1]}
+- {bits: 8, signed: true, rows: 11, cols: 16, n: 6, names: [KFZWOP, KFZWOP2]}
+- {bits: 8, signed: true, rows: 12, cols: 6, n: 4, names: [KFZWMNKH]}
+- {bits: 8, signed: true, rows: 12, cols: 6, n: 5, names: [KFZWWLRL]}
+- {bits: 8, signed: true, rows: 12, cols: 8, n: 1, names: [KFNWKHE, KFNWSE, KFNWWLE]}
+- {bits: 8, signed: true, rows: 12, cols: 16, n: 3, names: [KFZWMNKH]}
+- {bits: 8, signed: true, rows: 12, cols: 16, n: 5, names: [KFZWMN]}
+- {bits: 8, signed: true, rows: 12, cols: 16, n: 6, names: [KFDZK, KFZW, KFZW2, KFZWMNST, KFZWMS]}
+- {bits: 8, signed: true, rows: 16, cols: 11, n: 5, names: [KFZWOP, KFZWOP2]}
+- {bits: 8, signed: true, rows: 16, cols: 12, n: 5, names: [
+    KFDZK, KFZW, KFZW2, KFZWMN, KFZWMNST, KFZWMS]}
+- {bits: 16, n: 1, names: [
+    CWARMD, FHOE, FRHB, FTEADAB, FTEADMX, FTEFHB, FTEHB, KVB, TASTBFA, TDNSTA, TDTAL, TFRA,
+    TKSTBFA, TNSTDN, TRSA, TRSE, TSWKR, TUSKS, TUSMAX, ZKNS, ZMLRO, ZVTPRGSU]}
+- {bits: 16, n: 2, names: [
+    ACSZNBM, CWFUEDK, CWMDFAW, DDFDTEAB, DFSERES, DLAMFAW, DMIZWMN, DPSLV, DYNLSUTO, FGDPSMPDVS,
+    FIMALU, LURFOST, MSTEAAV, MSTEAAVI, NMIALU, TABGL, TABGS, TAGAT, TATMKRSA, TATMSTI, TDMLHFM,
+    TDMLST, TNGAT, TNSRT, TNSURLP, TVANWSTEND, TVFRG, TVLSUNP, TVRIHEE, UBRDMX, UNWDHFM, VARAU,
+    ZDSU, ZHLLA, ZHLLE, ZKTDTK]}
+- {bits: 16, n: 3, names: [
+    FRTEMX, QUFRMN, QUFRMX, TDNSUB, THDMB, TMNUUKA, USDBO, USDBU, USFHK, USPVR, USREF, USREM,
+    ZDFR]}
+- {bits: 16, n: 4, names: [MSAPLMN, TALSUMN, TALSUSAE, TVLSUOF, TVRESLL, USHKFT, USHKMR]}
+- {bits: 16, n: 5, names: [TNWDSTEND]}
+- {bits: 16, n: 6, names: [CWNWSA, CWNWSE, CWNWSG, HSLDSUA, LDUVRS]}
+- {bits: 16, n: 7, names: [
+    AUFW100M, AUFW20MS, CW_CAN_S_0___A, CW_CAN_S_1___A, MSALLMN, MSALLMX, TVZWMSA, TVZWMSE]}
+- {bits: 16, n: 8, names: [IMTUMTA, LADFIL, TDPSSOL, ZUKNST]}
+- {bits: 16, n: 9, names: [
+    BRATD, BRATU, KIMSALL, PUE, TDLLR, TDLLRMN, TDLLRMX, TDLLRNF, TKHNAB, TNLEKPVL, TVFSAWE,
+    TVPKH]}
+- {bits: 16, n: 10, names: [
+    DFKMSMN, DFKMSMX, DFKPVMN, DFKPVMX, FKMSDKMN, FKMSDKMX, FKPVDKMN, FKPVDKMX, MSLG, NMAXDV,
+    TATEGMX, ZBRT]}
+- {bits: 16, n: 11, names: [DKRAMX, FRMAX, TWBDCY, UBDE, USMAX, USMIN, VDMN, ZFTANS]}
+- {bits: 16, rows: 1, cols: 3, n: 7, names: [RLMDVERL]}
+- {bits: 16, rows: 1, cols: 4, n: 2, names: [FLUTN, NMAXTO, TFWDKPSPV, VARTAB, ZLASOHML]}
+- {bits: 16, rows: 1, cols: 4, n: 9, names: [FMSRHOL, TAPVLTM, TVNWSTTM]}
+- {bits: 16, rows: 1, cols: 5, n: 4, names: [LAMKAML]}
+- {bits: 16, rows: 1, cols: 5, n: 10, names: [DYADMXN]}
+- {bits: 16, rows: 1, cols: 5, n: 11, names: [TLRTMS, TVUB]}
+- {bits: 16, rows: 1, cols: 6, n: 1, names: [DMARMX, FRLKEVT, MKLLS, NMAXTO, SNM06KOUB, SRL06KOUB]}
+- {bits: 16, rows: 1, cols: 6, n: 2, names: [LURST, TVSATM]}
+- {bits: 16, rows: 1, cols: 6, n: 4, names: [DMDLWS]}
+- {bits: 16, rows: 1, cols: 6, n: 6, names: [
+    KIFZGAWG, KIFZGHG_0_A, KIFZGHG_1_A, NDFILOG, NVG, NVMNG, NVMXG]}
+- {bits: 16, rows: 1, cols: 6, n: 10, names: [RLNOT]}
+- {bits: 16, rows: 1, cols: 7, n: 4, names: [ZATMAML, ZATMKML, ZATMRML]}
+- {bits: 16, rows: 1, cols: 8, n: 1, names: [KLMIMIN]}
+- {bits: 16, rows: 1, cols: 8, n: 2, names: [
+    DFSEFO2N, DFSEFO3N, KIFZGAWG, KIFZGHG_0_A, KIFZGHG_1_A, NVG, TSWKNBGA, TSWKNVGA]}
+- {bits: 16, rows: 1, cols: 8, n: 3, names: [NDFILOG, NVMNG, NVMXG, THSHKTK, TKOBEMNN]}
+- {bits: 16, rows: 1, cols: 8, n: 4, names: [ZZWEETM]}
+- {bits: 16, rows: 1, cols: 8, n: 7, names: [WDKSNLN]}
+- {bits: 16, rows: 1, cols: 8, n: 8, names: [TLRBAM, TLRVAM]}
+- {bits: 16, rows: 1, cols: 8, n: 9, names: [ZLASOHML]}
+- {bits: 16, rows: 1, cols: 12, n: 2, names: [MLSUS, TAPVLTM]}
+- {bits: 16, rows: 1, cols: 12, n: 9, names: [WDKUGDN]}
+- {bits: 16, rows: 1, cols: 16, n: 1, names: [SDLDSUA]}
+- {bits: 16, rows: 1, cols: 16, n: 4, names: [DFPSLBIT]}
+- {bits: 16, rows: 1, cols: 16, n: 10, names: [DZWTIN]}
+- {bits: 16, rows: 1, cols: 16, n: 11, names: [UDKSNO, UDKSNU]}
+- {bits: 16, rows: 1, cols: 18, n: 7, names: [TABGTA]}
+- {bits: 16, rows: 1, cols: 20, n: 1, names: [RKRMX1N, RKRMX2N]}
+- {bits: 16, rows: 1, cols: 20, n: 11, names: [TMOTELI]}
+- {bits: 16, rows: 1, cols: 24, n: 2, names: [TABGTA]}
+- {bits: 16, rows: 1, cols: 26, n: 1, names: [WFRL]}
+- {bits: 16, rows: 1, cols: 31, n: 10, names: [WFRL]}
+- {bits: 16, rows: 1, cols: 43, n: 1, names: [KLLS2P41]}
+- {bits: 16, rows: 1, cols: 47, n: 1, names: [KLLS2P41]}
+- {bits: 16, rows: 1, cols: 120, n: 1, names: [VARTAB]}
+- {bits: 16, rows: 1, cols: 256, n: 1, names: [MLHFM]}
+- {bits: 16, rows: 1, cols: 258, n: 1, names: [VARTAB]}
+- {bits: 16, rows: 1, cols: 324, n: 2, names: [VARTAB]}
+- {bits: 16, rows: 1, cols: 501, n: 9, names: [KLAF]}
+- {bits: 16, rows: 1, cols: 512, n: 9, names: [MLHFM]}
+- {bits: 16, rows: 1, cols: 513, n: 2, names: [KLAF]}
+- {bits: 16, rows: 2, cols: 2, n: 2, names: [KFDYMNT, KFDZWOAGR]}
+- {bits: 16, rows: 2, cols: 24, n: 1, names: [KFPRGE, KFURLE]}
+- {bits: 16, rows: 3, cols: 4, n: 1, names: [KFKOMABNPU]}
+- {bits: 16, rows: 3, cols: 5, n: 1, names: [KFRINF, KFRINH, KFWNSNW]}
+- {bits: 16, rows: 3, cols: 5, n: 5, names: [KFETATE]}
+- {bits: 16, rows: 3, cols: 6, n: 2, names: [KFMDELMX]}
+- {bits: 16, rows: 3, cols: 6, n: 3, names: [KFDPVL]}
+- {bits: 16, rows: 3, cols: 8, n: 4, names: [KFTSDYN]}
+- {bits: 16, rows: 3, cols: 10, n: 4, names: [KFWDKSMX]}
+- {bits: 16, rows: 4, cols: 3, n: 2, names: [KFKOMABNPU]}
+- {bits: 16, rows: 4, cols: 4, n: 2, names: [KFNSTAMX]}
+- {bits: 16, rows: 4, cols: 5, n: 2, names: [KFTDDNWMNE, KFTDDNWMXE]}
+- {bits: 16, rows: 4, cols: 5, n: 7, names: [KFFRMIN]}
+- {bits: 16, rows: 4, cols: 6, n: 4, names: [KFLDFK]}
+- {bits: 16, rows: 4, cols: 7, n: 3, names: [KFMDBGRG]}
+- {bits: 16, rows: 4, cols: 16, n: 4, names: [KFLDRQ0, KFLDRQ1, KFLDRQ2]}
+- {bits: 16, rows: 5, cols: 3, n: 2, names: [KFWNSNW]}
+- {bits: 16, rows: 5, cols: 3, n: 6, names: [KFETATE]}
+- {bits: 16, rows: 5, cols: 4, n: 1, names: [KFFRMIN]}
+- {bits: 16, rows: 5, cols: 4, n: 2, names: [KFTDDNWMNE, KFTDDNWMXE]}
+- {bits: 16, rows: 5, cols: 5, n: 2, names: [KFFRMIN]}
+- {bits: 16, rows: 5, cols: 6, n: 4, names: [KFDWNWDMXE]}
+- {bits: 16, rows: 5, cols: 7, n: 1, names: [KFWMABG, KFWMKAT]}
+- {bits: 16, rows: 5, cols: 7, n: 3, names: [KFWMABG_0_A, KFWMABG_1_A, KFWMKAT_0_A, KFWMKAT_1_A]}
+- {bits: 16, rows: 6, cols: 3, n: 1, names: [KFMDELMX]}
+- {bits: 16, rows: 6, cols: 3, n: 4, names: [KFDPVL]}
+- {bits: 16, rows: 6, cols: 4, n: 5, names: [KFLDFK]}
+- {bits: 16, rows: 6, cols: 5, n: 2, names: [KFDWNWDMXE]}
+- {bits: 16, rows: 6, cols: 8, n: 1, names: [KFDMDPO_0_A, KFDMDPO_1_A, KFVOFFS]}
+- {bits: 16, rows: 6, cols: 8, n: 2, names: [KFBRAWA, KFDMDARO, KFDMDPO, KFMILSD, KFZDASH2]}
+- {bits: 16, rows: 6, cols: 8, n: 3, names: [
+    KFDLSD_0_A, KFDLSD_1_A, KFDLSD_2_A, KFDLSD_3_A, KFDMDAROS, KFDMDARO_0_A, KFDMDARO_1_A,
+    KFDMDARO_2_A, KFDMDARO_3_A, KFDMLSDO_2_A, KFDMLSDO_3_A, KFVOFFS_0_A, KFVOFFS_1_A,
+    KFZDASH2_2_A, KFZDASH2_3_A, KFZDASH_2_A, KFZDASH_3_A, KFZLSD_2_A, KFZLSD_3_A]}
+- {bits: 16, rows: 6, cols: 8, n: 4, names: [
+    KFBRAWA_0_A, KFBRAWA_1_A, KFDMDADP, KFDMLSDO_0_A, KFDMLSDO_1_A, KFZDASH2_0_A, KFZDASH2_1_A,
+    KFZDASH_0_A, KFZDASH_1_A, KFZLSD_0_A, KFZLSD_1_A]}
+- {bits: 16, rows: 6, cols: 8, n: 7, names: [KFDMLSDS]}
+- {bits: 16, rows: 6, cols: 10, n: 4, names: [KFPRG, KFURL]}
+- {bits: 16, rows: 6, cols: 12, n: 3, names: [KFLANSKH]}
+- {bits: 16, rows: 6, cols: 16, n: 2, names: [KFSDLDSUA]}
+- {bits: 16, rows: 6, cols: 16, n: 4, names: [KFMSNWDK, KFWDKMSN]}
+- {bits: 16, rows: 7, cols: 4, n: 7, names: [KFMDBGRG]}
+- {bits: 16, rows: 7, cols: 5, n: 2, names: [KFWMABG_0_A, KFWMABG_1_A, KFWMKAT_0_A, KFWMKAT_1_A]}
+- {bits: 16, rows: 7, cols: 5, n: 3, names: [KFWMABG, KFWMKAT]}
+- {bits: 16, rows: 7, cols: 8, n: 1, names: [KFLRSZ]}
+- {bits: 16, rows: 7, cols: 8, n: 2, names: [KFLRSG2, KFLRSP1, KFLRSP2, KFLRSP3, KFLRST]}
+- {bits: 16, rows: 8, cols: 3, n: 6, names: [KFTSDYN]}
+- {bits: 16, rows: 8, cols: 4, n: 2, names: [KFLDRQ2]}
+- {bits: 16, rows: 8, cols: 6, n: 1, names: [
+    KFBRAWA, KFDMDARO, KFDMDPO_0_A, KFDMDPO_1_A, KFZDASH2]}
+- {bits: 16, rows: 8, cols: 6, n: 2, names: [KFBRAWA_0_A, KFBRAWA_1_A, KFVOFFS]}
+- {bits: 16, rows: 8, cols: 6, n: 3, names: [
+    KFDLSD_2_A, KFDLSD_3_A, KFDMDARO_0_A, KFDMDARO_1_A, KFDMDARO_2_A, KFDMDARO_3_A,
+    KFDMLSDO_2_A, KFDMLSDO_3_A, KFDMLSDS, KFZDASH2_0_A, KFZDASH2_1_A, KFZDASH2_2_A,
+    KFZDASH2_3_A, KFZDASH_2_A, KFZDASH_3_A, KFZLSD_2_A, KFZLSD_3_A]}
+- {bits: 16, rows: 8, cols: 6, n: 4, names: [
+    KFDLSD_0_A, KFDLSD_1_A, KFDMDADP, KFDMDAROS, KFVOFFS_0_A, KFVOFFS_1_A, KFZDASH_0_A,
+    KFZDASH_1_A, KFZLSD_0_A, KFZLSD_1_A]}
+- {bits: 16, rows: 8, cols: 6, n: 5, names: [KFDMLSDO_0_A, KFDMLSDO_1_A]}
+- {bits: 16, rows: 8, cols: 6, n: 6, names: [KFDMDPO, KFMILSD]}
+- {bits: 16, rows: 8, cols: 7, n: 5, names: [KFLRSZ]}
+- {bits: 16, rows: 8, cols: 7, n: 6, names: [KFLRSG2, KFLRSP1, KFLRSP2, KFLRSP3, KFLRST]}
+- {bits: 16, rows: 8, cols: 8, n: 1, names: [KFTARX, KFTARXZK]}
+- {bits: 16, rows: 8, cols: 8, n: 7, names: [KFMLDMX]}
+- {bits: 16, rows: 8, cols: 12, n: 1, names: [KFTARX, KFTARXZK]}
+- {bits: 16, rows: 8, cols: 12, n: 2, names: [KFWDKSMX]}
+- {bits: 16, rows: 8, cols: 16, n: 4, names: [KFLDIMX]}
+- {bits: 16, rows: 8, cols: 16, n: 5, names: [KFDYMNT]}
+- {bits: 16, rows: 10, cols: 3, n: 5, names: [KFWDKSMX]}
+- {bits: 16, rows: 10, cols: 6, n: 4, names: [KFPRG, KFURL]}
+- {bits: 16, rows: 10, cols: 10, n: 2, names: [KFWMABG, KFWMKAT]}
+- {bits: 16, rows: 10, cols: 12, n: 3, names: [KFTARX, KFTARXZK]}
+- {bits: 16, rows: 11, cols: 16, n: 5, names: [KFDZWOAGR]}
+- {bits: 16, rows: 11, cols: 16, n: 6, names: [KFMDS, KFMIOP]}
+- {bits: 16, rows: 12, cols: 6, n: 7, names: [KFLANSKH]}
+- {bits: 16, rows: 12, cols: 8, n: 1, names: [KFTARX, KFTARXZK]}
+- {bits: 16, rows: 12, cols: 10, n: 2, names: [KFTARX, KFTARXZK]}
+- {bits: 16, rows: 12, cols: 12, n: 1, names: [KFKATI]}
+- {bits: 16, rows: 12, cols: 16, n: 2, names: [KFMIRL]}
+- {bits: 16, rows: 12, cols: 16, n: 6, names: [KFPED, KFPEDL, KFPEDR, KFWPFGR]}
+- {bits: 16, rows: 16, cols: 4, n: 2, names: [KFLDRQ0, KFLDRQ1]}
+- {bits: 16, rows: 16, cols: 4, n: 3, names: [KFLDRQ2]}
+- {bits: 16, rows: 16, cols: 6, n: 3, names: [KFSDLDSUA]}
+- {bits: 16, rows: 16, cols: 6, n: 5, names: [KFMSNWDK, KFWDKMSN]}
+- {bits: 16, rows: 16, cols: 8, n: 1, names: [KFVPLGU]}
+- {bits: 16, rows: 16, cols: 8, n: 2, names: [KFDYMNT, KFPEDR]}
+- {bits: 16, rows: 16, cols: 8, n: 5, names: [KFLDIMX]}
+- {bits: 16, rows: 16, cols: 11, n: 1, names: [KFDZWOAGR]}
+- {bits: 16, rows: 16, cols: 11, n: 5, names: [KFMDS, KFMIOP]}
+- {bits: 16, rows: 16, cols: 12, n: 1, names: [KFMIRL]}
+- {bits: 16, rows: 16, cols: 12, n: 2, names: [KFPEDR]}
+- {bits: 16, rows: 16, cols: 12, n: 3, names: [KFPEDL]}
+- {bits: 16, rows: 16, cols: 12, n: 4, names: [KFPED]}
+- {bits: 16, rows: 16, cols: 12, n: 5, names: [KFWPFGR]}
+- {bits: 16, rows: 16, cols: 16, n: 8, names: [KFMIRL]}
+- {bits: 16, rows: 20, cols: 10, n: 2, names: [KFPRGE, KFURLE]}
+- {bits: 16, signed: true, n: 2, names: [DMXRFL, DMXRLU, EVTMODMNDK]}
+- {bits: 16, signed: true, n: 3, names: [DFRMN, DFRSPS]}
+- {bits: 16, signed: true, n: 9, names: [BFGRO, BFGRU, BLDPMX, TVLDMX, WNWSEAPP]}
+- {bits: 16, signed: true, rows: 1, cols: 6, n: 6, names: [NDIFFOG]}
+- {bits: 16, signed: true, rows: 1, cols: 8, n: 1, names: [KDLASHKI, KDLASHKP]}
+- {bits: 16, signed: true, rows: 1, cols: 8, n: 2, names: [
+    LURKTM, LURMIN1, LURMIN2, LURMIN3, SLFOO2N, SLFOO3N]}
+- {bits: 16, signed: true, rows: 1, cols: 8, n: 3, names: [NDIFFOG]}
+- {bits: 16, signed: true, rows: 1, cols: 10, n: 3, names: [KDLASHKI, KDLASHKP]}
+- {bits: 16, signed: true, rows: 4, cols: 6, n: 2, names: [KFRBGOF]}
+- {bits: 16, signed: true, rows: 4, cols: 6, n: 7, names: [DMLLNGEZ, DMLLNGEZV]}
+- {bits: 16, signed: true, rows: 5, cols: 5, n: 9, names: [KFNWKHLLE, KFNWLLE, KFNWWLLE]}
+- {bits: 16, signed: true, rows: 6, cols: 4, n: 2, names: [DMLLNGEZ, DMLLNGEZV]}
+- {bits: 16, signed: true, rows: 6, cols: 4, n: 5, names: [KFRBGOF]}
+- {bits: 16, signed: true, rows: 6, cols: 8, n: 1, names: [KFPLMRMSR]}
+- {bits: 16, signed: true, rows: 6, cols: 8, n: 4, names: [KFPLMR]}
+- {bits: 16, signed: true, rows: 6, cols: 16, n: 5, names: [KFDYES, KFDYRS, KFDYRSOF]}
+- {bits: 16, signed: true, rows: 7, cols: 8, n: 2, names: [KFLRSG1, KFLRSG4, KFLRSP4]}
+- {bits: 16, signed: true, rows: 8, cols: 6, n: 1, names: [KFPLMRMSR]}
+- {bits: 16, signed: true, rows: 8, cols: 6, n: 4, names: [KFPLMR]}
+- {bits: 16, signed: true, rows: 8, cols: 7, n: 6, names: [KFLRSG1, KFLRSG4, KFLRSP4]}
+- {bits: 16, signed: true, rows: 8, cols: 8, n: 2, names: [
+    KFLUAR, KFLUAR1, KFLUAR2, KFLURB, KFLURB1, KFLURB2, KFLURM, KFLURM1]}
+- {bits: 16, signed: true, rows: 8, cols: 8, n: 7, names: [KFMLDMN]}
+- {bits: 16, signed: true, rows: 8, cols: 9, n: 1, names: [KFMLDMN, KFMLDMX]}
+- {bits: 16, signed: true, rows: 8, cols: 12, n: 3, names: [KFNWWUE]}
+- {bits: 16, signed: true, rows: 8, cols: 12, n: 7, names: [KFWNWSAPE]}
+- {bits: 16, signed: true, rows: 8, cols: 16, n: 7, names: [KFNWKHE, KFNWKRE, KFNWSE, KFNWWLE]}
+- {bits: 16, signed: true, rows: 9, cols: 8, n: 1, names: [KFMLDMN, KFMLDMX]}
+- {bits: 16, signed: true, rows: 10, cols: 16, n: 4, names: [KFLDRL]}
+- {bits: 16, signed: true, rows: 12, cols: 8, n: 1, names: [KFNWWUE]}
+- {bits: 16, signed: true, rows: 12, cols: 8, n: 2, names: [KFWNWSAPE]}
+- {bits: 16, signed: true, rows: 16, cols: 6, n: 5, names: [KFDYES, KFDYRS, KFDYRSOF]}
+- {bits: 16, signed: true, rows: 16, cols: 8, n: 2, names: [KFNWKHE, KFNWKRE, KFNWSE, KFNWWLE]}
+- {bits: 16, signed: true, rows: 16, cols: 10, n: 5, names: [KFLDRL]}
+- {bits: 32, n: 5, names: [TRSECMX]}

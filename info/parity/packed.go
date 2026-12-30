@@ -300,7 +300,7 @@ func mapIssues(o *model.Object, name string, img []byte, part string, c Conf, pe
 	} else if cells > 1 && allZero(raw) && peerNonZero(m, peers) {
 		issues = append(issues, "zero body")
 	}
-	if shapeDiffers(name, part, o) {
+	if !config.ShapeOK(name, o.Data.Bits, o.Rows, o.Cols) {
 		issues = append(issues, "shape")
 	}
 	if cannotCompare(c.Reason) {
@@ -315,16 +315,6 @@ func recMap(o *model.Object, name string) record.Map {
 	m := record.Map{Name: name, Addr: uint32(o.Address), Bits: o.Data.Bits, Signed: o.Data.Signed, Rows: o.Rows, Cols: o.Cols, Unit: o.Value.Units}
 	m.X, m.Y = recAxis(o.X, o.Cols), recAxis(o.Y, o.Rows)
 	return m
-}
-
-func shapeDiffers(name, part string, o *model.Object) bool {
-	cell, ok := config.Storage(name, part)
-	if !ok {
-		return false
-	}
-	return cell.Bits != 0 && o.Data.Bits != 0 && cell.Bits != o.Data.Bits ||
-		cell.Rows != 0 && o.Rows != 0 && cell.Rows != o.Rows ||
-		cell.Cols != 0 && o.Cols != 0 && cell.Cols != o.Cols
 }
 
 // peerNonZero is true when a sibling stores this name with a readable body
