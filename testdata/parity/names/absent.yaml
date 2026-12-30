@@ -216,6 +216,7 @@ absent:
     - NLLM_1_A # not in DH A2L; NLLMG/NLLMGFS instead
     - NLLM_2_A # not in DH A2L; NLLMG/NLLMGFS instead
     - NLLM_3_A # not in DH A2L; NLLMG/NLLMGFS instead
+    - KFWPLGTA # not in DH A2L; plgrus_w is one rpm curve plus ambient pressure
   24KS:
     - CDLSHV # CDLSH+1 is the CDLSV check, as on DH; no CDLSHV check
     - DLBTS # KFLBTS_0_A + TABGBTS located; lambts non-store arm
@@ -241,6 +242,7 @@ absent:
     - NLLM_1_A # NLLMG/NLLMGFS gear maps as on DH and CM
     - NLLM_2_A # NLLMG/NLLMGFS gear maps as on DH and CM
     - NLLM_3_A # NLLMG/NLLMGFS gear maps as on DH and CM
+    - KFWPLGTA # plgrus_w is one rpm curve plus ambient pressure, as on DH; not in DH A2L
   # 1037371702 naturally aspirated V8.
   # No plsol/rlmx_w/ldtvm, so LDR finders do not open.
   # Def lists NMAXF only.

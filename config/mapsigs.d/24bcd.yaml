@@ -378,9 +378,6 @@ mapsigs:
 # Same prologue as DH's DPUPS, and the quad that sits in front of DLAMTANS.
 - {name: DPUPS, pattern: 43F86C10FD03E11A75FA76A0}
 - {name: KFLAMKRL, pattern: E6FCBC13E6FD0602E6FE7E02E6FF0602, frame: true}
-# Same DA83 5C44 tail as CM's KFWPLGTA. The E6FE word is the axis pointer.
-- {name: KFWPLGTA, pattern: E6FCB909E6FD0602E6FE1401E6FF0402, frame: true}
-- {name: KFWPLGTA, pattern: E6FCE50FE6FD0602E6FE0101E6FF0402, frame: true}
 # Lamfa window. E6FD is 0080, not the FF7F tail that already scores.
 # [09/9D][10/F8] is 0913/6B14; [A0/BD] is E2/A0.
 - {name: ZKWLAFWL, pattern: 'C2FC[09/9D][10/F8]5C8CE6FD0080F0E4F2FF[A0/BD]A1'}
