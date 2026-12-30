@@ -9,8 +9,11 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"sort"
 	"strings"
+	"sync"
+	"sync/atomic"
 
 	"go.nyet.org/xdfkit/canon"
 	"go.nyet.org/xdfkit/model"
@@ -77,11 +80,18 @@ func cmdStage(args []string) error {
 	}
 	cats := filepath.Join(corpus, "categories.json")
 	keep := map[string]bool{}
-	for _, name := range names {
-		zipPath, err := stageOne(c, name, *stageDir, *workDir, xdfkit, cats)
+	zips := make([]string, len(names))
+	if err := parallel(len(names), func(i int) error {
+		zipPath, err := stageOne(c, names[i], *stageDir, *workDir, xdfkit, cats)
 		if err != nil {
 			return err
 		}
+		zips[i] = zipPath
+		return nil
+	}); err != nil {
+		return err
+	}
+	for _, zipPath := range zips {
 		keep[zipPath] = true
 	}
 	if err := pruneZips(*stageDir, keep); err != nil {
@@ -302,23 +312,22 @@ func stageOne(c *ecucorpus.Corpus, name, stageDir, workDir, xdfkit, cats string)
 		return "", err
 	}
 	members := []string{name + ".json", name + ".kp", name + ".csv", name + ".xdf", name + ".meta.json"}
-	if err := run(xdfkit, "--force", dst, filepath.Join(w, name+".kp")); err != nil {
-		return "", err
-	}
-	if err := run(xdfkit, "-f", "csv", "--force", "-i", img, dst, filepath.Join(w, name+".csv")); err != nil {
-		return "", err
-	}
-	if err := run(xdfkit, "-f", "xdf", "--force", "-i", img, dst, filepath.Join(w, name+".xdf")); err != nil {
-		return "", err
+	jobs := [][]string{
+		{"--force", dst, filepath.Join(w, name+".kp")},
+		{"-f", "csv", "--force", "-i", img, dst, filepath.Join(w, name+".csv")},
+		{"-f", "xdf", "--force", "-i", img, dst, filepath.Join(w, name+".xdf")},
 	}
 	if tuner {
-		if err := run(xdfkit, "-f", "csv", "--force", "--tuner", cats, "-i", img, dst, filepath.Join(w, name+"-tuner.csv")); err != nil {
-			return "", err
-		}
-		if err := run(xdfkit, "-f", "xdf", "--force", "--tuner", cats, "-i", img, dst, filepath.Join(w, name+"-tuner.xdf")); err != nil {
-			return "", err
-		}
+		jobs = append(jobs,
+			[]string{"-f", "csv", "--force", "--tuner", cats, "-i", img, dst, filepath.Join(w, name+"-tuner.csv")},
+			[]string{"-f", "xdf", "--force", "--tuner", cats, "-i", img, dst, filepath.Join(w, name+"-tuner.xdf")},
+		)
 		members = append(members, name+"-tuner.csv", name+"-tuner.xdf", name+"-tuner.meta.json")
+	}
+	if err := parallel(len(jobs), func(i int) error {
+		return run(xdfkit, jobs[i]...)
+	}); err != nil {
+		return "", err
 	}
 	if err := writeZip(zipPath, w, members); err != nil {
 		return "", err
@@ -447,6 +456,43 @@ func run(name string, args ...string) error {
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	return cmd.Run()
+}
+
+func parallel(n int, fn func(int) error) error {
+	workers := runtime.GOMAXPROCS(0)
+	if workers > n {
+		workers = n
+	}
+	if workers < 2 {
+		for i := 0; i < n; i++ {
+			if err := fn(i); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	var next atomic.Int64
+	var first error
+	var once sync.Once
+	var wg sync.WaitGroup
+	wg.Add(workers)
+	for w := 0; w < workers; w++ {
+		go func() {
+			defer wg.Done()
+			for {
+				i := int(next.Add(1) - 1)
+				if i >= n {
+					return
+				}
+				if err := fn(i); err != nil {
+					once.Do(func() { first = err })
+					return
+				}
+			}
+		}()
+	}
+	wg.Wait()
+	return first
 }
 
 func writeZip(path, dir string, members []string) error {

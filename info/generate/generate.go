@@ -12,6 +12,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"sync"
 
 	"go.nyet.org/me7-logger/config"
 	"go.nyet.org/me7-logger/ecu"
@@ -75,34 +76,12 @@ func Generate(opt Options) (*Result, error) {
 		return nil, err
 	}
 	defer needle.Bind(opt.Image)()
-	names, err := config.LoadNames(opt.NamesPath)
+	cfg, err := loadConfig(opt)
 	if err != nil {
 		return nil, err
 	}
-	measures, err := config.LoadMeasures(opt.MeasPath, opt.NamesPath)
-	if err != nil {
-		return nil, err
-	}
-	ns, err := config.LoadNeedles(opt.CorePath)
-	if err != nil {
-		return nil, err
-	}
-	scales, err := config.LoadScales(opt.MeasPath, opt.NamesPath)
-	if err != nil {
-		return nil, err
-	}
-	tab, mapNote, err := loadMap(opt.MapPath, scales)
-	if err != nil {
-		return nil, err
-	}
-	aliases, err := loadAlias(opt.AliasPath)
-	if err != nil {
-		return nil, err
-	}
-	calls, err := config.LoadMaps("")
-	if err != nil {
-		return nil, err
-	}
+	names, measures, ns, scales := cfg.names, cfg.measures, cfg.needles, cfg.scales
+	tab, mapNote, aliases, calls := cfg.tab, cfg.mapNote, cfg.aliases, cfg.calls
 	dpp, _, dppOK := opcode.FindDPP(opt.Image)
 	if !dppOK {
 		dpp = opcode.StandardDPP
@@ -193,11 +172,7 @@ func Generate(opt Options) (*Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	sigBody, err := config.Read("", config.SigFile)
-	if err != nil {
-		return nil, err
-	}
-	sigs, err := opcode.ParseSigs(append([][]byte{sigBody}, sel.Parts...)...)
+	sigs, err := opcode.ParseSigs(append([][]byte{cfg.sig}, sel.Parts...)...)
 	if err != nil {
 		return nil, err
 	}
@@ -303,11 +278,7 @@ func Generate(opt Options) (*Result, error) {
 	res.LayoutID = sel.LayoutID
 	res.Layout = sel.Block
 	res.MapShards = sel.Shards
-	eskBody, err := config.Read("", config.ESKONFFile)
-	if err != nil {
-		return nil, err
-	}
-	esk, err := opcode.ParseESKONF(eskBody)
+	esk, err := opcode.ParseESKONF(cfg.esk)
 	if err != nil {
 		return nil, err
 	}
@@ -502,6 +473,71 @@ func catalogRows(tab mapfile.Table, c opcode.Case) []mapfile.Var {
 		return bits
 	}
 	return nil
+}
+
+type loaded struct {
+	names    config.Names
+	measures []config.Measure
+	needles  []needle.Needle
+	scales   map[mapfile.ScaleKey]mapfile.Scale
+	tab      mapfile.Table
+	mapNote  string
+	aliases  map[string]string
+	calls    []record.Call
+	sig, esk []byte
+}
+
+var (
+	shipOnce sync.Once
+	ship     loaded
+	shipErr  error
+)
+
+func shippedPath(path, env, name string) bool {
+	return path == "" || path == config.Path(env, name)
+}
+
+func loadConfig(opt Options) (loaded, error) {
+	if shippedPath(opt.CorePath, "ME7_CORE", config.NeedlesFile) &&
+		shippedPath(opt.NamesPath, "ME7_NAMES", config.NamesFile) &&
+		shippedPath(opt.MeasPath, "ME7_MEAS", config.MeasuresFile) &&
+		shippedPath(opt.MapPath, "ME7_MAP", config.MapDir) &&
+		shippedPath(opt.AliasPath, "ME7_ALIAS", config.AliasFile) {
+		shipOnce.Do(func() { ship, shipErr = readConfig(Options{}) })
+		return ship, shipErr
+	}
+	return readConfig(opt)
+}
+
+func readConfig(opt Options) (loaded, error) {
+	var c loaded
+	var err error
+	if c.names, err = config.LoadNames(opt.NamesPath); err != nil {
+		return c, err
+	}
+	if c.measures, err = config.LoadMeasures(opt.MeasPath, opt.NamesPath); err != nil {
+		return c, err
+	}
+	if c.needles, err = config.LoadNeedles(opt.CorePath); err != nil {
+		return c, err
+	}
+	if c.scales, err = config.LoadScales(opt.MeasPath, opt.NamesPath); err != nil {
+		return c, err
+	}
+	if c.tab, c.mapNote, err = loadMap(opt.MapPath, c.scales); err != nil {
+		return c, err
+	}
+	if c.aliases, err = loadAlias(opt.AliasPath); err != nil {
+		return c, err
+	}
+	if c.calls, err = config.LoadMaps(""); err != nil {
+		return c, err
+	}
+	if c.sig, err = config.Read("", config.SigFile); err != nil {
+		return c, err
+	}
+	c.esk, err = config.Read("", config.ESKONFFile)
+	return c, err
 }
 
 func loadMap(path string, scales map[mapfile.ScaleKey]mapfile.Scale) (mapfile.Table, string, error) {

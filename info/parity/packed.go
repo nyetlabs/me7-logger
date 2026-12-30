@@ -80,11 +80,14 @@ func GradePacked(dir string, packed []Packed) ([]Image, error) {
 	slices.SortFunc(rows, func(a, b held) int { return strings.Compare(a.stem, b.stem) })
 	out := make([]Image, len(rows))
 	byStem := map[string]held{}
-	for i, h := range rows {
+	for _, h := range rows {
 		byStem[h.stem] = h
+	}
+	if err := parallel(len(rows), func(i int) error {
+		h := rows[i]
 		res, err := generate.Generate(generate.Options{Image: h.img, ImageName: h.stem + ".bin", Scale: "off"})
 		if err != nil {
-			return nil, fmt.Errorf("%s: %w", h.stem, err)
+			return fmt.Errorf("%s: %w", h.stem, err)
 		}
 		blk := res.Layout
 		scored := tunerMaps(lists.forBlock(blk), h.dims, h.maps, nil, h.img)
@@ -102,6 +105,9 @@ func GradePacked(dir string, packed []Packed) ([]Image, error) {
 			Block:      countScored(lists.byBlock[blk], scored),
 			LayoutLine: res.LayoutLine,
 		}
+		return nil
+	}); err != nil {
+		return nil, err
 	}
 	groups, err := loadDatasets(dir)
 	if err != nil {
@@ -117,7 +123,8 @@ func GradePacked(dir string, packed []Packed) ([]Image, error) {
 		}
 	}
 	confTuner := omitNames(lists.tuner, skip)
-	for i, h := range rows {
+	if err := parallel(len(rows), func(i int) error {
+		h := rows[i]
 		var peers []binBody
 		for _, stem := range groups[h.stem] {
 			o, ok := byStem[stem]
@@ -133,8 +140,11 @@ func GradePacked(dir string, packed []Packed) ([]Image, error) {
 		out[i].ConfByName = byName
 		out[i].concerns = listConcerns(h.model, h.img, partOf(h.stem), lists.tuner, byName, peers)
 		if err := out[i].AddLint(h.model, h.img); err != nil {
-			return nil, fmt.Errorf("%s: %w", h.stem, err)
+			return fmt.Errorf("%s: %w", h.stem, err)
 		}
+		return nil
+	}); err != nil {
+		return nil, err
 	}
 	return out, nil
 }

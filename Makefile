@@ -1,7 +1,7 @@
 # Build and test me7info, me7logger, and the checkout-only me7parity.
 #
 #   make                  test, then build the binaries
-#   make test             go test ./...; ME7_BENCH=1 runs K-line benches one package at a time with -v (image tests skip without ecu-corpus/)
+#   make test             check-pinned, then go test ./...; ME7_BENCH=1 runs K-line benches one package at a time with -v (image tests skip without ecu-corpus/)
 #   make bench-test       live K-line suite: ME7_BENCH=1 go test -v -p 1 ./...
 #   make build            build/me7info, build/me7logger, build/me7parity (.exe on Windows), and build/config
 #   make version          git describe (tags vX.Y.Z and vX.Y.Z-rcN)
@@ -60,8 +60,8 @@ lint:
 	go vet ./...
 	go run $(STATICCHECK) ./...
 
-test: lint check-pinned
-	go test ./config -update
+test: check-pinned
+	go test ./config
 	go test$(if $(filter 1,$(ME7_BENCH)), -v -p 1) ./...
 
 bench-test:

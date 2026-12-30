@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"go.nyet.org/me7-logger/config"
@@ -699,41 +700,53 @@ func TestLayoutBlocks(t *testing.T) {
 	members := map[string][]string{}
 	count := make([]int, len(variants))
 	nBlock := 0
-	for _, b := range bins {
-		img, err := os.ReadFile(b)
-		if err != nil {
-			t.Fatal(err)
+	var mu sync.Mutex
+	t.Run("images", func(t *testing.T) {
+		for _, b := range bins {
+			t.Run(filepath.Base(b), func(t *testing.T) {
+				t.Parallel()
+				img, err := os.ReadFile(b)
+				if err != nil {
+					t.Fatal(err)
+				}
+				stem := strings.TrimSuffix(filepath.Base(b), ".bin")
+				fam, _, err := config.RomFamily(img)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if fam != "" {
+					return
+				}
+				res, err := generate.Generate(generate.Options{Image: img, ImageName: filepath.Base(b), Scale: "off"})
+				if err != nil {
+					t.Fatal(err)
+				}
+				blk := res.Layout
+				if blk == "" {
+					return
+				}
+				if _, ok := blocks[blk]; !ok {
+					t.Fatalf("%s: layout %q is not a catalog block", stem, blk)
+				}
+				h := make([]bool, len(variants))
+				for i, v := range variants {
+					if len(v.Find(img)) > 0 {
+						h[i] = true
+					}
+				}
+				mu.Lock()
+				nBlock++
+				for i, ok := range h {
+					if ok {
+						count[i]++
+					}
+				}
+				hits[stem] = h
+				members[blk] = append(members[blk], stem)
+				mu.Unlock()
+			})
 		}
-		stem := strings.TrimSuffix(filepath.Base(b), ".bin")
-		fam, _, err := config.RomFamily(img)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if fam != "" {
-			continue
-		}
-		res, err := generate.Generate(generate.Options{Image: img, ImageName: filepath.Base(b), Scale: "off"})
-		if err != nil {
-			t.Fatal(err)
-		}
-		blk := res.Layout
-		if blk == "" {
-			continue
-		}
-		if _, ok := blocks[blk]; !ok {
-			t.Fatalf("%s: layout %q is not a catalog block", stem, blk)
-		}
-		nBlock++
-		h := make([]bool, len(variants))
-		for i, v := range variants {
-			if len(v.Find(img)) > 0 {
-				h[i] = true
-				count[i]++
-			}
-		}
-		hits[stem] = h
-		members[blk] = append(members[blk], stem)
-	}
+	})
 	varying := func(stem string) map[int]bool {
 		out := map[int]bool{}
 		for i, ok := range hits[stem] {

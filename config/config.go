@@ -95,23 +95,28 @@ func Path(envKey, name string) string {
 
 // Read returns file bytes. The default Dir() path and an empty path use the
 // embedded file when nothing is on disk. Any other path must exist.
+var readCache sync.Map
+
 func Read(path, name string) ([]byte, error) {
 	def := filepath.Join(Dir(), name)
 	if path == "" || path == def {
+		if v, ok := readCache.Load(name); ok {
+			return v.([]byte), nil
+		}
 		if path == "" {
 			path = def
 		}
 		b, err := os.ReadFile(path)
-		if err == nil {
-			return b, nil
-		}
-		if !os.IsNotExist(err) {
-			return nil, err
-		}
-		b, err = embedded.ReadFile(name)
 		if err != nil {
-			return nil, fmt.Errorf("config: %s: %w", name, err)
+			if !os.IsNotExist(err) {
+				return nil, err
+			}
+			b, err = embedded.ReadFile(name)
+			if err != nil {
+				return nil, fmt.Errorf("config: %s: %w", name, err)
+			}
 		}
+		readCache.Store(name, b)
 		return b, nil
 	}
 	b, err := os.ReadFile(path)
@@ -137,7 +142,7 @@ func ReadMapSigs(path string) ([][]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	return readNamedMapSigs(os.DirFS(path), ".", allMapSigOrder(names))
+	return readNamedMapSigs(os.DirFS(path), ".", allMapSigOrder(names), false)
 }
 
 // LoadCatalog reads the result-type catalog. An empty path or Dir()/catalog

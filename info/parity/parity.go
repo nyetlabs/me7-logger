@@ -10,9 +10,12 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"sort"
 	"strings"
+	"sync"
+	"sync/atomic"
 
 	"go.nyet.org/xdfkit/canon"
 	"go.nyet.org/xdfkit/model"
@@ -671,35 +674,46 @@ func run(dir string, images []string, defOf func(string) string, gen imageGen) (
 		dims       map[string]int
 	}
 	var held []kept
-	for _, path := range images {
+	type scored struct {
+		me7, tuner, xdf Image
+		kind            string
+		disagree        []Disagreement
+		held            kept
+		rank            int
+		hasRank         bool
+		hasTuner        bool
+	}
+	rows := make([]scored, len(images))
+	if err := parallel(len(images), func(i int) error {
+		path := images[i]
 		img, err := os.ReadFile(path)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		base := filepath.Base(path)
 		stem := strings.TrimSuffix(base, ".bin")
 		items, maps, blk, line, err := gen(base, img)
 		if err != nil {
-			return nil, fmt.Errorf("%s: %w", base, err)
+			return fmt.Errorf("%s: %w", base, err)
 		}
+		row := scored{}
 		if r, ok := layout[blk]; ok {
-			rankOf[base] = r
+			row.rank, row.hasRank = r, true
 		}
 		names := itemNames(items)
 		located := ramAddrs(items)
 		skip := mem.absentHW(mem.geom[blk])
-		row := Image{
+		row.me7 = Image{
 			Name: base, Corpus: cover(cat, [][]string{without(names, measSet)}),
 			Ram: ramGrade(mem, located, skip), LayoutLine: line,
 		}
 		if len(mem.all.names) > 0 {
-			row.Fraction = stageSlots(mem.all, located, skip)
+			row.me7.Fraction = stageSlots(mem.all, located, skip)
 		}
-		rep.ME7Info = append(rep.ME7Info, row)
 		def := defOf(stem)
 		xmaps, xaxes, xrows, kind, prov, err := loadOracle(def)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		var oracle []refRow
 		if kind == damosXDF {
@@ -708,37 +722,54 @@ func run(dir string, images []string, defOf func(string) string, gen imageGen) (
 		if len(tuner) > 0 {
 			want := lists.forBlock(blk)
 			dims := publishedDims(maps, axes)
-			scored := tunerMaps(want, dims, maps, oracle, img)
+			hit := tunerMaps(want, dims, maps, oracle, img)
 			if kind == handmadeXDF {
-				rep.Disagree = append(rep.Disagree, disagreements(base, want, scored, xrows)...)
+				row.disagree = disagreements(base, want, hit, xrows)
 			}
 			gone := absent[blk]
-			tier := nameGrade(ntier, lists.byBlock[blk], lists.any, tierHit(scored, dims, gone, img))
+			tier := nameGrade(ntier, lists.byBlock[blk], lists.any, tierHit(hit, dims, gone, img))
 			if blk == "" {
 				tier = "-"
 			}
-			rep.Tuner = append(rep.Tuner, Image{
-				Name: base, Fraction: countScored(tuner, scored),
-				Block:      countScored(lists.byBlock[blk], scored),
+			row.tuner = Image{
+				Name: base, Fraction: countScored(tuner, hit),
+				Block:      countScored(lists.byBlock[blk], hit),
 				Tier:       tier,
 				NoDef:      noDef(tier, prov),
 				Provenance: prov,
-				Axis:       scoreAxes(scored, dims),
-				Open:       openNames(tuner, ntier, scored, gone, lists.any, dims, img),
-				BlockOpen:  openNames(lists.byBlock[blk], nil, scored, gone, lists.any, dims, img),
+				Axis:       scoreAxes(hit, dims),
+				Open:       openNames(tuner, ntier, hit, gone, lists.any, dims, img),
+				BlockOpen:  openNames(lists.byBlock[blk], nil, hit, gone, lists.any, dims, img),
 				LayoutLine: line,
-			})
-			held = append(held, kept{base: base, stem: stem, img: img, maps: maps, oracle: oracle, dims: dims})
+			}
+			row.hasTuner = true
+			row.held = kept{base: base, stem: stem, img: img, maps: maps, oracle: oracle, dims: dims}
 		}
 		if kind != "" {
 			h, n := matchMaps(locatedMaps(maps), xmaps)
 			ah, an := matchAxes(locatedAxes(maps), xaxes)
-			im := Image{Name: base, Fraction: Fraction{h, n}, Axis: Fraction{ah, an}, LayoutLine: line}
-			if kind == damosXDF {
-				rep.XDF = append(rep.XDF, im)
-			} else {
-				rep.Manual = append(rep.Manual, im)
-			}
+			row.xdf = Image{Name: base, Fraction: Fraction{h, n}, Axis: Fraction{ah, an}, LayoutLine: line}
+			row.kind = kind
+		}
+		rows[i] = row
+		return nil
+	}); err != nil {
+		return nil, err
+	}
+	for _, row := range rows {
+		if row.hasRank {
+			rankOf[row.me7.Name] = row.rank
+		}
+		rep.ME7Info = append(rep.ME7Info, row.me7)
+		if row.hasTuner {
+			rep.Tuner = append(rep.Tuner, row.tuner)
+			held = append(held, row.held)
+		}
+		rep.Disagree = append(rep.Disagree, row.disagree...)
+		if row.kind == damosXDF {
+			rep.XDF = append(rep.XDF, row.xdf)
+		} else if row.kind != "" {
+			rep.Manual = append(rep.Manual, row.xdf)
 		}
 	}
 	if len(tuner) > 0 && len(held) > 0 {
@@ -760,7 +791,8 @@ func run(dir string, images []string, defOf func(string) string, gen imageGen) (
 		for _, h := range held {
 			byStem[h.stem] = h
 		}
-		for i, h := range held {
+		if err := parallel(len(held), func(i int) error {
+			h := held[i]
 			var peers []binBody
 			for _, stem := range groups[h.stem] {
 				o, ok := byStem[stem]
@@ -775,6 +807,9 @@ func run(dir string, images []string, defOf func(string) string, gen imageGen) (
 			p := rep.Tuner[i].Provenance
 			rep.Tuner[i].Confidence, byName = scoreConfidence(confTuner, h.dims, h.img, partOf(h.stem), h.maps, h.oracle, peers, p != nil && p.Verified)
 			rep.Tuner[i].ConfByName = byName
+			return nil
+		}); err != nil {
+			return nil, err
 		}
 	}
 	for _, ims := range [][]Image{rep.ME7Info, rep.Tuner, rep.XDF, rep.Manual} {
@@ -787,6 +822,43 @@ func run(dir string, images []string, defOf func(string) string, gen imageGen) (
 		return cmp.Or(strings.Compare(a.Image, b.Image), strings.Compare(a.Name, b.Name))
 	})
 	return rep, nil
+}
+
+func parallel(n int, fn func(int) error) error {
+	workers := runtime.GOMAXPROCS(0)
+	if workers > n {
+		workers = n
+	}
+	if workers < 2 {
+		for i := 0; i < n; i++ {
+			if err := fn(i); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	var next atomic.Int64
+	var first error
+	var once sync.Once
+	var wg sync.WaitGroup
+	wg.Add(workers)
+	for w := 0; w < workers; w++ {
+		go func() {
+			defer wg.Done()
+			for {
+				i := int(next.Add(1) - 1)
+				if i >= n {
+					return
+				}
+				if err := fn(i); err != nil {
+					once.Do(func() { first = err })
+					return
+				}
+			}
+		}()
+	}
+	wg.Wait()
+	return first
 }
 
 func nameSet(names []string) map[string]struct{} {

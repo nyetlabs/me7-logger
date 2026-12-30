@@ -44,7 +44,7 @@ The corpus is a full [ecu-corpus](https://github.com/nyetlabs/ecu-corpus) clone 
 
 - Definition edits are committed and pushed in ecu-corpus, then the submodule moves with `make corpus-bump`.
 - `ecu-corpus/` is a read-only shallow submodule (xdfkit `docs/corpus.md`).
-- `make -C publish` writes `build/publish/stage/IMAGE-DATE.zip` from the corpus JSON and `categories.json`, including `IMAGE-tuner.xdf`.
+- `make -C publish` builds `me7publish`, then writes `build/publish/stage/IMAGE-DATE.zip` from the corpus JSON and `categories.json`, including `IMAGE-tuner.xdf`.
 - `make -C publish upload` rsyncs that directory (`publish/README.md`).
 
 The measurement mark is every stage name and every benchmark name in `testdata/parity/names/memory.yaml`, once each.
@@ -119,7 +119,7 @@ Maps / axes sizing:
   scalar has no storage row. A scalar whose width is the codeword rule has
   no row either; a different width is listed. `CDT` is 16-bit, so `CDTANKL`
   is listed. Shared cells are one row; a row with parts replaces it for those
-  DAMOS or A2L oracles (`go test ./config -update`). `unsized` = defs disagree on shape.
+  DAMOS or A2L oracles (`go test ./config -update`). `make test` checks those files and does not rewrite them. `unsized` = defs disagree on shape.
   Part numbers stay out of code and data, except in unit tests, and except when
   the part number identifies a known-good DAMOS or A2L oracle.
   A name whose oracles use more than one cell also has a row per cell with `n`,

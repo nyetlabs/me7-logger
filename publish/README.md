@@ -3,7 +3,7 @@
 - `me7parity corpus --submit` updates corpus JSON.
 - `make` here (or `make -C publish` from the root) downloads
   [ecu-shape `vehicles.yaml`](https://github.com/nyetlabs/ecu-shape/blob/master/vehicles.yaml)
-  from `master` into `build/publish/vehicles.yaml`, then runs `me7publish stage`
+  from `master` into `build/publish/vehicles.yaml`, then builds `me7publish` and runs `stage`
   into `build/publish/stage/`. `VEHICLES=../ecu-shape/vehicles.yaml` uses that
   file instead. A failed download fails `make`.
 - `make upload` rsyncs that directory.

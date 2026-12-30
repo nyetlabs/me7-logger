@@ -11,6 +11,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"sync"
 
 	"gopkg.in/yaml.v3"
 
@@ -383,19 +384,30 @@ func allMapSigOrder(all []string) []string {
 func readMapSigFiles(names []string) ([][]byte, error) {
 	def := filepath.Join(Dir(), MapSigDir)
 	if st, err := os.Stat(def); err == nil && st.IsDir() {
-		return readNamedMapSigs(os.DirFS(def), ".", names)
+		return readNamedMapSigs(os.DirFS(def), ".", names, true)
 	} else if err != nil && !os.IsNotExist(err) {
 		return nil, err
 	}
-	return readNamedMapSigs(embedded, MapSigDir, names)
+	return readNamedMapSigs(embedded, MapSigDir, names, true)
 }
 
-func readNamedMapSigs(fsys fs.FS, root string, names []string) ([][]byte, error) {
+var mapSigCache sync.Map
+
+func readNamedMapSigs(fsys fs.FS, root string, names []string, cache bool) ([][]byte, error) {
 	out := make([][]byte, 0, len(names))
 	for _, name := range names {
+		if cache {
+			if v, ok := mapSigCache.Load(name); ok {
+				out = append(out, v.([]byte))
+				continue
+			}
+		}
 		b, err := fs.ReadFile(fsys, path.Join(root, name))
 		if err != nil {
 			return nil, fmt.Errorf("config: %s/%s: %w", MapSigDir, name, err)
+		}
+		if cache {
+			mapSigCache.Store(name, b)
 		}
 		out = append(out, b)
 	}

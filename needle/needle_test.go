@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -140,6 +141,52 @@ func TestIndexAgrees(t *testing.T) {
 				t.Fatalf("%s limit %v", s, got)
 			}
 		}
+	}
+}
+
+func TestBindConcurrent(t *testing.T) {
+	mk := func(fill, a, b byte) []byte {
+		data := make([]byte, 256)
+		for i := range data {
+			data[i] = fill
+		}
+		copy(data[40:], []byte{a, b, 0xCC})
+		copy(data[120:], []byte{a, b})
+		return data
+	}
+	imgs := [][]byte{mk(0x11, 0xAA, 0xBB), mk(0x22, 0xDD, 0xEE)}
+	pats := []string{"AABB", "DDEE"}
+	var wg sync.WaitGroup
+	errc := make(chan string, len(imgs))
+	for i := range imgs {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			unbind := Bind(imgs[i])
+			defer unbind()
+			pat, mask, err := Compile(pats[i])
+			if err != nil {
+				errc <- err.Error()
+				return
+			}
+			got := Hits(imgs[i], pat, mask, 0, len(imgs[i]), 0)
+			if !sameInts(got, []int{40, 120}) {
+				errc <- pats[i]
+			}
+			other, omask, err := Compile(pats[1-i])
+			if err != nil {
+				errc <- err.Error()
+				return
+			}
+			if hits := Hits(imgs[i], other, omask, 0, len(imgs[i]), 0); len(hits) != 0 {
+				errc <- pats[1-i]
+			}
+		}(i)
+	}
+	wg.Wait()
+	close(errc)
+	for s := range errc {
+		t.Fatal(s)
 	}
 }
 

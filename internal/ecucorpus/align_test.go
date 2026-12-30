@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 
 	"go.nyet.org/xdfkit/api"
@@ -49,39 +50,47 @@ func TestKFMLDMXRecord(t *testing.T) {
 
 func TestLocatedAligned(t *testing.T) {
 	c := corpusCheckout(t)
+	var mu sync.Mutex
 	other := map[string]int{}
 	n := 0
-	for _, name := range c.Names() {
-		m, conflicts, img, ok := located(t, c, name)
-		if !ok {
-			continue
+	t.Run("images", func(t *testing.T) {
+		for _, name := range c.Names() {
+			t.Run(name, func(t *testing.T) {
+				t.Parallel()
+				m, conflicts, img, ok := located(t, c, name)
+				if !ok {
+					return
+				}
+				for _, line := range conflicts {
+					if strings.Contains(line, "odd address") {
+						t.Errorf("%s: %s", name, line)
+					}
+				}
+				b, err := canon.Marshal(m)
+				if err != nil {
+					t.Fatal(err)
+				}
+				rep, err := api.Lint(b, api.LintRequest{Image: img, Family: c.LintFamily(name)})
+				if err != nil {
+					t.Errorf("%s: %v", name, err)
+					return
+				}
+				mu.Lock()
+				defer mu.Unlock()
+				for _, f := range rep.Findings {
+					if f.Rule == "RC01" || f.Rule == "RC02" {
+						t.Errorf("%s: %s %s", name, f.Rule, f.Message)
+						continue
+					}
+					other[f.Rule]++
+				}
+				if name == "4Z7907551S-0020" {
+					checkKFMLDMX(t, m, conflicts)
+				}
+				n++
+			})
 		}
-		for _, line := range conflicts {
-			if strings.Contains(line, "odd address") {
-				t.Errorf("%s: %s", name, line)
-			}
-		}
-		b, err := canon.Marshal(m)
-		if err != nil {
-			t.Fatal(err)
-		}
-		rep, err := api.Lint(b, api.LintRequest{Image: img, Family: c.LintFamily(name)})
-		if err != nil {
-			t.Errorf("%s: %v", name, err)
-			continue
-		}
-		for _, f := range rep.Findings {
-			if f.Rule == "RC01" || f.Rule == "RC02" {
-				t.Errorf("%s: %s %s", name, f.Rule, f.Message)
-				continue
-			}
-			other[f.Rule]++
-		}
-		if name == "4Z7907551S-0020" {
-			checkKFMLDMX(t, m, conflicts)
-		}
-		n++
-	}
+	})
 	if n == 0 {
 		t.Fatal("no images")
 	}

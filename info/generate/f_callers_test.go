@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 
 	"gopkg.in/yaml.v3"
@@ -30,42 +31,45 @@ func TestFCallersKeepOneAddress(t *testing.T) {
 		"8N0906018BC-0002": {0x11568, 0x11618, 0x19872, 0x19877, 0x151B0},
 	}
 	for _, path := range parityImages(t) {
-		stem := strings.TrimSuffix(filepath.Base(path), ".bin")
-		img := readBin(t, path)
-		res, err := Generate(Options{Image: img, ImageName: filepath.Base(path), Scale: "off"})
-		if err != nil {
-			t.Fatal(err)
-		}
-		addrs := map[string]map[uint32]struct{}{}
-		at := map[string]uint32{}
-		for _, m := range res.Maps {
-			if m.Name == "" {
-				continue
+		t.Run(filepath.Base(path), func(t *testing.T) {
+			t.Parallel()
+			stem := strings.TrimSuffix(filepath.Base(path), ".bin")
+			img := readBin(t, path)
+			res, err := Generate(Options{Image: img, ImageName: filepath.Base(path), Scale: "off"})
+			if err != nil {
+				t.Fatal(err)
 			}
-			at[m.Name] = opcode.FileOffset(m.Addr)
-			if addrs[m.Name] == nil {
-				addrs[m.Name] = map[uint32]struct{}{}
+			addrs := map[string]map[uint32]struct{}{}
+			at := map[string]uint32{}
+			for _, m := range res.Maps {
+				if m.Name == "" {
+					continue
+				}
+				at[m.Name] = opcode.FileOffset(m.Addr)
+				if addrs[m.Name] == nil {
+					addrs[m.Name] = map[uint32]struct{}{}
+				}
+				addrs[m.Name][opcode.FileOffset(m.Addr)] = struct{}{}
 			}
-			addrs[m.Name][opcode.FileOffset(m.Addr)] = struct{}{}
-		}
-		for _, n := range tuner {
-			if len(addrs[n]) > 1 {
-				t.Errorf("%s %s addresses %d", stem, n, len(addrs[n]))
-			}
-		}
-		if d := at["KRANH"] - at["KRALH"]; at["KRANH"] != 0 && at["KRALH"] != 0 && d != 4 && d != 5 {
-			t.Errorf("%s KRANH %#x KRALH %#x", stem, at["KRANH"], at["KRALH"])
-		}
-		if z := at["KFZWOP2"]; z != 0 && (at["KFZWOP"] == 0 || z <= at["KFZWOP"]) {
-			t.Errorf("%s KFZWOP2 %#x KFZWOP %#x", stem, z, at["KFZWOP"])
-		}
-		if want, ok := pinned[stem]; ok {
-			for i, n := range shared {
-				if at[n] != want[i] {
-					t.Errorf("%s %s %#x, want %#x", stem, n, at[n], want[i])
+			for _, n := range tuner {
+				if len(addrs[n]) > 1 {
+					t.Errorf("%s %s addresses %d", stem, n, len(addrs[n]))
 				}
 			}
-		}
+			if d := at["KRANH"] - at["KRALH"]; at["KRANH"] != 0 && at["KRALH"] != 0 && d != 4 && d != 5 {
+				t.Errorf("%s KRANH %#x KRALH %#x", stem, at["KRANH"], at["KRALH"])
+			}
+			if z := at["KFZWOP2"]; z != 0 && (at["KFZWOP"] == 0 || z <= at["KFZWOP"]) {
+				t.Errorf("%s KFZWOP2 %#x KFZWOP %#x", stem, z, at["KFZWOP"])
+			}
+			if want, ok := pinned[stem]; ok {
+				for i, n := range shared {
+					if at[n] != want[i] {
+						t.Errorf("%s %s %#x, want %#x", stem, n, at[n], want[i])
+					}
+				}
+			}
+		})
 	}
 }
 
@@ -159,42 +163,50 @@ func TestFamilyFinderMaps(t *testing.T) {
 	}
 	found := map[string]int{}
 	curve := map[string]int{}
-	for _, path := range parityImages(t) {
-		img := readBin(t, path)
-		res, err := Generate(Options{Image: img, ImageName: filepath.Base(path), Scale: "off"})
-		if err != nil {
-			t.Fatal(err)
+	var mu sync.Mutex
+	t.Run("images", func(t *testing.T) {
+		for _, path := range parityImages(t) {
+			t.Run(filepath.Base(path), func(t *testing.T) {
+				t.Parallel()
+				img := readBin(t, path)
+				res, err := Generate(Options{Image: img, ImageName: filepath.Base(path), Scale: "off"})
+				if err != nil {
+					t.Fatal(err)
+				}
+				mu.Lock()
+				defer mu.Unlock()
+				for _, m := range res.Maps {
+					if m.Name == "" || caller[m.Name] {
+						continue
+					}
+					found[m.Name]++
+					switch m.Name {
+					case "FZWWLRLN":
+						if m.Rows != 12 || m.Cols != 6 || m.X == nil || m.Y == nil {
+							t.Errorf("%s FZWWLRLN rows %d cols %d", filepath.Base(path), m.Rows, m.Cols)
+						}
+					case "KFMI_UM":
+						if m.Rows != 8 || m.Cols != 8 || m.X == nil || m.Y == nil {
+							t.Errorf("%s KFMI_UM rows %d cols %d", filepath.Base(path), m.Rows, m.Cols)
+						}
+					case "MLHFM":
+						if m.Cols == 0 && m.Rows == 0 {
+							break
+						}
+						curve[m.Name]++
+						if m.Rows != 0 || m.Cols != 512 || m.X != nil || m.Y != nil {
+							t.Errorf("%s MLHFM rows %d cols %d", filepath.Base(path), m.Rows, m.Cols)
+						}
+					case "WFRL":
+						curve[m.Name]++
+						if m.Rows != 0 || (m.Cols != 26 && m.Cols != 31) || m.X != nil || m.Y != nil {
+							t.Errorf("%s WFRL rows %d cols %d", filepath.Base(path), m.Rows, m.Cols)
+						}
+					}
+				}
+			})
 		}
-		for _, m := range res.Maps {
-			if m.Name == "" || caller[m.Name] {
-				continue
-			}
-			found[m.Name]++
-			switch m.Name {
-			case "FZWWLRLN":
-				if m.Rows != 12 || m.Cols != 6 || m.X == nil || m.Y == nil {
-					t.Errorf("%s FZWWLRLN rows %d cols %d", filepath.Base(path), m.Rows, m.Cols)
-				}
-			case "KFMI_UM":
-				if m.Rows != 8 || m.Cols != 8 || m.X == nil || m.Y == nil {
-					t.Errorf("%s KFMI_UM rows %d cols %d", filepath.Base(path), m.Rows, m.Cols)
-				}
-			case "MLHFM":
-				if m.Cols == 0 && m.Rows == 0 {
-					break
-				}
-				curve[m.Name]++
-				if m.Rows != 0 || m.Cols != 512 || m.X != nil || m.Y != nil {
-					t.Errorf("%s MLHFM rows %d cols %d", filepath.Base(path), m.Rows, m.Cols)
-				}
-			case "WFRL":
-				curve[m.Name]++
-				if m.Rows != 0 || (m.Cols != 26 && m.Cols != 31) || m.X != nil || m.Y != nil {
-					t.Errorf("%s WFRL rows %d cols %d", filepath.Base(path), m.Rows, m.Cols)
-				}
-			}
-		}
-	}
+	})
 	// These names are not in the caller list. The family-finder rows located them.
 	for _, n := range []string{"KFZW2_0_A", "WFRL", "FZWWLRLN", "KFMI_UM", "MLHFM"} {
 		if found[n] == 0 {

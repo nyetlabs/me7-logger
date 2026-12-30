@@ -11,7 +11,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"sync/atomic"
+	"sync"
+	"unsafe"
 
 	"gopkg.in/yaml.v3"
 )
@@ -644,9 +645,9 @@ type span struct {
 	ix *wordIndex
 }
 
-// One image is indexed at a time. A Bind that finds the slot taken searches
-// without the index, so a second Generate stays correct.
-var bound atomic.Pointer[span]
+// bound holds one index per live Bind, keyed by the image's first byte.
+// Concurrent Generate calls each keep their own index.
+var bound sync.Map
 
 // Bind indexes data for Hits and LastHit until unbind runs.
 // The bytes must stay unchanged until then.
@@ -655,15 +656,21 @@ func Bind(data []byte) (unbind func()) {
 		return func() {}
 	}
 	s := &span{&data[0], len(data), buildWordIndex(data)}
-	if !bound.CompareAndSwap(nil, s) {
-		return func() {}
-	}
-	return func() { bound.CompareAndSwap(s, nil) }
+	key := uintptr(unsafe.Pointer(s.p))
+	bound.Store(key, s)
+	return func() { bound.CompareAndDelete(key, s) }
 }
 
 func indexFor(data []byte) *wordIndex {
-	s := bound.Load()
-	if s == nil || len(data) < 2 || s.n != len(data) || &data[0] != s.p {
+	if len(data) < 2 {
+		return nil
+	}
+	v, ok := bound.Load(uintptr(unsafe.Pointer(&data[0])))
+	if !ok {
+		return nil
+	}
+	s := v.(*span)
+	if s.n != len(data) || &data[0] != s.p {
 		return nil
 	}
 	return s.ix

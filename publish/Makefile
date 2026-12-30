@@ -36,7 +36,8 @@ stage:
 	else \
 		curl -fsSL "$(VEHICLES_URL)" -o "$(VEHICLES_FETCH)"; \
 	fi
-	@cd $(LOGGER) && go run ./cmd/me7publish stage \
+	@cd $(LOGGER) && go build -o build/me7publish ./cmd/me7publish
+	@cd $(LOGGER) && ./build/me7publish stage \
 		--corpus $(CORPUS) \
 		--stage $(STAGE) \
 		--work $(OUT)/work \
