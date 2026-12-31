@@ -78,10 +78,11 @@ type openPort struct {
 	closed  bool
 	readErr error
 	firm    string
+	done    chan struct{}
 }
 
 func newOpenPort(io opIO, name string) *openPort {
-	p := &openPort{io: io, name: name, ch: opISO9141, timeout: time.Second, run: true}
+	p := &openPort{io: io, name: name, ch: opISO9141, timeout: time.Second, run: true, done: make(chan struct{})}
 	p.cond = sync.NewCond(&p.mu)
 	go p.readLoop()
 	return p
@@ -278,6 +279,7 @@ func (p *openPort) Close() error {
 	p.run = false
 	p.mu.Unlock()
 	p.cond.Broadcast()
+	<-p.done // reader must leave Read before the cable handle is closed
 	return p.io.Close()
 }
 
@@ -351,6 +353,7 @@ func (p *openPort) waitLocked(deadline time.Time) bool {
 }
 
 func (p *openPort) readLoop() {
+	defer close(p.done)
 	buf := make([]byte, 256)
 	for {
 		p.mu.Lock()

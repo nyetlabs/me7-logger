@@ -292,3 +292,23 @@ func TestOpenPortHandshakeAndFiveBaud(t *testing.T) {
 		t.Fatalf("echo-as-kline % X %v", buf[:n], err)
 	}
 }
+
+func TestOpenPortCloseWaitsForReader(t *testing.T) {
+	cable := &pipeCable{}
+	p := newOpenPort(cable, "test")
+	if err := p.handshake(); err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Close(); err != nil {
+		t.Fatal(err)
+	}
+	cable.mu.Lock()
+	closed := cable.closed
+	cable.mu.Unlock()
+	if !closed {
+		t.Fatal("Close returned before the cable was released")
+	}
+	if err := p.Close(); err != nil {
+		t.Fatal(err)
+	}
+}
