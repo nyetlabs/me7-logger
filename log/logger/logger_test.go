@@ -40,6 +40,28 @@ func TestPlanMergesNeighbors(t *testing.T) {
 	}
 }
 
+func TestPlanCapSplitsStockBlocks(t *testing.T) {
+	items := []record.Item{
+		{Name: "a", Addr: 0x100, Size: 40, A: 1},
+		{Name: "b", Addr: 0x128, Size: 40, A: 1},
+	}
+	cfg := logcfg.File{Vars: []logcfg.Var{{Name: "a"}, {Name: "b"}}}
+	wide, _, err := plan(items, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(wide) != 1 || wide[0].size != 80 {
+		t.Fatalf("handler %+v", wide)
+	}
+	stock, _, err := planCap(items, cfg, 64)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(stock) != 2 || stock[0].size != 40 || stock[1].size != 40 {
+		t.Fatalf("stock %+v", stock)
+	}
+}
+
 func testGroups(t *testing.T) groups.Groups {
 	t.Helper()
 	g, err := groups.Parse([]byte(`
@@ -165,6 +187,26 @@ func TestSampleNoAlloc(t *testing.T) {
 	}
 	if dst[0] != 3000 {
 		t.Fatalf("val %v", dst[0])
+	}
+}
+
+func TestSamplePacesFirstBlock(t *testing.T) {
+	_, s := memReply(t, []byte{0x63, 0x2C, 0x01})
+	var paces int
+	s.Sleep = func(d time.Duration) {
+		if d == 55*time.Millisecond {
+			paces++
+		}
+	}
+	blocks := []block{{
+		addr: 0x100, size: 2,
+		vars: []placed{{out: 0, size: 2, a: 10, b: 0}},
+	}}
+	if err := sample(s, blocks, []float64{0}, make([]byte, 8)); err != nil {
+		t.Fatal(err)
+	}
+	if paces != 1 {
+		t.Fatalf("paces %d", paces)
 	}
 }
 

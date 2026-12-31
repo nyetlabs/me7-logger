@@ -100,16 +100,19 @@ func Generate(opt Options) (*Result, error) {
 	}
 	emitted := map[seenRow]int{}
 	policy := connect.Policy{
-		Key1: names.Connect.Key1, Key2: names.Connect.Key2,
+		Key1: names.Connect.Key1, Key1Alt: names.Connect.Key1Alt, Key2: names.Connect.Key2,
 		Prefer: names.Connect.Prefer, Fallback: names.Connect.Fallback,
 		Fast: names.Connect.Fast,
 	}
 	var cases []opcode.Case
 	for _, n := range ns {
 		labels := n.Labels(opt.Image)
-		if n.Name == names.Connect.SlowNeedle {
+		if n.Name == names.Connect.SlowNeedle || (names.Connect.SlowNeedle20 != "" && n.Name == names.Connect.SlowNeedle20) {
 			// Multi-hit tables (e.g. layout 25E) still Choose from any valid row.
 			for _, off := range labels {
+				if res.File.Connect != "" {
+					break
+				}
 				if entries := connect.ParseTable(opt.Image, off); entries != nil {
 					c, ok, dbl := connect.Assess(entries, policy)
 					res.File.DoubleSlow = res.File.DoubleSlow || dbl

@@ -50,7 +50,7 @@ const (
 	// BaudByte56000 is the ISO 14230 baud parameter for 56000.
 	BaudByte56000 = 0x63
 
-	p2 = 50 * time.Millisecond
+	p2 = 150 * time.Millisecond
 	// NefMoto raises P2 to 1s after send for long replies (e.g. 0x1A).
 	p2Long = time.Second
 	p3     = 55 * time.Millisecond
@@ -442,7 +442,9 @@ func (s *Session) StartSlow(addr byte) (comp byte, err error) {
 	}
 	s.sleep(w5)
 	if err := s.startComm(); err != nil {
-		return comp, Live(err)
+		if n := AsNegResponse(err); n == nil || n.SID != sidStartComm || n.NRC != 0x11 {
+			return comp, Live(err)
+		}
 	}
 	s.sleep(p3)
 	return comp, Live(s.StartSession())

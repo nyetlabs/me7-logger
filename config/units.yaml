@@ -44,6 +44,7 @@ map_name: catalog.yaml
 
 connect:
   slow_init_needle: slow_init_table
+  slow_init_needle_20: slow_init_table_20
   fast_init_needle: fast_init_physical
   # StartDiagnosticSession CMPB #0x81/#0x85/#0x86.
   # A hit means a development session exists.
@@ -55,11 +56,12 @@ connect:
   # SoftContinue in .ecu.
   session_soft_needle: diag_session_soft
   kwp_key1: "0xEF"
+  kwp_key1_alt: "0xDF"
   kwp_key2: "0x8F"
   prefer_address: "0x11"
   fallback_address: "0x01"
   fast_targets: ["0x01", "0x10"]
-  # Used when slow_init_table leaves Connect empty.
+  # Used when both slow-init needles leave Connect empty.
   # S11038's 5-baud row is internal.
   layout:
     S11038: SLOW-0x01

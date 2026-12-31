@@ -51,29 +51,36 @@ func TestRomSysLocates(t *testing.T) {
 }
 
 func TestME72OwnSigs(t *testing.T) {
-	stem := "0261204790-67303621.bin"
-	img, err := os.ReadFile(filepath.Join("..", "..", "ecu-corpus", "images", "0261204790", stem))
-	if err != nil {
-		t.Skip(err)
-	}
-	res, err := Generate(Options{Image: img, ImageName: stem, Scale: "off"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	got := map[string]uint32{}
-	for _, it := range res.File.Items {
-		got[it.Name] = it.Addr
-	}
-	for _, m := range res.Maps {
-		got[m.Name] = m.Addr
-		if m.Name == "KFMIOP" && (m.X == nil || m.X.Addr != 0x814578 || m.Y == nil || m.Y.Addr != 0x8146A2) {
-			t.Errorf("KFMIOP axes %+v %+v", m.X, m.Y)
+	for _, stem := range []string{"0261204790-67303621.bin", "0261204790-74003603.bin"} {
+		img, err := os.ReadFile(filepath.Join("..", "..", "ecu-corpus", "images", "0261204790", stem))
+		if err != nil {
+			t.Skip(err)
 		}
-	}
-	// tmst was a VAG hit on nmot's address.
-	for name, want := range map[string]uint32{"nmot": 0xF840, "wkr_5": 0xF7E9, "tmst": 0, "KFMIOP": 0x814376, "TABGBTS": 0x81B3C6} {
-		if got[name] != want {
-			t.Errorf("%s %#x, want %#x", name, got[name], want)
+		res, err := Generate(Options{Image: img, ImageName: stem, Scale: "off"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if res.File.Connect != "SLOW-0x11" || res.File.Session != 0x86 {
+			t.Fatalf("%s connect %q session %02X", stem, res.File.Connect, res.File.Session)
+		}
+		if stem != "0261204790-67303621.bin" {
+			continue
+		}
+		got := map[string]uint32{}
+		for _, it := range res.File.Items {
+			got[it.Name] = it.Addr
+		}
+		for _, m := range res.Maps {
+			got[m.Name] = m.Addr
+			if m.Name == "KFMIOP" && (m.X == nil || m.X.Addr != 0x814578 || m.Y == nil || m.Y.Addr != 0x8146A2) {
+				t.Errorf("KFMIOP axes %+v %+v", m.X, m.Y)
+			}
+		}
+		// tmst was a VAG hit on nmot's address.
+		for name, want := range map[string]uint32{"nmot": 0xF840, "wkr_5": 0xF7E9, "tmst": 0, "KFMIOP": 0x814376, "TABGBTS": 0x81B3C6} {
+			if got[name] != want {
+				t.Errorf("%s %#x, want %#x", name, got[name], want)
+			}
 		}
 	}
 }
@@ -94,6 +101,9 @@ func TestVAGShardSelection(t *testing.T) {
 	want := []string{"common.yaml", "family.yaml", "x22.yaml"}
 	if res.Layout != "F22" || !slices.Equal(res.MapShards, want) {
 		t.Fatalf("layout %q shards %v", res.Layout, res.MapShards)
+	}
+	if res.File.Connect != "SLOW-0x11" {
+		t.Fatalf("connect %q", res.File.Connect)
 	}
 }
 
